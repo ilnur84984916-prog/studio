@@ -55,12 +55,18 @@
   <h1>Речевая<br>студия<sup>2</sup></h1>
   <div class="launch-card">
     <canvas id="wave" aria-hidden="true"></canvas>
+    <div id="resumeCard" hidden>
+      <button id="resume"><svg aria-hidden="true"><use href="#i-play"/></svg><span><strong>Продолжить <small id="resumeCount"></small></strong><span id="resumeTitle"></span></span></button>
+      <button id="discard" aria-label="Сбросить сохранённую тренировку"><svg><use href="#i-close"/></svg></button>
+    </div>
     <button class="start-button" id="start" aria-label="Поехали — начать тренировку"><svg><use href="#i-play"/></svg>Поехали</button>
   </div>
+  <button id="warmup" role="switch" aria-checked="true"><span aria-hidden="true"></span>Разминка: скороговорки</button>
   <button id="summary" class="preset" aria-label="Настройки тренировки"><svg><use href="#i-clock"/></svg><span></span><svg><use href="#i-chevron"/></svg></button>
 </header>
 <div class="home-inset">
   <button id="breath" class="breathing-card"><span class="sphere" aria-hidden="true"></span><span><strong>Дыхание</strong><small>Вдох 2 с · выдох 6 с</small></span><svg class="arrow"><use href="#i-chevron"/></svg></button>
+  <div id="speechHome" hidden><span id="homeTempo"></span><span id="homeFocus"></span></div>
   <div class="today"><svg><use href="#i-clock"/></svg>Сегодня в тренировке <b id="minutes">0 мин</b></div>
 </div></div>
 <section class="library">
@@ -70,23 +76,39 @@
 </main>
 <section id="settings" class="page narrow" hidden>
 <header class="mast"><button class="iconbtn back" aria-label="На главную"><svg><use href="#i-back"/></svg></button><h1>Настройки</h1></header>
-<div id="fields"></div><footer>v2.2.0</footer></section>
+<div id="fields"></div><footer>v2.4.0</footer></section>
 <section id="reader" hidden aria-label="Экран чтения">
 <header class="readhead"><button id="exit" class="iconbtn" aria-label="Выйти на главную"><svg><use href="#i-close"/></svg></button><div class="block"><small id="block"></small><strong id="title"></strong></div><span id="counter"></span></header>
 <div class="track"><i id="overall"></i></div>
 <div id="stage" tabindex="0" aria-label="Чтение. Тап — пауза, влево и вправо — фразы, вверх и вниз — скорость.">
 <div id="sheet"><div id="cue"></div><div id="phrase"></div><div id="orb" hidden><div class="orb-ring"></div><strong id="breathLabel"></strong><small id="cycle"></small></div><div id="remaining" class="track"><i></i></div></div>
-<div id="pauseLayer" hidden><span><svg><use href="#i-pause"/></svg></span><strong>Пауза</strong></div></div>
-<div class="readfoot"><button id="modeButton"></button><span id="listening" hidden><i></i><span></span></span></div>
+<div id="pauseLayer" hidden><span><svg><use href="#i-pause"/></svg></span><strong>Пауза</strong><button id="finishPractice" hidden>Завершить тренировку</button></div></div>
+<div class="readfoot"><button id="modeButton"></button><span id="listening" hidden><i aria-hidden="true"></i><span id="meterLabel"></span><span id="speechHint" role="status"></span></span></div>
+<button id="micNotice" hidden><span>Микрофон не отвечает — листаю по таймеру · <b>Повторить</b></span><small id="micReason"></small></button>
 </section>
 <section id="result" hidden aria-labelledby="resultTitle">
   <div class="done-mark" aria-hidden="true"><svg><use href="#i-check"/></svg></div>
   <h1 id="resultTitle" tabindex="-1">Тренировка завершена</h1>
   <dl class="results-stats"><div><dt>Сегодня</dt><dd id="totalMinutes"></dd></div><div><dt>Дней подряд</dt><dd><span class="streak-flame" aria-hidden="true">🔥 </span><span id="streak"></span></dd></div></dl>
+  <section id="speechResult" aria-labelledby="speechTitle" hidden>
+    <h2 id="speechTitle">Твоя речь</h2>
+    <div class="tempo-summary"><span>Средний темп</span><div><strong id="resultTempo"></strong> <span id="tempoUnit"></span></div></div>
+    <div class="tempo-scale" aria-hidden="true"><i id="tempoMarker"></i></div>
+    <div class="tempo-labels"><span>Медленно</span><span>Норма</span><span>Быстро</span></div>
+    <p id="tempoCompare"></p>
+    <dl class="speech-numbers">
+      <div><dt>Паузы выдержаны</dt><dd id="pauseScore"></dd></div>
+      <div><dt>Без вдоха</dt><dd id="breathScore"></dd></div>
+      <div><dt>Тихие окончания</dt><dd id="endingScore"></dd></div>
+    </dl>
+    <small>Дыхание и окончания — оценка по звуку, примерно.</small>
+    <ul id="speechTips"></ul>
+  </section>
   <button id="resultHome">На главную</button>
 </section>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="./themes.js"></script>
+<script src="./speech.js"></script>
 <script>
 const P = '<span class="pp">//</span>';
 
@@ -457,14 +479,20 @@ const $ = id => document.getElementById(id);
 const icon = name => '<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>';
 const store = {
   get(key,fallback){try{return JSON.parse(localStorage.getItem('rs2-'+key)) ?? fallback}catch{return fallback}},
-  set(key,value){try{localStorage.setItem('rs2-'+key, JSON.stringify(value))}catch{}}
+  set(key,value){try{localStorage.setItem('rs2-'+key, JSON.stringify(value))}catch{}},
+  remove(key){try{localStorage.removeItem('rs2-'+key)}catch{}}
 };
-const setup = Object.assign({set:'classic',theme:'auto',dayTheme:'summer',dur:15,spd:2,mode:'auto',sensitivity:'medium',silence:1.2,voice:true,breaths:true,size:38,markup:true},store.get('setup',{}));
+const setup = Object.assign({set:'classic',theme:'auto',dayTheme:'summer',dur:15,spd:2,mode:'voice',warmup:true,analysis:true,afterHints:true,spokenHint:true,sensitivity:'medium',silence:1.2,voice:true,breaths:true,size:38,markup:true},store.get('setup',{}));
 const currentSet = () => SETS.find(s=>s.id===setup.set && s.phases.length) || SETS[0];
 let rotation=store.get('rotation',{});
 const progress=store.get('progress',{});
 const openPhases=new Set([currentSet().phases[0].id]);
 const saveSetup=()=>store.set('setup',setup);
+if(!setup.voiceModeMigrated){
+  if(setup.mode==='auto')setup.mode='voice';
+  setup.voiceModeMigrated=true;
+  saveSetup();
+}
 
 const visible=h=>h.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const wordsOf=h=>{const v=visible(h);return v?v.split(' ').length:0};
@@ -561,13 +589,23 @@ function buildPlaylist(dur,spdIdx,den,preview){
   const budget=dur*60000;
   const items=[];let t=0;
 
-  /* 1. Разминка: упражнение блока I целиком, всегда первое */
-  const ph1=currentSet().phases[0];
-  const wIdx=(rot['ph1']||0)%ph1.exercises.length;
-  const warm=ph1.exercises[wIdx];
-  items.push({type:'ex',phase:ph1,e:warm});
-  rot['ph1']=wIdx+1;
-  t+=exMs(warm,mult,den);
+  const focus=plannedFocus();
+  if(setup.warmup){
+    const ph1=currentSet().phases[0];
+    const wIdx=(rot['ph1']||0)%ph1.exercises.length;
+    const warm=ph1.exercises[wIdx].id===focus?.exercise?ph1.exercises[(wIdx+1)%ph1.exercises.length]:ph1.exercises[wIdx];
+    items.push({type:'ex',phase:ph1,e:warm});
+    rot['ph1']=ph1.exercises.indexOf(warm)+1;
+    t+=exMs(warm,mult,den);
+  }
+
+  if(focus){
+    const phase=currentSet().phases.find(ph=>ph.exercises.some(e=>e.id===focus.exercise));
+    if(phase){
+      const e=phase.exercises.find(ex=>ex.id===focus.exercise);
+      items.push({type:'ex',phase,e}); t+=exMs(e,mult,den);
+    }
+  }
 
   /* 2. Арка сцен: дыхание → ядро → финал (финал всегда закрывает поездку).
      Стартовая группа ядра сдвигается от поездки к поездке. */
@@ -580,7 +618,7 @@ function buildPlaylist(dur,spdIdx,den,preview){
   const finDt=fin?exMs(fin.e,mult,den):0;
 
   const bPick=pickScene('dsB',used,useMap);
-  if(bPick&&t+exMs(bPick.e,mult,den)+finDt<=budget+75000){
+  if(bPick&&(!items.length||t+exMs(bPick.e,mult,den)+finDt<=budget+75000)){
     items.push({type:'ex',phase:bPick.phase,e:bPick.e});take(bPick);
     t+=exMs(bPick.e,mult,den);
   }
@@ -650,9 +688,12 @@ function saveTime(){
   $('minutes').textContent=Math.floor(daily.ms/60000)+' мин';
 }
 function renderHome(){
+  renderSpeechHome();
   const set=currentSet();
   $('setTabs').innerHTML=SETS.map(s=>'<button data-set="'+s.id+'" aria-pressed="'+(s===set)+'" '+(s.phases.length?'':'disabled')+'>'+icon(s.id==='classic'?'book':'case')+s.name+(s.phases.length?'':'<small>скоро</small>')+'</button>').join('');
-  $('summary').querySelector('span').textContent=setup.dur+' мин · '+MODES[setup.mode]+' · '+SPEEDS[setup.spd].name;
+  $('summary').querySelector('span').textContent=setup.dur+' мин · '+MODES[setup.mode]+' · '+SPEEDS[setup.spd].name+(setup.warmup?'':' · без разминки');
+  $('warmup').setAttribute('aria-checked',String(setup.warmup));
+  renderResume();
   $('phaseCount').textContent=set.phases.length+' фаз';
   $('phases').innerHTML=set.phases.map(ph=>{
     const open=openPhases.has(ph.id);
@@ -669,10 +710,11 @@ const fields=[
    ['dur','Длительность',[[10,'10 мин'],[15,'15 мин'],[20,'20 мин']]],
    ['spd','Скорость',SPEEDS.map((s,i)=>[i,s.name])],
    ['mode','Листание',Object.entries(MODES)],
-   ['voice','Голосовые подсказки'],['breaths','Дыхательные паузы']]],
+   ['warmup','Разминка: скороговорки'],['voice','Голосовые подсказки'],['breaths','Дыхательные паузы']]],
  ['Листание по голосу',[
    ['sensitivity','Чувствительность',[['low','Низкая'],['medium','Средняя'],['high','Высокая']]],
    ['silence','Пауза после речи',[[.7,'0,7 с'],[1.2,'1,2 с'],[2,'2 с']]]]],
+ ['Обратная связь',[['analysis','Разбор речи'],['afterHints','Подсказки после фразы'],['spokenHint','Подсказка голосом']]],
  ['Чтение',[
    ['size','Размер текста',[[30,'Средний'],[38,'Крупный'],[46,'Очень крупный']]],
    ['markup','Разметка // и акценты']]]];
@@ -699,8 +741,8 @@ function enter(screen){
   show(screen);
 }
 function home(){
-  endSession();quiet();show('home');
-  if(history.state?.rs2)history.back();
+  endSession();quiet();
+  if(history.state?.rs2 && history.length>1)history.back();else show('home');
 }
 window.addEventListener('popstate',()=>{endSession();quiet();show('home')});
 $('options').onclick=$('summary').onclick=()=>{renderFields();enter('settings')};
@@ -721,6 +763,20 @@ $('phases').onclick=e=>{
     startSession(items,ex.dataset.ex);
   }
 };
+$('warmup').onclick=()=>{setup.warmup=!setup.warmup;saveSetup();renderHome()};
+$('discard').onclick=()=>{store.remove('unfinished');renderResume();$('start').focus({preventScroll:true})};
+$('resume').onclick=()=>{
+  const saved=readCheckpoint();
+  if(!saved){renderResume();return}
+  const set=SETS.find(s=>s.id===saved.set);
+  const catalog=new Map();
+  for(const phase of [...set.phases,...set.scenes]){
+    for(const e of phase.exercises||phase.scenes)catalog.set(e.id,{type:'ex',phase,e});
+  }
+  const items=saved.playlist.map(id=>id==='breath'?{type:'breath'}:catalog.get(id));
+  if(items.some(item=>!item)){store.remove('unfinished');renderResume();return}
+  startSession(items,null,saved.kind,saved);
+};
 $('start').onclick=()=>startSession(buildPlaylist(setup.dur,setup.spd,'L',false).items,null,'drive');
 $('breath').onclick=()=>startSession([{type:'breath'}],null,'breathing');
 $('exit').onclick=home;
@@ -732,7 +788,7 @@ function toast(message){
 
 let session=null, frame=0, wake=null, wakeRequest=0, promptAudio=null, audioTurn=0;
 let listenAfter=0;
-let input=null, inputTurn=0, hearing=false, lastMeter='', drag=null, slide=null;
+let inputTimer, input=null, inputTurn=0, hearing=false, lastMeter='', drag=null, slide=null;
 async function requestWake(){
   const ticket=++wakeRequest;
   try{
@@ -752,9 +808,12 @@ function quiet(){
     promptAudio.onended=promptAudio.onerror=null;promptAudio.pause();promptAudio=null;
   }
 }
-function playHints(names){
+function playHints(names,slower=false){
   quiet();
-  if(!setup.voice)return;
+  if(!setup.voice)names=[];
+  if(slower && setup.spokenHint && performance.now()-lastSlower>=20000){
+    names.unshift('sys_slower');lastSlower=performance.now();
+  }
   const ticket=audioTurn;
   function play(){
     if(ticket!==audioTurn)return;
@@ -769,20 +828,21 @@ function playHints(names){
   play();
 }
 function stopInput(){
-  ++inputTurn;
+  ++inputTurn;clearTimeout(inputTimer);
   if(input){input.stream?.getTracks().forEach(t=>t.stop());input.ctx?.close().catch(()=>{});input=null}
   $('listening').style.removeProperty('--voice-scale');
   setMeter(false,'');
 }
 function setMeter(loud,label){
   if(loud!==hearing){hearing=loud;$('listening').classList.toggle('heard',loud)}
-  if(lastMeter!==label){lastMeter=label;$('listening').lastElementChild.textContent=label}
+  if(lastMeter!==label){lastMeter=label;$('meterLabel').textContent=label}
 }
 async function startInput(){
   stopInput();
-  if(!session || session.paused || setup.mode!=='voice' || here().breath)return;
+  if(!session || session.paused || activeMode()!=='voice' || here().breath)return;
   const ticket=inputTurn;
   setMeter(false,'Микрофон…');
+  inputTimer=setTimeout(()=>{if(ticket===inputTurn)micFallback('Не удалось дождаться подключения микрофона')},15000);
   let stream,ctx;
   try{
     let read;
@@ -807,15 +867,29 @@ async function startInput(){
       };
       stream.getAudioTracks()[0].onended=()=>{if(ticket===inputTurn)micFallback()};
     }
-    input={stream,ctx,read,calMs:0,samples:[],noise:null,loudMs:0,adaptMs:0,noiseTarget:0};
+    clearTimeout(inputTimer);
+    input={stream,ctx,read,quietMs:0,calMs:0,samples:[],noise:null,loudMs:0,adaptMs:0,noiseTarget:0};
     setMeter(false,'Калибровка');
-  }catch{if(ticket===inputTurn)micFallback()}
+  }catch(error){
+    if(ticket!==inputTurn)return;
+    const reasons={
+      NotAllowedError:'Нет разрешения на микрофон: Настройки телефона → Приложения → Речевая студия (или Chrome) → Разрешения → Микрофон',
+      NotReadableError:'Микрофон занят другим приложением (например, «Привет, Клод» в «Помощнике»)',
+      AbortError:'Микрофон занят другим приложением (например, «Привет, Клод» в «Помощнике»)'
+    };
+    micFallback(reasons[error.name]);
+  }
 }
-function micFallback(){
-  stopInput();setup.mode=session.micFallbackMode;saveSetup();
-  if(session){resetTime();renderMode()}
-  toast(setup.mode==='manual'?'Микрофон недоступен — Вручную':'Микрофон недоступен. Включено Авто');
+function activeMode(){return session.micError?'auto':setup.mode}
+function micFallback(reason='Не удалось подключиться к микрофону'){
+  clearSpeechHint(true);stopInput();session.micError=reason;
+  resetTime();renderMode();fitPhrase();
 }
+$('micNotice').onclick=()=>{
+  session.micError='';
+  resetTime();renderMode();fitPhrase();
+  if(session.paused)pause(true);else startInput();
+};
 function listen(dt){
   if(!input?.read)return false;
   if(performance.now()<listenAfter){input.loudMs=0;return false}
@@ -833,16 +907,25 @@ function listen(dt){
     }
     return false;
   }
+  input.quietMs=level<.0005?input.quietMs+dt:0;
+  if(input.quietMs>=4000){micFallback('Микрофон молчит');return false}
   const factor={low:3.5,medium:2.5,high:1.75}[setup.sensitivity];
   const floor=input.adaptMs>0?input.noiseTarget:input.noise;
   let loud=level>Math.max(.001,floor)*factor;
   input.loudMs=loud?input.loudMs+dt:0;
-  if(input.loudMs>6000){
+  // Умеренный ровный гул может быть новым фоном. Модуляция сбрасывает
+  // таймер плато, чтобы длинная фраза доходила до подсказки о вдохе.
+  if(!loud || !input.plateau || Math.abs(level/input.plateau-1)>.12){
+    input.plateau=level;input.loudMs=loud?dt:0;
+  }
+  const backgroundMs=level<=Math.max(.06,input.noise*6)?6000:16000;
+  if(input.loudMs>backgroundMs){
     // Длительный непрерывный сигнал принимаем за новый фон.
     input.noiseTarget=level;
     input.adaptMs=1500;
     input.loudMs=0;
     session.spoke=false;
+    session.levels=null;
     session.lastSpeech=0;
     loud=false;
   }
@@ -854,24 +937,58 @@ function listen(dt){
     input.noise+=(level-input.noise)*(1-Math.exp(-dt/3000));
   }
   setMeter(loud,loud?'Слышу голос':'Слушаю');
+  const kind=here().unit?.kind;
+  if(setup.analysis && (kind==='chain'||kind==='text') && !session.partial){
+    if(!session.levels && loud)session.levels=new PhraseLevels($('phrase').textContent);
+    if(session.levels?.sample(level,loud,dt))showSpeechHint('breath',true);
+  }
   if(loud){session.spoke=true;session.lastSpeech=session.elapsed+dt}
   return true;
 }
-function makePages(items){
+function readCheckpoint(){
+  const saved=store.get('unfinished',null);
+  if(!saved)return null;
+  if(!Number.isFinite(saved.time)||Date.now()-saved.time>=3*86400000||
+    !['drive','exercise'].includes(saved.kind)||!SETS.some(set=>set.id===saved.set)||
+    !Array.isArray(saved.playlist)||!saved.playlist.length||!Number.isInteger(saved.at)||saved.at<0){
+    store.remove('unfinished');return null
+  }
+  return saved;
+}
+function renderResume(){
+  const saved=readCheckpoint();
+  $('resumeCard').hidden=!saved;
+  if(saved){
+    $('resumeCount').textContent='· '+saved.count;
+    $('resumeTitle').textContent=saved.title;
+  }
+}
+function saveCheckpoint(){
+  if(session.kind==='breathing')return;
+  const p=here(),local=session.kind==='exercise' && !p.breath;
+  const count=local?(p.i+1)+' из '+p.total:(session.at+1)+' из '+session.pages.length;
+  store.set('unfinished',{kind:session.kind,set:session.set,playlist:session.playlist,at:session.at,
+    speechRows:session.speechRows,includeRules:session.includeRules,done:[...session.done],time:Date.now(),count,
+    title:p.breath?'Дыхательная пауза':p.item.e.title});
+}
+function makePages(items,includeRules){
   return items.flatMap((item,group)=>{
     if(item.type==='breath')return [{breath:true,group}];
     const units=buildUnits(item.e,'L');
-    if(!setup.voice)units.unshift({kind:'rule',html:item.phase.rule,n:1});
+    if(includeRules)units.unshift({kind:'rule',html:item.phase.rule,n:1});
     return units.map((unit,i)=>({item,unit,group,i,total:units.length}));
   });
 }
 const here=()=>session.pages[session.at];
-function startSession(items,exerciseId,kind='exercise'){
+function startSession(items,exerciseId,kind='exercise',saved=null){
   endSession();quiet();
-  const pages=makePages(items);
+  const includeRules=saved?saved.includeRules:!setup.voice;
+  const pages=makePages(items,includeRules);
   if(!pages.length)return;
   const at=exerciseId?pages.findIndex(p=>p.item?.e.id===exerciseId):0;
-  session={pages,at:Math.max(0,at),kind,paused:false,micFallbackMode:'auto',done:new Set(),lastTick:performance.now()};
+  session={pages,at:saved?Math.min(saved.at,pages.length-1):Math.max(0,at),kind,includeRules,
+    set:saved?.set??currentSet().id,playlist:items.map(item=>item.e?.id??'breath'),
+    speechRows:saved?.speechRows||{},paused:false,micError:'',done:new Set(saved?.done),lastTick:performance.now()};
   activeSince=Date.now();
   enter('reader');renderPage(0,true);
   $('stage').focus({preventScroll:true});requestWake();
@@ -900,12 +1017,14 @@ function startBreathSound(){
 }
 function endSession(){
   if(!session)return
+  clearTimeout(session.finishTimer);clearSpeechHint(true);
   saveTime();activeSince=0;session=null;drag=null;
   stopBreathSound();outgoing?.remove();
   cancelAnimationFrame(frame);slide?.cancel();slide=null;
   $('sheet').style.transform='';quiet();stopInput();releaseWake();
 }
 function resetTime(){
+  session.partial=false;session.levels=null;
   session.elapsed=0;session.spoke=false;session.lastSpeech=0;
   session.lastTick=performance.now();
   const p=here();
@@ -914,11 +1033,13 @@ function resetTime(){
 }
 function renderMode(){
   const p=here();
+  $('micNotice').hidden=p.breath||!session.micError;
+  $('micReason').textContent=session.micError;
   $('modeButton').hidden=session.kind==='breathing';
   $('modeButton').innerHTML=icon(modeIcons[setup.mode])+MODES[setup.mode];
   $('modeButton').setAttribute('aria-label','Листание: '+MODES[setup.mode]+'. Сменить режим');
-  $('listening').hidden=p.breath||setup.mode!=='voice'||session.paused;
-  $('remaining').hidden=p.breath||setup.mode!=='auto';
+  $('listening').hidden=p.breath||activeMode()!=='voice'||session.paused;
+  $('remaining').hidden=p.breath||activeMode()!=='auto';
 }
 function fitPhrase(){
   if(!session || here().breath)return;
@@ -927,9 +1048,10 @@ function fitPhrase(){
   sheet.style.setProperty('--phrase-size',size+'px');
   while(size>14 && sheet.offsetHeight>stage.clientHeight){size-=2;sheet.style.setProperty('--phrase-size',size+'px')}
 }
-function renderPage(direction=0,announce=false){
+function renderPage(direction=0,announce=false,slower=false){
   applyTheme();
   const p=here();
+  saveCheckpoint();
   quiet();resetTime();renderMode();
   $('reader').classList.toggle('plain',!setup.markup);
   $('pauseLayer').hidden=!session.paused;
@@ -947,12 +1069,12 @@ function renderPage(direction=0,announce=false){
     if(u.kind==='cue')$('phrase').textContent=u.cue.label;
     else{$('phrase').innerHTML=u.html;$('cue').textContent=u.kind==='rule'?'Правило':u.cue?.label||''}
   }
-  if(announce && !session.paused){
+  if((announce || slower) && !session.paused){
     const hints=[];
     if(session.at===0 && session.kind==='drive')hints.push('sys_start_'+setup.dur);
     if(p.breath && session.kind==='drive')hints.push('sys_breath');
-    if(!p.breath && VOICE_FILES[p.item.phase.rule])hints.push(VOICE_FILES[p.item.phase.rule]);
-    playHints(hints);
+    if(announce && !p.breath && VOICE_FILES[p.item.phase.rule])hints.push(VOICE_FILES[p.item.phase.rule]);
+    playHints(hints,slower);
   }
   if(!p.breath && setup.mode==='voice' && input?.noise!=null)setMeter(false,'Слушаю');
   fitPhrase();
@@ -967,29 +1089,48 @@ function markComplete(p){
   const id=p.item.e.id;
   progress[id]={count:(progress[id]?.count||0)+1,last:dayKey(Date.now())};store.set('progress',progress);
 }
-function advance(direction){
+function finishPractice(){
   if(!session)return;
-  const p=here(),next=session.at+direction;
-  if(next<0){resetTime();return}
-  if(direction>0 && !p.breath && p.i===p.total-1)markComplete(p);
-  if(next===session.pages.length){
-    if(session.kind==='drive'){
-      endSession();
-      $('totalMinutes').textContent=$('minutes').textContent;
-      $('streak').textContent=streakToday();
-      try{history.replaceState({rs2:'result'},'','#result')}catch{}
-      show('result');$('resultTitle').focus({preventScroll:true});playHints(['sys_finish']);
-      return;
-    }
+  const result=session.kind==='drive' || (setup.analysis && Object.keys(session.speechRows).length>0);
+  if(session.kind!=='breathing')store.remove('unfinished');
+  if(result){
+    renderSpeechResult();endSession();
+    $('totalMinutes').textContent=$('minutes').textContent;
+    $('streak').textContent=streakToday();
+    try{history.replaceState({rs2:'result'},'','#result')}catch{}
+    show('result');$('resultTitle').focus({preventScroll:true});playHints(['sys_finish']);
+  }else{
     const breathing=session.kind==='breathing';
     home();toast(breathing?'Дыхание завершено':'Тренировка завершена');
     if(!breathing)playHints(['sys_finish']);
+  }
+}
+$('finishPractice').onclick=finishPractice;
+function advance(direction){
+  if(!session || session.finishing)return;
+  const p=here(),next=session.at+direction;
+  if(next<0){resetTime();return}
+  if(direction>0 && !p.breath && p.i===p.total-1)markComplete(p);
+  const row=direction>0 && !session.paused && session.levels?.finish();
+  clearSpeechHint(direction<0);
+  if(row){
+    session.speechRows[session.at]=row;
+    if(setup.afterHints)$('listening').dataset.zone=row.zone;
+  }
+  const slower=row?.zone==='fast';
+  if(next===session.pages.length){
+    if(row && (setup.afterHints || (slower && setup.spokenHint))){
+      session.finishing=true;
+      showSpeechHint(phraseIssue(row));playHints([],slower);
+      session.finishTimer=setTimeout(finishPractice,setup.afterHints?2500:1500);
+    }else finishPractice();
     return;
   }
   session.at=next;
   const newPage=here();
   if(newPage.breath)stopInput();else stopBreathSound();
-  renderPage(direction,p.group!==newPage.group);
+  renderPage(direction,p.group!==newPage.group,slower);
+  if(row)showSpeechHint(phraseIssue(row));
   if(p.breath && !newPage.breath)startInput();
 }
 function paintBreath(){
@@ -1010,26 +1151,31 @@ function paintBreath(){
 function tick(now){
   if(!session)return;
   const dt=Math.max(0,now-session.lastTick);session.lastTick=now;
-  if(!session.paused && !document.hidden && !drag && !promptAudio){
+  if(!session.finishing && !session.paused && !document.hidden && !drag && !promptAudio){
     const p=here();
-    if(p.breath || setup.mode!=='voice' || listen(dt)){
+    const mode=activeMode();
+    if(p.breath || mode!=='voice' || listen(dt)){
       session.elapsed+=dt;
       if(p.breath){
         paintBreath();
-        if(session.elapsed>=session.duration && (session.kind==='breathing'||setup.mode!=='manual'))advance(1);
-      }else if(setup.mode==='auto'){
+        if(session.elapsed>=session.duration && (session.kind==='breathing'||mode!=='manual'))advance(1);
+      }else if(mode==='auto'){
         $('remaining').firstElementChild.style.transform='scaleX('+Math.max(0,1-session.elapsed/session.duration)+')';
         if(session.elapsed>=session.duration)advance(1);
-      }else if(setup.mode==='voice' && session.elapsed>=1000){
+      }else if(mode==='voice' && session.elapsed>=1000){
         const finishedSpeaking=session.spoke && session.elapsed-session.lastSpeech>=setup.silence*1000;
-        if(finishedSpeaking || session.elapsed>=session.duration*2)advance(1);
+        if(finishedSpeaking || ((!session.levels || !session.spoke) && session.elapsed>=session.duration*2))advance(1);
       }
     }
   }else if(input?.read){input.loudMs=0}
   if(session)frame=requestAnimationFrame(tick);
 }
 function pause(silent=false){
+  if(session.finishing)return;
+  if(session.levels){session.partial=true;session.levels=null}
+  clearSpeechHint(true);
   session.paused=!session.paused;
+  $('finishPractice').hidden=session.kind==='breathing' || !setup.analysis || !Object.keys(session.speechRows).length;
   if(session.paused){saveTime();activeSince=0;stopInput();stopBreathSound();releaseWake()}
   else{activeSince=Date.now();session.spoke=false;session.lastSpeech=0;session.lastTick=performance.now();requestWake();startInput();startBreathSound()}
   $('pauseLayer').hidden=!session.paused;renderMode();
@@ -1042,9 +1188,11 @@ function speed(direction){
   if(!session.paused)playHints([direction>0?'sys_faster':'sys_slower']);
 }
 $('modeButton').onclick=()=>{
+  if(session.finishing)return;
+  clearSpeechHint(true);
   const keys=Object.keys(MODES);
   setup.mode=keys[(keys.indexOf(setup.mode)+1)%keys.length];saveSetup();
-  if(setup.mode==='voice')session.micFallbackMode='manual';
+  session.micError='';
   if(!here().breath)resetTime();
   renderMode();toast(MODES[setup.mode]);startInput();
 };
@@ -1056,7 +1204,7 @@ function clearDrag(){
   sheet.style.transform='';
 }
 reader.onpointerdown=e=>{
-  if(!session || e.target.closest('button') || !e.isPrimary || e.button!==0)return;
+  if(!session || session.finishing || e.target.closest('button') || !e.isPrimary || e.button!==0)return;
   slide?.cancel();outgoing?.remove();
   drag={x:e.clientX,y:e.clientY,id:e.pointerId};
   reader.setPointerCapture(e.pointerId);
@@ -1111,13 +1259,15 @@ window.addEventListener('resize',()=>{drawWave();fitPhrase()});
 function refreshVisibleTheme(){
   if(document.hidden){cancelAnimationFrame(waveFrame);return}
   if($('reader').hidden)applyTheme();
-  if(!$('home').hidden){saveTime();drawWave()}
+  if(!$('home').hidden){saveTime();renderResume();drawWave()}
 }
 document.addEventListener('visibilitychange',refreshVisibleTheme);
 window.addEventListener('pageshow',refreshVisibleTheme);
 window.addEventListener('focus',refreshVisibleTheme);
-setInterval(()=>{if(!document.hidden && !$('home').hidden)applyTheme()},60000);
+setInterval(()=>{if(!document.hidden && !$('home').hidden){applyTheme();renderResume()}},60000);
 setInterval(()=>{if(activeSince)saveTime()},15000);
+// A restored document starts on Home with a visible resume card.
+if(history.state?.rs2)history.replaceState(null,'',location.pathname+location.search);
 applyTheme();renderHome();
 if(new URLSearchParams(location.search).get('start')==='drive')$('start').click();
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
