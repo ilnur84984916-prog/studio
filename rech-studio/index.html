@@ -1,0 +1,1128 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#191923">
+<title>Речевая студия 2</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#0d131c;--panel:#151e29;--line:#2c3643;--dim:#a1acb9;--ink:#f4efe6;--amber:#f6bc68;--mint:#9ed2bf;--serif:Georgia,'Times New Roman',serif;--sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--mono:ui-monospace,'Cascadia Mono','Roboto Mono',Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sans);-webkit-tap-highlight-color:transparent}button,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}button:disabled{cursor:default}button:focus-visible,select:focus-visible,#stage:focus-visible{outline:2px solid var(--amber);outline-offset:2px}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}.symbols{position:absolute;width:0;height:0;pointer-events:none}[hidden]{display:none!important}.page{max-width:1096px;margin:auto;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(36px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}.mast,.brand,.section-head,.day,.summary,.breath-tile,.readhead,.readfoot,.tabs,.eyebrow,.go{display:flex;align-items:center}.mast{gap:14px;min-height:58px;justify-content:space-between;margin-bottom:20px}.brand{gap:12px}.brandmark{width:38px;height:38px;border:1px solid #956c3e;border-radius:11px;background:#32281e;display:grid;place-items:center;color:var(--amber)}.brandmark svg{width:23px;height:23px;stroke-width:2.1}h1,h2,.go,.tiletext strong,.ph-name{font-family:var(--serif);font-weight:normal}h1,h2{margin:0}h1{font-size:clamp(25px,3vw,34px);line-height:1.1;letter-spacing:-.04em}h1 em{color:var(--amber);font-weight:normal}.iconbtn{display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--line);border-radius:50%;color:#c6cfd8;background:#141d28;flex:none}.tabs{gap:4px;padding:4px;background:#101823;border:1px solid var(--line);border-radius:15px;max-width:480px;margin-bottom:18px}.tabs button{flex:1;min-height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600}.tabs svg{width:17px;height:17px}.tabs button[aria-pressed=true]{background:#2b2926;color:var(--amber);box-shadow:inset 0 0 0 1px #5c4832}.tabs button:disabled{color:#8e9ba8}.tabs small{font-weight:500;font-size:10px;border:1px solid #39424c;padding:1px 5px;border-radius:4px}.columns{display:grid;grid-template-columns:1fr 1.05fr;gap:34px;align-items:start}.practice,.library{min-width:0}.console,.breath-tile,.phase{border:1px solid var(--line);border-radius:18px;overflow:hidden}.console{background:#191c20;border-color:#514332}.launch{isolation:isolate;overflow:hidden;width:100%;height:230px;position:relative;background:radial-gradient(ellipse at 60% 51%,#55412c60,transparent 65%),linear-gradient(120deg,#302b24,#202224 70%,#242321);display:flex;flex-direction:column;justify-content:space-between;padding:20px 24px}.eyebrow,.section-head>span,.phase-tag,.block small,.group h2{font:600 10px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase}.hero-label{gap:9px;color:#e3c9a7}.hero-label svg{width:16px;height:16px}#wave{position:absolute;inset:23% 0 auto;width:100%;height:45%;pointer-events:none}.go{font-size:40px;line-height:1;letter-spacing:-.035em;gap:14px;color:#fff4df}.play{width:48px;height:48px;border-radius:50%;background:#f5bc70;color:#332416;display:grid;place-items:center}.play svg{width:21px;height:21px}.launch:active .play{background:#ffcf91}.summary{width:100%;border-top:1px solid #4a3e30;gap:10px;min-height:50px;padding:4px 21px;color:#d4c6b3;font-size:13px;font-weight:500;background:#262421}.summary>svg:first-child{width:16px}.arrow{margin-left:auto;width:17px;color:#8995a0}.breath-tile{background:linear-gradient(115deg,#182829,#152026);border-color:#304443;width:100%;margin-top:14px;gap:16px;padding:13px 18px}.miniring,.orb-ring{border-radius:50%;background:repeating-radial-gradient(circle at center,transparent 0 4px,#94cbbd55 4.7px 5.2px,transparent 6px 8px);border:1px solid #709b90}.miniring{width:49px;height:49px;flex:none;box-shadow:0 0 12px #80bdad12}.tiletext{display:grid;gap:2px}.tiletext strong{font-size:21px;letter-spacing:-.02em;color:#e4efe8}.tiletext small{font-size:12px;color:#a6bab5}.day{gap:8px;color:var(--dim);font-size:13px;padding:19px 3px}.day svg{width:16px;height:16px}.day b{color:#c9d0d5;font:500 12px var(--mono);margin-left:auto}.section-head{justify-content:space-between;gap:10px;margin-bottom:13px}.section-head h2{font-size:30px;letter-spacing:-.04em}.section-head>span{color:var(--dim)}.phase{background:var(--panel);margin-bottom:9px;border-radius:14px}.phase-head,.exercise{width:100%;display:flex;align-items:center;gap:13px}.phase-head{padding:15px;min-height:75px}.phase-index{display:grid;place-items:center;flex:none;width:36px;height:39px;background:#212a35;border:1px solid #374352;border-radius:9px;color:#aeb9c4;font:16px var(--serif)}.phase.open .phase-index{color:var(--amber);background:#352d24;border-color:#5b4834}.ph-text{flex:1;min-width:0}.ph-name{display:block;font-size:20px;line-height:1.15;letter-spacing:-.02em}.ph-sub{display:block;color:var(--dim);font-size:11.5px;line-height:1.35;margin-top:4px}.phase-tail{display:grid;justify-items:center;gap:2px}.phase-tail svg{width:16px;height:16px;color:#a9b5c3}.phase.open .phase-tail svg{transform:rotate(180deg)}.phase-tag{font-size:10px;color:var(--dim);letter-spacing:.02em}.ex-list{padding:0 15px 3px;background:#121b25}.exercise{border-top:1px solid var(--line);min-height:48px;padding:8px 0;font-size:13px}.ex-dot{width:15px;height:15px;flex:none;border:1px solid #54606f;border-radius:50%;text-align:center;line-height:14px;font-size:10px;color:var(--mint)}.exercise .arrow{width:14px}.narrow{max-width:640px}.narrow .mast{justify-content:flex-start}.group{margin:24px 0}.group h2{color:var(--amber);margin:0 0 10px}.field{min-height:62px;padding:7px 12px 7px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);background:var(--panel);font-size:14px}.field:nth-child(2){border-radius:12px 12px 0 0}.field:last-child{border-radius:0 0 12px 12px;border:0}.field select{background:#202b38;border:1px solid #384451;border-radius:9px;min-height:48px;max-width:53%;padding:0 6px;font-size:14px}.field input{width:45px;height:26px;appearance:none;background:#35404e;border-radius:15px;position:relative;cursor:pointer}.field input:before{content:'';position:absolute;inset:4px auto 4px 4px;width:18px;border-radius:50%;background:#d5dde3}.field input:checked{background:var(--amber)}.field input:checked:before{left:23px;background:#33271c}footer{color:var(--dim);font:11px var(--mono);margin:28px 0;text-align:center}
+#reader{position:fixed;inset:0;display:grid;grid-template-rows:auto 2px minmax(0,1fr) auto;max-width:900px;margin:auto;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left));background:var(--bg);touch-action:none;overscroll-behavior:contain}.readhead{padding:12px 0;gap:12px}.block{display:grid;gap:3px;flex:1;min-width:0}.block small{color:var(--amber);font-size:10px}.block strong{font:normal 16px/1.2 var(--serif)}#counter{flex:none;color:var(--dim);font:12px var(--mono)}.track{background:#25303d;border-radius:4px;overflow:hidden}.track i{display:block;width:100%;height:100%;background:var(--amber);transform:scaleX(0);transform-origin:left}.readfoot{gap:14px;justify-content:center;min-height:72px}#modeButton{min-height:48px;display:flex;align-items:center;gap:8px;padding:0 15px;border:1px solid var(--line);border-radius:24px;color:var(--dim);font-size:13px}#modeButton svg{width:16px;height:16px}#listening{font-size:11px;color:var(--mint);display:flex;align-items:center;gap:7px}#listening i{width:7px;height:7px;border-radius:50%;background:#567066}#listening.heard i{background:var(--mint);animation:pulse .6s infinite alternate}@keyframes pulse{to{box-shadow:0 0 0 5px #9ed2bf28}}
+#stage{min-height:0;position:relative;display:grid;place-items:center;overflow:hidden;touch-action:none;user-select:none}:is(#sheet,[data-copy="sheet"]){width:100%;padding:16px clamp(8px,3vw,32px);max-width:760px;text-align:center;will-change:transform}:is(#phrase,[data-copy="phrase"]){font:normal var(--phrase-size,38px)/1.28 var(--serif);overflow-wrap:anywhere;letter-spacing:-.02em;text-wrap:pretty}:is(#phrase,[data-copy="phrase"]).chain{font-family:var(--mono);font-size:calc(var(--phrase-size,38px)*.81);line-height:1.42}:is(#phrase,[data-copy="phrase"]) b{color:var(--amber)}.pp{color:var(--amber);font-family:var(--mono);font-size:.68em}.plain .pp{display:none}.plain :is(#phrase,[data-copy="phrase"]) b{color:inherit;font-weight:inherit}:is(#cue,[data-copy="cue"]){color:var(--mint);font-size:14px;margin-bottom:14px}:is(#cue,[data-copy="cue"]):empty{display:none}:is(#remaining,[data-copy="remaining"]){height:2px;width:84px;margin:26px auto 0}#pauseLayer{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;background:#0d131ce8;pointer-events:none}#pauseLayer>span{width:76px;height:76px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);border-radius:50%}#pauseLayer svg{width:30px;height:30px;color:var(--amber)}#pauseLayer strong{font:24px var(--serif)}:is(#orb,[data-copy="orb"]){position:relative;width:min(64vw,230px,48vh);aspect-ratio:1;margin:auto;display:grid;align-content:center;justify-items:center;gap:3px}.orb-ring{position:absolute;inset:0;background:radial-gradient(circle,#172726 40%,transparent 73%),repeating-radial-gradient(transparent 0 8px,#87b6a95c 9px 10px,transparent 11px 15px);z-index:-1}:is(#orb,[data-copy="orb"]) strong{font:26px var(--serif);color:var(--mint)}:is(#cycle,[data-copy="cycle"]){color:var(--dim)}#toast{position:fixed;z-index:10;bottom:calc(82px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);border-radius:12px;background:#e8dfd1;color:#26231d;font-size:14px;padding:8px 14px;max-width:90vw;width:max-content;opacity:0;pointer-events:none}#toast.show{opacity:1}
+@media(min-width:781px){.page{padding-top:46px}.mast{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:24px}.tabs{width:calc((100% - 34px)/2.05)}.launch{height:258px}.library{padding-top:0}.section-head{margin-top:-5px}}
+@media(max-width:780px){.columns{display:block}.page{max-width:580px;padding: max(12px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}.mast{margin-bottom:12px}.tabs{max-width:none;margin-bottom:14px}.launch{height:195px;padding:18px 19px}.day{margin-bottom:6px}.go{font-size:36px}.phase-head{padding:14px}.section-head{margin-bottom:10px}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.exercise>svg{margin-left:auto;width:14px;color:#73808e}
+.outgoing{position:absolute;width:100%;padding:16px clamp(8px,3vw,32px);max-width:760px;text-align:center;pointer-events:none}
+
+</style>
+<link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-16v20m4-17v14m4-11v8m4-6v4"/></symbol>
+<symbol id="i-adjust" viewBox="0 0 24 24"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14"/></symbol>
+<symbol id="i-case" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12c6 3 12 3 18 0"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5a1 1 0 0 1 1.5-.85l12 7.5a1 1 0 0 1 0 1.7l-12 7.5A1 1 0 0 1 7 19.5Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+<symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="12" width="4" height="8" rx="1.5"/><rect x="17" y="12" width="4" height="8" rx="1.5"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m12 5-7 7 7 7M5 12h15"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-auto" viewBox="0 0 24 24"><path d="m4 6 8 6-8 6zm10 0 8 6-8 6z"/></symbol>
+<symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7a6 6 0 0 1-11 4l-5-7a1.5 1.5 0 0 1 2-2Z"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><path d="M2 16.5h20m-17 3h14m-12-6a5 5 0 0 1 10 0M12 2.5v3M4.6 6.4l2.2 2.2m12.6-2.2-2.2 2.2"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.8A8.8 8.8 0 0 1 9.2 4a8.6 8.6 0 1 0 10.8 10.8Z"/></symbol>
+<symbol id="i-mountains" viewBox="0 0 24 24"><path d="m2 19 8-14 5 8 3-5 5 11Zm5-9 3 2 2-3"/></symbol>
+<symbol id="i-flower" viewBox="0 0 24 24"><path d="M12 9c-5-9-11 0-5 3-9 4 0 11 4 5 4 9 11 0 6-4 9-4 1-12-5-4Z"/><circle cx="12" cy="12" r="1.5"/></symbol>
+<symbol id="i-sunflower" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="m12 2 2 4 4-2v5l4 3-4 2v5l-4-1-2 4-3-4-5 1 1-5-3-2 4-3-1-5 5 2Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+</defs></svg>
+<main id="home" class="page">
+<div class="home-layout"><div>
+<header class="cover">
+  <div class="cover-bar">
+    <span class="theme-name"><svg aria-hidden="true"><use id="themeIcon" href="#i-sun"/></svg><span id="themeName">Рассвет в дороге</span></span>
+    <button id="options" class="iconbtn" aria-label="Настройки"><svg><use href="#i-adjust"/></svg></button>
+  </div>
+  <h1>Речевая<br>студия<sup>2</sup></h1>
+  <div class="launch-card">
+    <canvas id="wave" aria-hidden="true"></canvas>
+    <button class="start-button" id="start" aria-label="Поехали — начать тренировку"><svg><use href="#i-play"/></svg>Поехали</button>
+  </div>
+  <button id="summary" class="preset" aria-label="Настройки тренировки"><svg><use href="#i-clock"/></svg><span></span><svg><use href="#i-chevron"/></svg></button>
+</header>
+<div class="home-inset">
+  <button id="breath" class="breathing-card"><span class="sphere" aria-hidden="true"></span><span><strong>Дыхание</strong><small>Вдох 2 с · выдох 6 с</small></span><svg class="arrow"><use href="#i-chevron"/></svg></button>
+  <div class="today"><svg><use href="#i-clock"/></svg>Сегодня в тренировке <b id="minutes">0 мин</b></div>
+</div></div>
+<section class="library">
+  <div class="library-head"><h2>Программа</h2><span id="phaseCount"></span></div>
+  <div id="setTabs" class="collection" role="group" aria-label="Набор текстов"></div><div id="phases"></div>
+</section></div>
+</main>
+<section id="settings" class="page narrow" hidden>
+<header class="mast"><button class="iconbtn back" aria-label="На главную"><svg><use href="#i-back"/></svg></button><h1>Настройки</h1></header>
+<div id="fields"></div><footer>v2.2.0</footer></section>
+<section id="reader" hidden aria-label="Экран чтения">
+<header class="readhead"><button id="exit" class="iconbtn" aria-label="Выйти на главную"><svg><use href="#i-close"/></svg></button><div class="block"><small id="block"></small><strong id="title"></strong></div><span id="counter"></span></header>
+<div class="track"><i id="overall"></i></div>
+<div id="stage" tabindex="0" aria-label="Чтение. Тап — пауза, влево и вправо — фразы, вверх и вниз — скорость.">
+<div id="sheet"><div id="cue"></div><div id="phrase"></div><div id="orb" hidden><div class="orb-ring"></div><strong id="breathLabel"></strong><small id="cycle"></small></div><div id="remaining" class="track"><i></i></div></div>
+<div id="pauseLayer" hidden><span><svg><use href="#i-pause"/></svg></span><strong>Пауза</strong></div></div>
+<div class="readfoot"><button id="modeButton"></button><span id="listening" hidden><i></i><span></span></span></div>
+</section>
+<section id="result" hidden aria-labelledby="resultTitle">
+  <div class="done-mark" aria-hidden="true"><svg><use href="#i-check"/></svg></div>
+  <h1 id="resultTitle" tabindex="-1">Тренировка завершена</h1>
+  <dl class="results-stats"><div><dt>Сегодня</dt><dd id="totalMinutes"></dd></div><div><dt>Дней подряд</dt><dd><span class="streak-flame" aria-hidden="true">🔥 </span><span id="streak"></span></dd></div></dl>
+  <button id="resultHome">На главную</button>
+</section>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="./themes.js"></script>
+<script>
+const P = '<span class="pp">//</span>';
+
+const PROGRAM = [
+{
+  id:'ph1', num:'I', title:'Артикуляционная база',
+  sub:'Дикция: слоговые цепочки и скороговорки',
+  rule:'Дикция. Каждую цепочку — два раза: медленно и чётко, затем быстрее. Окончания не глотать.',
+  exercises:[
+    {id:'ph1e1', title:'Слоговые цепочки — твёрдая атака',
+     task:'Медленно, преувеличенно чётко. Каждый слог — отдельно, окончания не глотать. Два прогона: медленный и быстрый.',
+     body:`<p><span class="cue breath">выдох трубочкой перед стартом</span></p>
+<p class="drill">врла — врля — врло — врлё ${P} врлу — врлю — врлэ — врле ${P} врлы — врли</p>
+<p class="drill">джань — дзянь — джонь — дзёнь ${P} джунь — дзюнь — джэнь — дзень ${P} джынь — дзинь</p>
+<p class="drill">мстрар — мстряр — мстрор — мстрёр ${P} мструр — мстрюр — мстрэр — мстрер ${P} мстыр — мстрир</p>
+<p class="drill">гбда — гбдя — гбдо — гбдё ${P} гбду — гбдю — гбдэ — гбде ${P} гбды — гбди</p>
+<p class="drill">ндга — ндгя — ндго — ндгё ${P} ндгу — ндгю — ндгэ — ндге ${P} ндгы — ндги</p>`},
+    {id:'ph1e2', title:'Слоговые цепочки — взрывные',
+     task:'Следи, чтобы губы и язык работали активно. На втором прогоне добавь лёгкую улыбку — звук станет ярче.',
+     body:`<p class="drill">птки — пткэ — птка ${P} птко — птку — пткы</p>
+<p class="drill">взи — взэ — вза ${P} взо — взу — взы</p>
+<p class="drill">взви — взвэ — взва ${P} взво — взву — взвы</p>
+<p class="drill">врли — врлэ — врла ${P} врло — врлу — врлы</p>
+<p class="drill">пти — птэ — пта ${P} пто — пту — пты</p>
+<p class="drill">пибби — пиббэ — пибба ${P} пиббо — пиббу — пиббы</p>
+<p class="drill">прищ — прэщ — пращ ${P} прощ — прущ — прыщ</p>`},
+    {id:'ph1e3', title:'Скороговорки с паузами',
+     task:'Сначала медленно, с паузами по разметке. Потом ускоряйся, но паузы сохраняй — они держат чёткость.',
+     body:`<p><span class="cue slow">медленно</span><br>Карл у Клары ${P} украл кораллы. ${P} Клара у Карла ${P} украла кларнет.</p>
+<p><span class="cue fast">быстрее</span><br>Тридцать три корабля <b>лавировали</b>, лавировали, ${P} да так и <b>не вылавировали</b>.</p>
+<p><span class="cue slow">снова медленно</span><br>На дворе — трава, ${P} на траве — дрова. ${P} Раз дрова, ${P} два дрова, ${P} три дрова. ${P} <b>Не руби</b> дрова на траве двора.</p>`},
+    {id:'ph1e4', title:'Базовая установка',
+     task:'Читай как утреннюю настройку голоса. Ровно, спокойно, с опорой на выдох.',
+     body:`<p><span class="cue breath">вдох — и на выдохе:</span></p>
+<p>Сегодня — <b>хороший день</b>. ${P} Я говорю <b>спокойно</b> и <b>уверенно</b>. ${P} Мой голос звучит ровно, ${P} ясно ${P} и свободно.</p>
+<p>Я стараюсь говорить так, ${P} чтобы <b>каждое слово</b> было понятно. ${P} Я делаю паузы, ${P} когда заканчивается мысль. ${P} Я <b>управляю дыханием</b> ${P} и не спешу.</p>`}
+  ]
+},
+{
+  id:'ph2', num:'II', title:'Дыхание и темп',
+  sub:'Длинные фразы, перечисления, распределение воздуха',
+  rule:'Дыхание и темп. Глубокий вдох перед фразой, до паузы — слитно, финал каждой фразы — твёрдый.',
+  exercises:[
+    {id:'ph2e1', title:'Длинная фраза на одном дыхании',
+     task:'Задача — дойти до паузы, не обрывая выдох. Если воздуха не хватает — добери коротко на //, но не разрывай мысль.',
+     body:`<p><span class="cue breath">глубокий вдох</span></p>
+<p>Я иду по длинной улице, ${P} и с каждым шагом чувствую, как вокруг меня меняется пространство: ${P} слева шумят машины, ${P} справа прохожие спешат по своим делам, ${P} впереди мелькает свет светофора, ${P} а за всем этим я слышу <b>своё ровное дыхание</b> ${P} и стараюсь не спешить, ${P} удерживая <b>спокойный ритм</b> речи.</p>`},
+    {id:'ph2e2', title:'Перечисления: два темпа',
+     task:'Первый прогон — медленно и размеренно. Второй — быстро и энергично, но каждое слово должно остаться чётким.',
+     body:`<p><span class="cue slow">прогон 1: размеренно</span> <span class="cue fast">прогон 2: энергично</span></p>
+<p>В одном маленьком городе были <b>узкие улочки</b>, ${P} высокие дома, ${P} яркие вывески, ${P} запах свежего хлеба из булочной ${P} и звонкие голоса детей, играющих во дворе.</p>
+<p>Всё это складывалось в картину <b>живой и радостной жизни</b>, ${P} которую можно описывать медленно, ${P} размеренно, ${P} а можно — быстро, энергично, ${P} словно стремишься передать её <b>пульс</b> и <b>движение</b>.</p>`},
+    {id:'ph2e3', title:'Управление выдохом в чтении',
+     task:'Читай, буквально выполняя то, что написано. Финал каждой фразы — твёрдый, с остатком воздуха.',
+     body:`<p>Когда я читаю вслух, ${P} я стараюсь <b>управлять дыханием</b>: ${P} в начале фразы делаю глубокий вдох, ${P} затем иду ровно, не спеша, ${P} позволяю голосу звучать свободно и спокойно, ${P} а к концу предложения оставляю <b>достаточно воздуха</b>, ${P} чтобы закончить мысль твёрдо и ясно, ${P} не спотыкаясь, ${P} не сбиваясь, ${P} а уверенно <b>ставя точку</b>.</p>`},
+    {id:'ph2e4', title:'Смысловая стена',
+     task:'Каждая строка — отдельная мысль. После каждой — полноценная пауза с добором воздуха.',
+     body:`<p>Каждое слово в речи — это <b>кирпичик</b>. ${P}</p>
+<p>Если сложить их хаотично — ${P} получится груда камней. ${P}</p>
+<p>Но если выстраивать <b>ровно и последовательно</b> — ${P} получится крепкая стена. ${P}</p>
+<p>То же и с речью: ${P} <b>паузы</b> — это связующий раствор, ${P} а <b>акценты</b> — прочные углы, ${P} которые держат всю конструкцию.</p>`}
+  ]
+},
+{
+  id:'ph3', num:'III', title:'Интонация и эмоция',
+  sub:'Вопросы, восклицания, смена окраски голоса',
+  rule:'Интонация. Вопросы — с настоящим интересом, голос вверх. Восклицания — с тёплой энергией, не крик.',
+  exercises:[
+    {id:'ph3e1', title:'Вопрос и восклицание',
+     task:'Вопросы — с настоящим интересом, голос вверх. Восклицания — с тёплой энергией, не крик.',
+     body:`<p><span class="cue">интонация вопроса ↑</span><br>Почему мы иногда спешим, ${P} когда можно остановиться и подумать? ${P} Зачем мы тратим силы на суету, ${P} если самое важное — часто <b>рядом</b>?</p>
+<p><span class="cue loud">тёплое восклицание</span><br>Как приятно бывает вдруг заметить <b>простые вещи</b>: ${P} свет в окне, ${P} тёплое слово, ${P} улыбку! ${P} Разве это не даёт сил ${P} <b>идти вперёд</b>?</p>`},
+    {id:'ph3e2', title:'Диалог с собой',
+     task:'Играй обе роли: вопрос — с сомнением, ответ — с уверенностью. Контраст должен быть слышен.',
+     body:`<p>Сегодня я задал себе вопрос: ${P} а <b>зачем</b> я вообще тренирую свою речь?</p>
+<p>Может быть, чтобы говорить громче? ${P} — <b>Нет!</b></p>
+<p>Может быть, чтобы произносить слова чётче? ${P} — Да, ${P} но не только. ${P} Главное — чтобы меня <b>понимали</b>.</p>
+<p>Когда я говорю слишком быстро — ${P} меня не слышат. ${P} Когда слишком тихо — ${P} меня не замечают. ${P} А когда я говорю <b>уверенно и ясно</b> — ${P} меня <b>слушают</b>.</p>`},
+    {id:'ph3e3', title:'Одно слово — разные смыслы',
+     task:'Произнеси каждое «спасибо» с указанной эмоцией. Затем добавь свои варианты: удивлённо, иронично, с восхищением.',
+     body:`<p><i>устало, равнодушно:</i> ${P} Спасибо...</p>
+<p><i>радостно, искренне:</i> ${P} <b>Спасибо!</b></p>
+<p><i>удивлённо:</i> ${P} Спасибо?..</p>
+<p><i>с глубокой благодарностью, медленно:</i> ${P} Спа-си-бо.</p>
+<p>Разве это не удивительно? ${P} <b>Одно и то же слово</b>, ${P} произнесённое с разной интонацией, ${P} звучит <b>по-разному</b>!</p>
+<p>Я хочу, чтобы мои слова имели <b>силу</b>. ${P} А для этого нужно дыхание, ${P} паузы ${P} и главное — <b>внимание к слушателю</b>.</p>`}
+  ]
+},
+{
+  id:'ph4', num:'IV', title:'Выдох, ударения, ключевые слова',
+  sub:'Серия «трубочка»: выдох ведёт звук',
+  rule:'Выдох ведёт звук. Лёгкий выдох ртом перед фразой. Ключевые слова подсвечивай голосом, не громкостью.',
+  breath:true,
+  exercises:[
+    {id:'ph4e1', title:'Ровный выдох',
+     task:'Перед каждым абзацем — короткий выдох «трубочкой». Ключевые слова подсвечивай голосом, не громкостью.',
+     body:`<p><span class="cue breath">выдох трубочкой</span></p>
+<p>Сегодня я вышел из дома чуть раньше обычного, ${P} и первое, что я заметил — <b>свет</b> был особенно мягким. ${P} Я сделал ровный выдох ртом, ${P} напоминая себе, что в речи <b>выдох ведёт звук</b>.</p>
+<p>По дороге я повторил: ${P} «Выделяю <b>ключевые слова</b>, ${P} ставлю <b>ударЕния</b> правильно». ${P} И будто воздух стал легче.</p>
+<p>И с каждым шагом я чувствовал: ${P} речь становится <b>яснее</b>, ${P} выдох — <b>свободнее</b>, ${P} а мысль — <b>точнее</b>.</p>
+<p><span class="cue breath">пауза. мягкий выдох ртом</span></p>`},
+    {id:'ph4e2', title:'Ключевые смыслы',
+     task:'В каждой фразе найди одно главное слово ещё до того, как произнесёшь её. Веди к нему.',
+     body:`<p>Сегодня я решил говорить <b>более осознанно</b>. ${P} В каждой фразе есть одно <b>главное слово</b>, ${P} которое несёт смысл, ${P} и я его намеренно выделяю.</p>
+<p>Я напомнил себе: ${P} «КлючевОе слово — ${P} мой <b>маяк</b>». ${P} Когда я ставлю ударЕние правильно, ${P} фраза становится чёткой, ${P} а мысль — <b>завершённой</b>.</p>
+<p>Я не тороплюсь. ${P} Я <b>веду мысль</b>, ${P} а дыхание ведёт звук.</p>`},
+    {id:'ph4e3', title:'Говорить медленнее',
+     task:'Читай на 20% медленнее, чем комфортно. Три контрольных вопроса задавай себе реально, с паузой на ответ.',
+     body:`<p><span class="cue slow">медленнее, чем привык</span></p>
+<p>Сегодня я решил говорить <i>чуть медленнее</i>, чем привык. ${P} И сразу заметил: ${P} дыхание стало <b>глубже</b>.</p>
+<p>На каждом предложении я задаю себе вопрос: ${P} — Какое <b>слово главное</b>? ${P} — Где правильное <b>ударЕние</b>? ${P} — Слышен ли мой <b>выдох</b> при речи?</p>
+<p>И чем медленнее я иду по тексту, ${P} тем <b>яснее</b> я слышу себя.</p>
+<p><span class="cue breath">пауза. выдох ртом. дыши свободно</span></p>`}
+  ]
+},
+{
+  id:'ph5', num:'V', title:'Харизма и уверенность',
+  sub:'Голос как присутствие: паузы работают на тебя',
+  rule:'Харизма. Паузы работают на тебя. Главные слова — тихой внутренней силой, глубиной тона, не громкостью.',
+  breath:true,
+  exercises:[
+    {id:'ph5e1', title:'Я вхожу в пространство',
+     task:'Представь, что входишь в комнату, где тебя ждут. Короткие финальные слова — как три твёрдых шага.',
+     body:`<p>Когда я вхожу в новое пространство, ${P} я делаю это <i>спокойно</i>, ${P} на <b>ровном выдохе</b>, ${P} и сразу чувствую, как голос становится <b>глубже</b>.</p>
+<p>Я не тороплю речь. ${P} Я позволяю <b>паузам</b> работать на меня. ${P} Голос опирается на дыхание, ${P} а дыхание идёт ровно и уверенно.</p>
+<p>С этим я вхожу в пространство. ${P} <b>Спокойно.</b> ${P} <b>Уверенно.</b> ${P} <b>Цельно.</b></p>`},
+    {id:'ph5e2', title:'Голос опирается на силу',
+     task:'Главные слова выделяй «тихой внутренней силой» — глубиной тона, а не громкостью.',
+     body:`<p>Сегодня я говорю так, ${P} как говорит человек, <b>уверенный в себе</b>. ${P} Я чувствую, как <b>выдох ведёт голос</b>, ${P} а голос поднимается из глубины.</p>
+<p>Я чувствую <b>опору</b> в теле. ${P} Я слышу <b>ровный выдох</b>. ${P} Я выделяю <b>смыслы</b>.</p>
+<p>И когда я говорю, ${P} голос становится не громче — ${P} а <b>выразительнее</b>. ${P} Не резче — ${P} а <b>харизматичнее</b>.</p>`},
+    {id:'ph5e3', title:'Я держу внимание',
+     task:'Читай медленно и очень чётко. Пауза перед последней фразой — самая длинная, 3 секунды.',
+     body:`<p><span class="cue slow">медленно</span></p>
+<p>Я говорю медленно, ${P} и от этой медленности появляется <b>сила</b>.</p>
+<p>Я держу внимание не громкостью, ${P} а <b>чёткостью мысли</b> ${P} и подчёркнутыми <b>ключевыми словами</b>.</p>
+<p>Голос идёт на ровном выдохе, ${P} и этот выдох делает звук <b>уверенным</b>, ${P} а речь — <b>глубокой</b>.</p>
+<p>Я чувствую, ${P} как с каждым предложением ${P}${P}${P} моя харизма становится <b>слышимой</b>.</p>`},
+    {id:'ph5e4', title:'Живая речь: эмоция и жест',
+     task:'Разрешён лёгкий жест рукой на выделенных словах. Лицо живое, лёгкая улыбка.',
+     body:`<p>Перед началом я делаю вдох — ${P} и на выдохе <b>оживает мой голос</b>.</p>
+<p>Я не просто произношу слова — ${P} я вкладываю в них <b>эмоцию</b>, ${P} <b>дыхание</b> ${P} и <b>движение</b>. ${P} <i>(рука мягко подчёркивает слово)</i></p>
+<p>До паузы говорю слитно, ${P} после — мягко выдыхаю. ${P} Я говорю — ${P} и каждая фраза звучит как <b>часть истории</b>, ${P} а не просто набор слов.</p>`}
+  ]
+},
+{
+  id:'ph6', num:'VI', title:'Контрасты',
+  sub:'Резкая смена темпа и громкости — новый уровень',
+  rule:'Контрасты. Меняй темп и громкость резко, по меткам, но дикция остаётся чёткой на любой скорости.',
+  exercises:[
+    {id:'ph6e1', title:'Контрасты (полный текст)',
+     task:'Прогон 1 — по пометкам. Прогон 2 — наоборот (где медленно, читай быстро). Прогон 3 — запиши на диктофон: контраст должен быть слышен без пометок.',
+     body:`<p><span class="cue slow">медленно, спокойно</span><br>Утро начинается тихо. ${P} Город ещё спит, ${P} и каждый звук слышен отдельно: ${P} капля, ${P} шаг, ${P} дыхание.</p>
+<p><span class="cue fast">постепенно ускоряясь</span><br>Но вот просыпаются улицы — машины, голоса, двери, шаги, звонки, музыка из окон — всё сливается в один поток, и этот поток несёт меня <b>вперёд</b>!</p>
+<p><span class="cue quiet">резко медленно, тихо</span><br>И вдруг — ${P} тишина. ${P} Я останавливаюсь. ${P} Я слушаю.</p>
+<p><span class="cue loud">громко, уверенно</span><br>Именно в этот момент я понимаю: ${P} сила речи — <b>не в скорости</b>! ${P} Сила — в <b>контрасте</b>!</p>
+<p><span class="cue quiet">почти шёпотом, но чётко</span><br>Тихое слово, ${P} сказанное ясно, ${P} слышно <b>лучше крика</b>.</p>
+<p><span class="cue fast">быстро, энергично</span><br>А быстрая фраза — лёгкая, живая, точная — будит внимание, зажигает интерес, ведёт за собой!</p>
+<p><span class="cue slow">медленно, весомо — финал</span><br>Я управляю <b>темпом</b>. ${P} Я управляю <b>громкостью</b>. ${P} И поэтому — ${P} меня <b>слушают</b>.</p>`},
+    {id:'ph6e2', title:'Импровизация дня',
+     task:'Без текста: 60 секунд рассказывай о своём дне вслух. Правила: одно ключевое слово в каждой фразе, пауза после каждой мысли, ровный выдох. Один раз смени темп намеренно.',
+     body:`<p><span class="cue breath">выдох трубочкой — и начинай</span></p>
+<p><i>Опорные вопросы, если застрял:</i></p>
+<p>Что было <b>главным</b> сегодня? ${P} Что меня <b>удивило</b>? ${P} О чём я <b>думаю</b> прямо сейчас? ${P} Чего я <b>жду</b> от завтра?</p>
+<p><i>Финал всегда один — твёрдо и с точкой:</i> ${P} «Вот таким был мой день».</p>`}
+  ]
+}
+];
+
+/* ======================= В ДОРОГЕ: банк длинных сцен =======================
+   Каждая сцена — связный текст на две-три минуты чтения. Внутри одной поездки
+   сцены не повторяются; приложение запоминает, что уже звучало, и в следующей
+   поездке начинает с других текстов. */
+const DRIVE_SCENES=[
+{
+  id:'dsB', num:'II', title:'Дыхание и темп',
+  rule:'Дыхание и темп. Глубокий вдох перед фразой, до паузы — слитно, финал каждой фразы — твёрдый.',
+  scenes:[
+    {id:'dsB1', title:'Дорога начинается',
+     body:`<p><span class="cue breath">глубокий вдох — и на выдохе</span></p>
+<p>Дорога начинается спокойно: ${P} я сажусь удобнее, ${P} опускаю плечи ${P} и делаю ровный вдох. ${P} Голос готов работать вместе со мной.</p>
+<p>Первую мысль я веду на одном дыхании: ${P} мимо проплывают дома, ${P} витрины, ${P} деревья вдоль обочины, ${P} фонари, ${P} перекрёстки — ${P} и я перечисляю их голосом ровно, ${P} не спеша, ${P} как будто раскладываю по полкам.</p>
+<p>Если воздуха не хватает — ${P} я не рву фразу, ${P} а спокойно добираю ${P} и продолжаю с того же места, ${P} держа <b>один ритм</b>.</p>
+<p><span class="cue breath">короткий добор воздуха</span></p>
+<p>Дальше — длиннее: ${P} я замечаю, как меняется свет, ${P} как машины перестраиваются из ряда в ряд, ${P} как город постепенно набирает скорость, — ${P} и всё это время мой голос идёт <b>ровной линией</b>, ${P} без рывков, ${P} без суеты, ${P} до самой паузы.</p>
+<p>Финал каждой фразы — <b>твёрдый</b>. ${P} Я не бросаю окончания, ${P} я ставлю их на место, ${P} как ставят точку — ${P} спокойно ${P} и уверенно.</p>
+<p>Теперь — самая длинная фраза этой сцены, ${P} на одном большом выдохе: ${P} пока дорога сама ложится под колёса, ${P} я спокойно называю всё, что помогает мне говорить, — ${P} опору в дыхании, ${P} мягкие плечи, ${P} свободную шею, ${P} ясную мысль впереди — ${P} и довожу перечисление до конца, ${P} не ускоряясь ${P} и не теряя ни одного окончания.</p>
+<p><span class="cue slow">чуть медленнее</span><br>Проверяю себя вопросом: ${P} звучит ли мой голос так, ${P} как я хочу? ${P} Если да — держу. ${P} Если нет — делаю новый вдох ${P} и начинаю следующую фразу <b>заново и спокойно</b>. ${P} В этом нет поражения — ${P} в этом и есть тренировка.</p>
+<p>Вдох. ${P} Выдох. ${P} Мой темп — мой выбор. ${P} И сегодня я выбираю <b>ровность</b>.</p>`},
+    {id:'dsB2', title:'Два темпа города',
+     body:`<p><span class="cue slow">первая половина — размеренно</span></p>
+<p>Утренний город умеет быть медленным: ${P} пустые дворы, ${P} тихие подъезды, ${P} первый трамвай, ${P} длинные тени на асфальте.</p>
+<p>Я описываю его неторопливо, ${P} как будто у меня <b>много времени</b>: ${P} каждое слово успевает прозвучать, ${P} каждая пауза — подышать.</p>
+<p>Такой темп держит внимание слушателя ${P} и даёт мне <b>запас воздуха</b> ${P} на самую длинную мысль.</p>
+<p><span class="cue fast">вторая половина — энергично</span></p>
+<p>Но город просыпается — ${P} и темп растёт: ${P} машины, светофоры, звонки, встречи, ${P} новости, планы, списки дел — ${P} всё ускоряется!</p>
+<p>Я говорю быстрее, ${P} но не глотаю ни одного окончания: ${P} скорость — это <b>энергия</b>, ${P} а не каша во рту.</p>
+<p><span class="cue slow">и снова размеренно</span><br>Затем я нарочно осаживаю темп — ${P} так водитель сбрасывает скорость перед поворотом. ${P} Медленная речь после быстрой ${P} звучит особенно веско: ${P} каждое слово будто <b>набирает вес</b>.</p>
+<p><span class="cue fast">и ещё раз — быстро</span><br>И последний рывок, лёгкий и азартный: ${P} перечисляю всё хорошее, что ждёт меня сегодня, — ${P} дела, встречи, маленькие победы, ${P} горячий обед, ${P} любимую музыку в дороге! ${P} Быстро — ${P} но <b>чисто</b>.</p>
+<p>И в самом конце я снова замедляюсь: ${P} выдох, ${P} ровная фраза, ${P} твёрдая точка. ${P} Я умею <b>переключать темп</b> — ${P} и это делает речь живой.</p>`},
+    {id:'dsB3', title:'Воздух до точки',
+     body:`<p><span class="cue breath">вдох — спокойный и глубокий</span></p>
+<p>Главный секрет длинной фразы прост: ${P} воздух нужно <b>распределять</b>, ${P} а не тратить весь на первых словах.</p>
+<p>Я начинаю мысль спокойно, ${P} веду её через середину, ${P} чувствую, сколько воздуха осталось, — ${P} и оставляю запас <b>на финал</b>.</p>
+<p>Потому что финал — важнее всего: ${P} последняя треть фразы — это то, ${P} что слушатель запоминает.</p>
+<p>Попробую на деле: ${P} сегодняшний день сложится из десятков маленьких решений, ${P} и почти все они потребуют слов — ${P} спокойных, ${P} ясных, ${P} произнесённых до конца ${P} и с <b>твёрдой точкой</b>.</p>
+<p><span class="cue breath">добор воздуха</span></p>
+<p>Ещё раз, длиннее: ${P} где бы я ни говорил — ${P} в машине, ${P} по телефону, ${P} на встрече, ${P} дома за ужином, — ${P} я помню, что голос держится на выдохе, ${P} выдох — на спокойствии, ${P} а спокойствие — на том, ${P} что я <b>никуда не спешу</b>.</p>
+<p><span class="cue slow">медленно, с запасом</span><br>Тренирую финалы отдельно: ${P} беру мысль подлиннее ${P} и слежу только за последними словами. ${P} Начало фразы прощает многое, ${P} финал — ничего: ${P} именно он решает, ${P} поверили мне ${P} или нет.</p>
+<p>И ещё одна, самая длинная: ${P} я говорю о простых вещах — ${P} о дороге, ${P} о планах на день, ${P} о людях, которых сегодня встречу, — ${P} и каждую мысль довожу до конца ровным голосом, ${P} с запасом воздуха, ${P} со спокойной уверенностью человека, ${P} которому <b>некуда торопиться</b> ${P} и есть что сказать.</p>
+<p>Точка в конце — моя. ${P} Я её <b>ставлю</b>, ${P} а не роняю.</p>`}
+  ]
+},
+{
+  id:'dsStory', num:'III', title:'Рассказчик',
+  rule:'Рассказчик. Веди историю голосом: повествование — ровно, удивление — живо, вывод — тепло.',
+  scenes:[
+    {id:'dsSt1', title:'Попутчик',
+     body:`<p>Расскажу историю — ${P} так, будто рядом сидит слушатель.</p>
+<p>Однажды утром я ехал по привычному маршруту ${P} и на светофоре заметил человека, ${P} который явно опаздывал: ${P} он смотрел на часы, ${P} на дорогу, ${P} снова на часы.</p>
+<p><i>ровно, повествовательно:</i> ${P} Обычная картина. ${P} Город, утро, все спешат.</p>
+<p><i>с живым удивлением:</i> ${P} И вдруг он… ${P} остановился! ${P} Просто встал, ${P} выдохнул ${P} и перестал бежать. ${P} Посреди всей этой утренней гонки!</p>
+<p><i>снова ровно:</i> ${P} Он поправил куртку, ${P} поднял голову ${P} и пошёл спокойным шагом. ${P} И, честно говоря, ${P} выглядел он теперь <b>увереннее всех</b> вокруг.</p>
+<p><i>продолжаю историю, ровно:</i> ${P} Загорелся зелёный, ${P} поток тронулся, ${P} и я поехал дальше. ${P} Но взгляд ещё пару секунд ${P} держал этого человека в зеркале.</p>
+<p><i>чуть живее, с интересом:</i> ${P} Кто он? ${P} Куда опаздывал? ${P} Что за встреча ждала его — ${P} и чем закончилась? ${P} Хорошая история всегда оставляет вопросы, ${P} и голос рассказчика умеет <b>подвесить паузу</b>, ${P} чтобы слушатель сам додумал ответ.</p>
+<p><i>тёплый вывод, медленнее:</i> ${P} Я часто вспоминаю этого попутчика по утрам. ${P} Спешка не добавляет времени — ${P} она отнимает <b>достоинство</b>. ${P} А спокойный шаг ${P} и спокойный голос — ${P} возвращают его.</p>`},
+    {id:'dsSt2', title:'Город просыпается',
+     body:`<p>Вторая история — ${P} про самое обычное утро.</p>
+<p><i>ровно, негромко:</i> ${P} Сначала просыпаются окна: ${P} одно, ${P} второе, ${P} целый этаж. ${P} Потом — двери подъездов, ${P} шаги, ${P} ключи, ${P} первые голоса.</p>
+<p><i>чуть живее:</i> ${P} Город набирает звук, ${P} как оркестр перед концертом: ${P} где-то хлопнула дверь машины, ${P} где-то засмеялись дети, ${P} где-то уже спорят о делах!</p>
+<p><i>с удивлением:</i> ${P} И среди всего этого шума ${P} я вдруг ловлю себя на мысли: ${P} а ведь мой голос — ${P} тоже часть этого утра. ${P} Кто-то услышит сегодня именно меня!</p>
+<p><i>ровно, продолжая:</i> ${P} Я опускаю стекло на светофоре ${P} и слушаю город внимательнее: ${P} у каждого звука — свой характер, ${P} у каждого голоса — своя история.</p>
+<p><i>с лёгкой улыбкой:</i> ${P} Вот кто-то диктует по телефону список покупок — ${P} обстоятельно, ${P} как договор. ${P} Вот подросток рассказывает другу что-то невероятное — ${P} сплошные восклицания! ${P} А вот бабушка у перехода ${P} спокойно объясняет внуку, ${P} почему нужно ждать зелёный.</p>
+<p><i>тёплый вывод:</i> ${P} Пусть услышит <b>хорошее</b>: ${P} ясную мысль, ${P} спокойный тон, ${P} слова, в которых есть место и делу, ${P} и человеку. ${P} Город просыпается — ${P} и я просыпаюсь вместе с ним, ${P} <b>голосом в том числе</b>.</p>`}
+  ]
+},
+{
+  id:'dsSub', num:'III', title:'Подтекст',
+  rule:'Подтекст. Слова те же — задача другая. Меняй намерение, а не громкость.',
+  scenes:[
+    {id:'dsSu1', title:'Мы успеем',
+     body:`<p>Одна короткая фраза: ${P} «Мы успеем». ${P} Произнесу её с четырьмя разными задачами — ${P} слова не меняются, ${P} меняется <b>намерение</b>.</p>
+<p><i>убедить, твёрдо:</i> ${P} Мы успеем. ${P} Я всё посчитал, ${P} запас есть, ${P} едем спокойно.</p>
+<p><i>успокоить, мягко:</i> ${P} Мы успеем… ${P} Слышишь? ${P} Всё в порядке. ${P} Дыши ровно, ${P} я рядом.</p>
+<p><i>заинтриговать, с лёгкой улыбкой:</i> ${P} Мы успеем… ${P} и даже больше: ${P} по дороге будет кое-что интересное. ${P} Увидишь.</p>
+<p><i>поставить точку, спокойно и окончательно:</i> ${P} Мы успеем. ${P} Вопрос закрыт. ${P} Едем.</p>
+<p><i>подбодрить, энергично:</i> ${P} Мы успеем! ${P} Ну же, ${P} собрались — ${P} и вперёд. ${P} Такие вещи нам по плечу!</p>
+<p><i>с лёгкой иронией:</i> ${P} Мы успеем… ${P} как обычно — ${P} в последний момент, ${P} эффектно ${P} и с запасом в полминуты.</p>
+<p>А теперь — вывод: ${P} слушатель почти всегда слышит <b>не слова</b>, ${P} а задачу, с которой я их произношу. ${P} Поэтому перед важной фразой я спрашиваю себя: ${P} чего я хочу — ${P} убедить, ${P} успокоить, ${P} увлечь ${P} или закончить разговор? ${P} И голос сам находит <b>нужную краску</b>.</p>`},
+    {id:'dsSu2', title:'Всё в порядке',
+     body:`<p>Ещё одна фраза-хамелеон: ${P} «Всё в порядке». ${P} Четыре задачи — ${P} четыре разных звучания.</p>
+<p><i>отчитаться, по-деловому:</i> ${P} Всё в порядке. ${P} Документы отправлены, ${P} встреча подтверждена, ${P} едем по графику.</p>
+<p><i>поддержать, тепло:</i> ${P} Всё в порядке… ${P} Правда. ${P} Ты справился лучше, ${P} чем думаешь.</p>
+<p><i>с сомнением, проверяя себя:</i> ${P} Всё в порядке?.. ${P} Точно?.. ${P} Ну-ка ещё раз посмотрим.</p>
+<p><i>с тихой радостью:</i> ${P} Всё в порядке! ${P} Наконец-то. ${P} Можно выдохнуть.</p>
+<p><i>убедить постороннего, ровно и веско:</i> ${P} Всё в порядке. ${P} Ситуация под контролем, ${P} план есть, ${P} действуем по шагам.</p>
+<p><i>напомнить себе, медленно:</i> ${P} Всё — ${P} в порядке. ${P} Дыхание ровное, ${P} руки спокойные, ${P} голова ясная. ${P} Я справляюсь.</p>
+<p>Смысл упражнения — не в актёрстве, ${P} а в <b>честности намерения</b>: ${P} когда я точно знаю, зачем говорю, ${P} мне не нужно давить громкостью. ${P} Интонация — это <b>вежливая сила</b>: ${P} она доносит смысл раньше, ${P} чем слушатель успел устать.</p>`}
+  ]
+},
+{
+  id:'dsQA', num:'III', title:'Вопросная лестница',
+  rule:'Вопросная лестница. Каждый вопрос — ступень вверх, интерес растёт. Ответ — спокойная твёрдая точка.',
+  scenes:[
+    {id:'dsQ1', title:'Лестница вопросов',
+     body:`<p>Вопросы — это лестница: ${P} каждый следующий звучит <b>чуть выше</b> и <b>чуть живее</b> предыдущего.</p>
+<p><span class="cue">ступень первая — спокойный интерес ↑</span><br>Что сегодня будет самым важным? ${P} Какая встреча, ${P} какой разговор, ${P} какое решение?</p>
+<p><span class="cue">ступень вторая — интерес растёт ↑</span><br>А что, если самое важное — ${P} вовсе не в списке дел? ${P} Что, если это чей-то вопрос ко мне, ${P} которого я не жду?</p>
+<p><span class="cue">ступень третья — почти азарт ↑</span><br>И готов ли я ответить на него ${P} не первой попавшейся фразой, ${P} а <b>ясно</b>? ${P} По-настоящему ясно?</p>
+<p><span class="cue">ступень четвёртая — самый верх ↑</span><br>А если по-честному: ${P} когда я в последний раз слушал собеседника ${P} так же внимательно, ${P} как хочу, чтобы слушали меня?! ${P} Вот где настоящий вопрос!</p>
+<p><span class="cue breath">короткий выдох перед ответом</span></p>
+<p><span class="cue quiet">спуск — спокойный ответ</span><br>Готов. ${P} Потому что я тренирую голос ${P} не для сцены, ${P} а для жизни. ${P} Вопросы поднимают интонацию вверх — ${P} ответ возвращает её на землю: ${P} ровно, ${P} тепло ${P} и с <b>твёрдой точкой</b>.</p>`},
+    {id:'dsQ2', title:'Интервью с собой',
+     body:`<p>Сыграю обе роли: ${P} журналист — с живым интересом, ${P} собеседник — со спокойной уверенностью.</p>
+<p><i>вопрос, голос вверх:</i> ${P} Скажите, зачем вы тренируете речь прямо в дороге?</p>
+<p><i>ответ, ровно:</i> ${P} Затем, что дорога — это время, ${P} которое обычно пропадает. ${P} А голос — инструмент, ${P} который работает <b>каждый день</b>.</p>
+<p><i>вопрос, выше и живее:</i> ${P} Но разве несколько минут в день ${P} могут что-то изменить?</p>
+<p><i>ответ, с лёгкой улыбкой:</i> ${P} Ещё как. ${P} Речь меняется не рывком, ${P} а привычкой: ${P} чуть ровнее дыхание, ${P} чуть чище окончания, ${P} чуть смелее паузы — ${P} и через месяц меня <b>слушают иначе</b>.</p>
+<p><i>вопрос, с недоверием:</i> ${P} А бывают дни, ${P} когда голос не слушается?</p>
+<p><i>ответ, честно и спокойно:</i> ${P} Конечно. ${P} Усталость, волнение, серое утро — ${P} всё это слышно. ${P} Но именно в такие дни тренировка нужнее всего: ${P} два-три ровных выдоха, ${P} пара фраз с твёрдым финалом — ${P} и я снова <b>владею голосом</b>, ${P} а не он мной.</p>
+<p><i>последний вопрос, почти азарт:</i> ${P} И что вы скажете тем, кто стесняется говорить вслух в машине?</p>
+<p><i>финальный ответ, тепло и твёрдо:</i> ${P} Скажу честно: ${P} лучший собеседник для тренировки — ${P} дорога. ${P} Она не перебивает ${P} и не осуждает. ${P} Говорите. ${P} Голос этого стоит.</p>`}
+  ]
+},
+{
+  id:'dsShade', num:'III', title:'Тонкие окраски',
+  rule:'Тонкие окраски. Ирония, мягкость, тихая радость — всё оттенками голоса, без нажима.',
+  scenes:[
+    {id:'dsSh1', title:'Полутона',
+     body:`<p>Сильный голос — это не только громко и тихо. ${P} Это <b>полутона</b>: ${P} лёгкая ирония, ${P} мягкость, ${P} тихая радость. ${P} Пробую каждый — ${P} аккуратно, без нажима.</p>
+<p><i>лёгкая ирония, уголком улыбки:</i> ${P} Ну конечно, ${P} все вокруг знают, как мне жить. ${P} Особенно навигатор: ${P} «через триста метров развернитесь»… ${P} Спасибо, друг. ${P} Обязательно.</p>
+<p><i>мягкость, почти шёпотом смысла:</i> ${P} А вот мягкость — ${P} это когда я говорю простые слова ${P} так, что им верят: ${P} «не переживай», ${P} «я помню», ${P} «я рядом».</p>
+<p><i>тихая радость, свет внутри:</i> ${P} И тихая радость — ${P} самая честная краска: ${P} получилось! ${P} Не кричу об этом, ${P} просто голос становится <b>светлее</b>.</p>
+<p><i>сдержанное удивление, брови вверх:</i> ${P} Иногда достаточно чуть приподнять интонацию — ${P} «да что вы говорите…» — ${P} и собеседник уже улыбается.</p>
+<p><i>деликатная настойчивость:</i> ${P} А иногда нужно мягко, ${P} но не отступая: ${P} «и всё-таки — ${P} давайте вернёмся к главному». ${P} Без нажима. ${P} Просто <b>ясно</b>.</p>
+<p>Вывод простой: ${P} чем тоньше окраска, ${P} тем внимательнее слушают. ${P} Крик — стучит в дверь, ${P} полутон — <b>входит без стука</b>.</p>`},
+    {id:'dsSh2', title:'Тёплый вечер',
+     body:`<p>Эта сцена — про сдержанное тепло: ${P} эмоции есть, ${P} но голос их не расплёскивает.</p>
+<p><i>спокойное тепло:</i> ${P} Вечером, когда дорога ведёт домой, ${P} голос сам становится ниже ${P} и мягче. ${P} И это правильный голос ${P} для правильных слов.</p>
+<p><i>с лёгкой улыбкой:</i> ${P} Можно рассказать, как прошёл день, — ${P} без жалоб и без парада, ${P} просто честно: ${P} что удалось, ${P} что удивило, ${P} чему я научился.</p>
+<p><i>очень мягко, бережно:</i> ${P} Можно спросить: ${P} «а как ты?» — ${P} и не торопить с ответом. ${P} Пауза здесь — ${P} не пустота, ${P} а <b>забота</b>.</p>
+<p><i>тихая гордость, без пафоса:</i> ${P} И можно сказать себе: ${P} сегодня я говорил лучше, чем вчера. ${P} Немного. ${P} Но лучше.</p>
+<p><i>очень ровно, убаюкивающе:</i> ${P} День можно закрыть голосом, ${P} как закрывают дверь — ${P} аккуратно, ${P} без хлопка: ${P} «на сегодня — всё. ${P} Завтра продолжим».</p>
+<p><i>тихая благодарность:</i> ${P} И сказать спасибо — ${P} себе, ${P} дороге, ${P} тем, кто был рядом. ${P} Негромко. ${P} По-настоящему.</p>
+<p>Тёплый голос не требует усилий слушателя — ${P} он <b>сам доходит</b>. ${P} Этим и ценен.</p>`}
+  ]
+},
+{
+  id:'dsFin', num:'V', title:'Финал: уверенность',
+  rule:'Финал. Сила — в спокойствии. Держи паузы, меняй темп по меткам, точку ставь твёрдо.',
+  scenes:[
+    {id:'dsF1', title:'Меня слышно',
+     body:`<p>Финальная сцена — ${P} про спокойную силу голоса.</p>
+<p>Я не повышаю тон, ${P} чтобы меня услышали. ${P} Я делаю наоборот: ${P} <b>паузу</b>. ${P} И в этой паузе ${P} внимание само поворачивается ко мне.</p>
+<p>Главные слова я говорю ${P} не громче — ${P} а <b>глубже</b>: ${P} медленнее на долю секунды, ${P} ниже на полтона, ${P} с полной уверенностью в том, ${P} что они стоят того, чтобы прозвучать.</p>
+<p><span class="cue quiet">тише, собраннее</span><br>Уверенность звучит тихо. ${P} Ей не нужно доказывать — ${P} она <b>просто есть</b>: ${P} в ровном дыхании, ${P} в несуетливом темпе, ${P} в окончаниях, которые я не глотаю.</p>
+<p><span class="cue loud">теперь с тёплой энергией</span><br>И когда нужно — ${P} я добавляю света: ${P} голос шире, ${P} темп живее, ${P} мысль летит! ${P} Но управляю этим <b>я</b>, ${P} а не волнение.</p>
+<p>Проверяю на длинной мысли: ${P} я могу говорить долго — ${P} о деле, ${P} о планах, ${P} о том, что важно, — ${P} и не терять стержень: ${P} дыхание держит темп, ${P} паузы расставляют смыслы, ${P} а спокойствие делает голос <b>весомым</b>.</p>
+<p><span class="cue breath">выдох — и последняя волна</span></p>
+<p>Меня слышно. ${P} Не потому что громко — ${P} потому что <b>ясно</b>. ${P} На этом и стоИт моя речь. ${P} Точка.</p>`},
+    {id:'dsF2', title:'Контрасты на дороге',
+     body:`<p>Проверка управляемости: ${P} меняю темп и громкость <b>по меткам</b>, ${P} дикция остаётся чёткой на любой скорости.</p>
+<p><span class="cue slow">медленно, крупно</span><br>Каждое слово — ${P} как шаг по ступеням: ${P} от-чёт-ли-во, ${P} с опорой, ${P} без спешки.</p>
+<p><span class="cue fast">быстро, легко</span><br>А теперь мысль разгоняется — слова летят одно за другим, ${P} но каждое долетает целым: ${P} ни одного смятого окончания!</p>
+<p><span class="cue quiet">тихо, доверительно</span><br>Тихий голос — не слабый голос. ${P} Это голос, ${P} к которому <b>наклоняются</b>, чтобы услышать.</p>
+<p><span class="cue loud">звучно, с энергией</span><br>А звучный — не крик! ${P} Это широкое, ${P} свободное, ${P} тёплое звучание ${P} на хорошей опоре.</p>
+<p><span class="cue quiet">резкий сброс — почти шёпот</span><br>И сразу — тишина смысла: ${P} самое важное ${P} я говорю ${P} тише всего.</p>
+<p><span class="cue fast">и снова разгон!</span><br>Подъём, энергия, финишная прямая — ${P} голос собран, ${P} дикция звенит, ${P} ни одно слово не потерялось!</p>
+<p><span class="cue slow">финал — снова медленно</span><br>Смена темпа. ${P} Смена громкости. ${P} Полный контроль. ${P} Тренировка завершается — ${P} а привычка говорить <b>управляемо</b> ${P} остаётся со мной ${P} на весь день.</p>`}
+  ]
+}
+];
+const SPEEDS=[
+ {name:'Очень медленно',m:1.6},{name:'Медленно',m:1.3},{name:'Норма',m:1.0},
+ {name:'Быстро',m:0.82},{name:'Очень быстро',m:0.68}
+];
+const DEN={L:{target:0,bonus:1},M:{target:170,bonus:1.12},S:{target:400,bonus:1.15}};
+const VOICE_FILES={
+  'Дикция. Каждую цепочку — два раза: медленно и чётко, затем быстрее. Окончания не глотать.':'rule_ph1',
+  'Дыхание и темп. Глубокий вдох перед фразой, до паузы — слитно, финал каждой фразы — твёрдый.':'rule_ph2',
+  'Интонация. Вопросы — с настоящим интересом, голос вверх. Восклицания — с тёплой энергией, не крик.':'rule_ph3',
+  'Выдох ведёт звук. Лёгкий выдох ртом перед фразой. Ключевые слова подсвечивай голосом, не громкостью.':'rule_ph4',
+  'Харизма. Паузы работают на тебя. Главные слова — тихой внутренней силой, глубиной тона, не громкостью.':'rule_ph5',
+  'Контрасты. Меняй темп и громкость резко, по меткам, но дикция остаётся чёткой на любой скорости.':'rule_ph6',
+  'Рассказчик. Веди историю голосом: повествование — ровно, удивление — живо, вывод — тепло.':'rule_story',
+  'Подтекст. Слова те же — задача другая. Меняй намерение, а не громкость.':'rule_sub',
+  'Вопросная лестница. Каждый вопрос — ступень вверх, интерес растёт. Ответ — спокойная твёрдая точка.':'rule_qa',
+  'Тонкие окраски. Ирония, мягкость, тихая радость — всё оттенками голоса, без нажима.':'rule_shade',
+  'Финал. Сила — в спокойствии. Держи паузы, меняй темп по меткам, точку ставь твёрдо.':'rule_final',
+  'Начинаем тренировку. 10 минут. Первой — разминка. Поехали.':'sys_start_10',
+  'Начинаем тренировку. 15 минут. Первой — разминка. Поехали.':'sys_start_15',
+  'Начинаем тренировку. 20 минут. Первой — разминка. Поехали.':'sys_start_20',
+  'Дыхательная пауза. Лёгкий спокойный выдох.':'sys_breath',
+  'Тренировка завершена. Отличная работа. Хорошей дороги.':'sys_finish',
+  'Пауза':'sys_pause',
+  'Продолжаем':'sys_resume',
+  'Быстрее':'sys_faster',
+  'Медленнее':'sys_slower'
+};
+
+const SETS = [
+  {id:'classic', name:'Классика', phases:PROGRAM, scenes:DRIVE_SCENES},
+  {id:'work', name:'Новые', phases:[], scenes:[]}
+];
+const MODES = {manual:'Вручную', auto:'Авто', voice:'По голосу'};
+const modeIcons = {manual:'hand',auto:'auto',voice:'mic'};
+const $ = id => document.getElementById(id);
+const icon = name => '<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>';
+const store = {
+  get(key,fallback){try{return JSON.parse(localStorage.getItem('rs2-'+key)) ?? fallback}catch{return fallback}},
+  set(key,value){try{localStorage.setItem('rs2-'+key, JSON.stringify(value))}catch{}}
+};
+const setup = Object.assign({set:'classic',theme:'auto',dayTheme:'summer',dur:15,spd:2,mode:'auto',sensitivity:'medium',silence:1.2,voice:true,breaths:true,size:38,markup:true},store.get('setup',{}));
+const currentSet = () => SETS.find(s=>s.id===setup.set && s.phases.length) || SETS[0];
+let rotation=store.get('rotation',{});
+const progress=store.get('progress',{});
+const openPhases=new Set([currentSet().phases[0].id]);
+const saveSetup=()=>store.set('setup',setup);
+
+const visible=h=>h.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+const wordsOf=h=>{const v=visible(h);return v?v.split(' ').length:0};
+const PPTOK='<span class="pp">//</span>';
+
+function parseParas(body){
+  const div=document.createElement('div');div.innerHTML=body;
+  return [...div.querySelectorAll('p')].map(p=>{
+    const cueEl=p.querySelector('.cue');
+    let cue=null;
+    if(cueEl){cue={label:cueEl.textContent,cls:cueEl.classList[1]||''};}
+    p.querySelectorAll('.cue').forEach(el=>el.remove());
+    let html=p.innerHTML.replace(/^\s*(<br\s*\/?>|\s)+/,'').trim();
+    return {cue,html,chain:p.classList.contains('drill')};
+  });
+}
+function splitSentences(html){
+  return html.split(/(?<=[.!?…])\s+(?=[^<])|(?<=[.!?…])\s+(?=<(?:b|i|span))/).map(s=>s.trim()).filter(Boolean);
+}
+function splitLong(phr){
+  if(visible(phr).length<=110)return [phr];
+  const parts=phr.split(PPTOK);
+  if(parts.length===1)return [phr];
+  const out=[];let buf='';
+  parts.forEach((pt,i)=>{
+    const cand=buf?buf+PPTOK+pt:pt;
+    if(visible(cand).length>110&&buf){out.push(buf+' '+PPTOK);buf=pt.trim()}
+    else buf=cand;
+  });
+  if(buf.trim())out.push(buf.trim());
+  return out;
+}
+function buildUnits(ex,den){
+  const units=[];
+  parseParas(ex.body).forEach(pa=>{
+    if(!visible(pa.html)){ if(pa.cue)units.push({kind:'cue',cue:pa.cue,html:'',w:0,n:1}); return }
+    if(pa.chain){units.push({kind:'chain',cue:pa.cue,html:pa.html,w:wordsOf(pa.html),n:1});return}
+    let phrases=[];
+    splitSentences(pa.html).forEach(s=>phrases.push(...splitLong(s)));
+    const target=DEN[den].target;
+    if(!target){
+      phrases.forEach((p,i)=>units.push({kind:'text',cue:i===0?pa.cue:null,html:p,w:wordsOf(p),n:1}));
+    }else{
+      let buf=[],len=0;
+      const flush=first=>{if(!buf.length)return;
+        units.push({kind:'text',cue:first?pa.cue:null,html:buf.join(' '),w:wordsOf(buf.join(' ')),n:buf.length});
+        buf=[];len=0};
+      let first=true;
+      phrases.forEach(p=>{
+        const l=visible(p).length;
+        if(len&&len+l>target){flush(first);first=false}
+        buf.push(p);len+=l;
+      });
+      flush(first);
+    }
+  });
+  return units;
+}
+function unitMs(u,mult,den){
+  if(u.kind==='cue')return 3200*mult;
+  if(u.kind==='rule'){
+    const ch=visible(u.html).length;
+    return Math.min(9000,Math.max(3500,(ch*70+1200)*mult));
+  }
+  const ch=visible(u.html).length;
+  let ms=(ch*95+u.n*500+500)*mult;
+  if(u.kind==='chain')ms=(ch*95+1000)*mult*2.2;   /* два прогона: медленно + быстро */
+  else if(den!=='L')ms*=DEN[den].bonus;            /* надбавка на возврат глаза */
+  return Math.min(120000,Math.max(2000,ms));
+}
+function exMs(ex,mult,den){
+  return buildUnits(ex,den).reduce((a,u)=>a+unitMs(u,mult,den),0)+7000;
+}
+
+/* ---------- сборка плейлиста: разминка + арка длинных сцен ----------
+   Арка поездки: дыхание/темп → интонационное ядро → финал.
+   Сцены не повторяются внутри поездки; счётчик использований хранится,
+   поэтому следующая поездка начинается с наименее «заезженных» текстов. */
+let sceneUse=store.get('sceneuse',{});               // {sceneId:count}
+const CORE_GROUPS=['dsStory','dsSub','dsQA','dsShade'];
+function pickScene(gid,used,useMap){
+  const g=currentSet().scenes.find(x=>x.id===gid);
+  if(!g)return null;
+  const cands=g.scenes.filter(s=>!used.has(s.id));
+  if(!cands.length)return null;
+  let best=null,bc=Infinity;
+  cands.forEach(s=>{const c=useMap[s.id]||0;if(c<bc){bc=c;best=s}});
+  return {phase:g,e:best};
+}
+function buildPlaylist(dur,spdIdx,den,preview){
+  const mult=SPEEDS[spdIdx].m;
+  const rot=preview?{...rotation}:rotation;
+  const useMap=preview?{...sceneUse}:sceneUse;
+  const budget=dur*60000;
+  const items=[];let t=0;
+
+  /* 1. Разминка: упражнение блока I целиком, всегда первое */
+  const ph1=currentSet().phases[0];
+  const wIdx=(rot['ph1']||0)%ph1.exercises.length;
+  const warm=ph1.exercises[wIdx];
+  items.push({type:'ex',phase:ph1,e:warm});
+  rot['ph1']=wIdx+1;
+  t+=exMs(warm,mult,den);
+
+  /* 2. Арка сцен: дыхание → ядро → финал (финал всегда закрывает поездку).
+     Стартовая группа ядра сдвигается от поездки к поездке. */
+  const start=rot['core']||0;
+  const used=new Set();
+  const take=pick=>{used.add(pick.e.id);useMap[pick.e.id]=(useMap[pick.e.id]||0)+1};
+
+  /* резервируем финал, чтобы он гарантированно поместился последним */
+  const fin=pickScene('dsFin',used,useMap);
+  const finDt=fin?exMs(fin.e,mult,den):0;
+
+  const bPick=pickScene('dsB',used,useMap);
+  if(bPick&&t+exMs(bPick.e,mult,den)+finDt<=budget+75000){
+    items.push({type:'ex',phase:bPick.phase,e:bPick.e});take(bPick);
+    t+=exMs(bPick.e,mult,den);
+  }
+
+  /* ядро: интонационные группы по кругу, без повторов сцен */
+  let k=0,cores=0;
+  while(k<CORE_GROUPS.length*2+2){
+    const gid=CORE_GROUPS[(start+k)%CORE_GROUPS.length];k++;
+    const pick=pickScene(gid,used,useMap)||pickScene('dsB',used,useMap);
+    if(!pick)break;
+    const dt=exMs(pick.e,mult,den);
+    if(t+dt+finDt>budget+75000)break;
+    items.push({type:'ex',phase:pick.phase,e:pick.e});take(pick);
+    t+=dt;cores++;
+    if(dur===20&&setup.breaths&&cores===2){items.push({type:'breath'});t+=26000}
+  }
+
+  /* финал — последним */
+  if(fin&&t+finDt<=budget+75000){
+    items.push({type:'ex',phase:fin.phase,e:fin.e});take(fin);
+    t+=finDt;
+  }
+  rot['core']=start+1;
+  if(!preview){
+    rotation=rot;store.set('rotation',rotation);
+    sceneUse=useMap;store.set('sceneuse',sceneUse);
+  }
+  return {items,est:t};
+}
+
+
+function dayKey(time){return new Date(time).toLocaleDateString('sv-SE')}
+let daily=store.get('daytime',{date:dayKey(Date.now()),ms:0}), activeSince=0;
+// Older versions retained today's time and the last practice date per exercise.
+const oldDates = Object.values(progress).map(entry => entry.last).filter(Boolean);
+if(daily.ms>0)oldDates.push(daily.date);
+const savedDays = store.get('trainingDays',null);
+const trainingDays = new Set(savedDays || oldDates);
+if(!savedDays && trainingDays.size)store.set('trainingDays',[...trainingDays]);
+function recordDays(from,to){
+  if(to<=from)return;
+  const day=new Date(from);
+  day.setHours(0,0,0,0);
+  let changed=false;
+  while(+day<to){
+    const key=dayKey(day);
+    if(!trainingDays.has(key)){trainingDays.add(key);changed=true}
+    day.setDate(day.getDate()+1);
+  }
+  if(changed)store.set('trainingDays',[...trainingDays]);
+}
+function streakToday(){
+  const day=new Date();
+  let count=0;
+  while(trainingDays.has(dayKey(day))){count++;day.setDate(day.getDate()-1)}
+  return count;
+}
+function saveTime(){
+  const now=Date.now(),date=dayKey(now);
+  if(daily.date!==date)daily={date,ms:0};
+  if(activeSince){
+    recordDays(activeSince,now);
+    const midnight=new Date(now);midnight.setHours(0,0,0,0);
+    daily.ms+=Math.max(0,now-Math.max(activeSince,+midnight));activeSince=now;
+  }
+  store.set('daytime',daily);
+  $('minutes').textContent=Math.floor(daily.ms/60000)+' мин';
+}
+function renderHome(){
+  const set=currentSet();
+  $('setTabs').innerHTML=SETS.map(s=>'<button data-set="'+s.id+'" aria-pressed="'+(s===set)+'" '+(s.phases.length?'':'disabled')+'>'+icon(s.id==='classic'?'book':'case')+s.name+(s.phases.length?'':'<small>скоро</small>')+'</button>').join('');
+  $('summary').querySelector('span').textContent=setup.dur+' мин · '+MODES[setup.mode]+' · '+SPEEDS[setup.spd].name;
+  $('phaseCount').textContent=set.phases.length+' фаз';
+  $('phases').innerHTML=set.phases.map(ph=>{
+    const open=openPhases.has(ph.id);
+    const exercises=ph.exercises.map(e=>'<button class="exercise" data-ex="'+e.id+'"><span class="ex-dot">'+(progress[e.id]?'✓':'')+'</span>'+e.title+icon('chevron')+'</button>').join('');
+    return '<div class="phase '+(open?'open':'')+'"><button class="phase-head" data-phase="'+ph.id+'" aria-expanded="'+open+'"><span class="phase-index">'+ph.num+'</span><span class="ph-text"><span class="ph-name">'+ph.title+'</span><span class="ph-sub">'+ph.sub+'</span></span><span class="phase-tail">'+icon('down')+'<span class="phase-tag">'+ph.exercises.filter(e=>progress[e.id]).length+'/'+ph.exercises.length+'</span></span></button><div class="ex-list" '+(open?'':'hidden')+'>'+exercises+'</div></div>';
+  }).join('');
+  saveTime();drawWave();
+}
+const fields=[
+ ['Оформление',[
+   ['theme','Тема',[['auto','Авто по времени суток'],...THEMES.map(t=>[t.id,t.name])]],
+   ['dayTheme','Дневная тема',[...THEMES.filter(t=>DAY_THEMES.includes(t.id)).map(t=>[t.id,t.name]),['rotate','Каждый день другая']]]]],
+ ['Тренировка',[
+   ['dur','Длительность',[[10,'10 мин'],[15,'15 мин'],[20,'20 мин']]],
+   ['spd','Скорость',SPEEDS.map((s,i)=>[i,s.name])],
+   ['mode','Листание',Object.entries(MODES)],
+   ['voice','Голосовые подсказки'],['breaths','Дыхательные паузы']]],
+ ['Листание по голосу',[
+   ['sensitivity','Чувствительность',[['low','Низкая'],['medium','Средняя'],['high','Высокая']]],
+   ['silence','Пауза после речи',[[.7,'0,7 с'],[1.2,'1,2 с'],[2,'2 с']]]]],
+ ['Чтение',[
+   ['size','Размер текста',[[30,'Средний'],[38,'Крупный'],[46,'Очень крупный']]],
+   ['markup','Разметка // и акценты']]]];
+function renderFields(){
+  $('fields').innerHTML=fields.map(([title,rows])=>'<section class="group"><h2>'+title+'</h2>'+rows.map(([key,label,options])=>'<label class="field" '+(key==='dayTheme' && setup.theme!=='auto'?'hidden':'')+'><span>'+label+'</span>'+(options?'<select data-key="'+key+'">'+options.map(([value,name])=>'<option value="'+value+'" '+(setup[key]===value?'selected':'')+'>'+name+'</option>').join('')+'</select>':'<input type="checkbox" data-key="'+key+'" '+(setup[key]?'checked':'')+'>')+'</label>').join('')+'</section>').join('');
+}
+$('fields').onchange=e=>{
+  const el=e.target,k=el.dataset.key;
+  setup[k]=el.type==='checkbox'?el.checked:typeof setup[k]==='number'?Number(el.value):el.value;
+  saveSetup();
+  if(k==='theme' || k==='dayTheme'){
+    $('fields').querySelector('[data-key="dayTheme"]').closest('label').hidden=setup.theme!=='auto';
+    applyTheme();
+  }
+};
+function show(screen){
+  for(const id of ['home','settings','reader','result'])$(id).hidden=id!==screen;
+  applyTheme();
+  if(screen==='home')renderHome();else cancelAnimationFrame(waveFrame);
+  window.scrollTo(0,0);
+}
+function enter(screen){
+  try{history.pushState({rs2:screen},'','#'+screen)}catch{}
+  show(screen);
+}
+function home(){
+  endSession();quiet();show('home');
+  if(history.state?.rs2)history.back();
+}
+window.addEventListener('popstate',()=>{endSession();quiet();show('home')});
+$('options').onclick=$('summary').onclick=()=>{renderFields();enter('settings')};
+document.querySelector('.back').onclick=$('resultHome').onclick=home;
+$('setTabs').onclick=e=>{
+  const tab=e.target.closest('[data-set]');
+  if(tab && !tab.disabled){setup.set=tab.dataset.set;saveSetup();renderHome()}
+};
+$('phases').onclick=e=>{
+  const head=e.target.closest('[data-phase]'), ex=e.target.closest('[data-ex]');
+  if(head){
+    const id=head.dataset.phase;
+    if(openPhases.has(id))openPhases.delete(id);else openPhases.add(id);
+    renderHome();document.querySelector('[data-phase="'+id+'"]').focus({preventScroll:true});
+  }
+  if(ex){
+    const items=currentSet().phases.flatMap(phase=>phase.exercises.map(e=>({type:'ex',phase,e})));
+    startSession(items,ex.dataset.ex);
+  }
+};
+$('start').onclick=()=>startSession(buildPlaylist(setup.dur,setup.spd,'L',false).items,null,'drive');
+$('breath').onclick=()=>startSession([{type:'breath'}],null,'breathing');
+$('exit').onclick=home;
+let toastTimer;
+function toast(message){
+  $('toast').textContent=message;$('toast').classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2000);
+}
+
+let session=null, frame=0, wake=null, wakeRequest=0, promptAudio=null, audioTurn=0;
+let listenAfter=0;
+let input=null, inputTurn=0, hearing=false, lastMeter='', drag=null, slide=null;
+async function requestWake(){
+  const ticket=++wakeRequest;
+  try{
+    const lock=await navigator.wakeLock.request('screen');
+    if(ticket!==wakeRequest || !session || session.paused){await lock.release();return}
+    wake=lock;
+  }catch{}
+}
+function releaseWake(){
+  ++wakeRequest;
+  if(wake){wake.release().catch(()=>{});wake=null}
+}
+function quiet(){
+  ++audioTurn;
+  if(promptAudio){
+    if(promptAudio.currentTime>0)listenAfter=performance.now()+300;
+    promptAudio.onended=promptAudio.onerror=null;promptAudio.pause();promptAudio=null;
+  }
+}
+function playHints(names){
+  quiet();
+  if(!setup.voice)return;
+  const ticket=audioTurn;
+  function play(){
+    if(ticket!==audioTurn)return;
+    promptAudio=null;
+    const name=names.shift();
+    if(!name)return;
+    const clip=new Audio('./audio/'+name+'.ogg');promptAudio=clip;
+    clip.onended=()=>{listenAfter=performance.now()+300;play()};
+    clip.onerror=play;
+    clip.play().catch(()=>{if(promptAudio===clip)play()});
+  }
+  play();
+}
+function stopInput(){
+  ++inputTurn;
+  if(input){input.stream?.getTracks().forEach(t=>t.stop());input.ctx?.close().catch(()=>{});input=null}
+  $('listening').style.removeProperty('--voice-scale');
+  setMeter(false,'');
+}
+function setMeter(loud,label){
+  if(loud!==hearing){hearing=loud;$('listening').classList.toggle('heard',loud)}
+  if(lastMeter!==label){lastMeter=label;$('listening').lastElementChild.textContent=label}
+}
+async function startInput(){
+  stopInput();
+  if(!session || session.paused || setup.mode!=='voice' || here().breath)return;
+  const ticket=inputTurn;
+  setMeter(false,'Микрофон…');
+  let stream,ctx;
+  try{
+    let read;
+    if(typeof window.__fakeLevel==='function'){read=()=>window.__fakeLevel()}
+    else{
+      ctx=new (window.AudioContext||window.webkitAudioContext)();
+      input={ctx};
+      const ready=ctx.resume();
+      ready.catch(()=>{});
+      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true}});
+      if(ticket!==inputTurn){stream.getTracks().forEach(t=>t.stop());return}
+      input.stream=stream;
+      await ready;
+      if(ticket!==inputTurn)return;
+      const analyser=ctx.createAnalyser();analyser.fftSize=1024;
+      const source=ctx.createMediaStreamSource(stream);source.connect(analyser);
+      const data=new Float32Array(analyser.fftSize);
+      read=()=>{
+        analyser.getFloatTimeDomainData(data);
+        let sum=0;for(const sample of data)sum+=sample*sample;
+        return Math.sqrt(sum/data.length);
+      };
+      stream.getAudioTracks()[0].onended=()=>{if(ticket===inputTurn)micFallback()};
+    }
+    input={stream,ctx,read,calMs:0,samples:[],noise:null,loudMs:0,adaptMs:0,noiseTarget:0};
+    setMeter(false,'Калибровка');
+  }catch{if(ticket===inputTurn)micFallback()}
+}
+function micFallback(){
+  stopInput();setup.mode=session.micFallbackMode;saveSetup();
+  if(session){resetTime();renderMode()}
+  toast(setup.mode==='manual'?'Микрофон недоступен — Вручную':'Микрофон недоступен. Включено Авто');
+}
+function listen(dt){
+  if(!input?.read)return false;
+  if(performance.now()<listenAfter){input.loudMs=0;return false}
+  const level=Math.min(1,Math.max(0,Number(input.read())||0));
+  const target=1+Math.min(1,Math.sqrt(level)*2.1)*.92;
+  input.ringScale=(input.ringScale||1)+(target-(input.ringScale||1))*(1-Math.exp(-dt/95));
+  $('listening').style.setProperty('--voice-scale',input.ringScale.toFixed(3));
+  if(input.noise===null){
+    input.calMs+=dt;input.samples.push(level);
+    if(input.calMs>=700){
+      input.samples.sort((a,b)=>a-b);
+      input.noise=input.samples[Math.floor((input.samples.length-1)*.3)];
+      input.samples=null;
+      setMeter(false,'Слушаю');
+    }
+    return false;
+  }
+  const factor={low:3.5,medium:2.5,high:1.75}[setup.sensitivity];
+  const floor=input.adaptMs>0?input.noiseTarget:input.noise;
+  let loud=level>Math.max(.001,floor)*factor;
+  input.loudMs=loud?input.loudMs+dt:0;
+  if(input.loudMs>6000){
+    // Длительный непрерывный сигнал принимаем за новый фон.
+    input.noiseTarget=level;
+    input.adaptMs=1500;
+    input.loudMs=0;
+    session.spoke=false;
+    session.lastSpeech=0;
+    loud=false;
+  }
+  if(input.adaptMs>0){
+    const step=Math.min(dt,input.adaptMs);
+    input.noise+=(Math.min(level,input.noiseTarget)-input.noise)*step/input.adaptMs;
+    input.adaptMs-=step;
+  }else if(!loud){
+    input.noise+=(level-input.noise)*(1-Math.exp(-dt/3000));
+  }
+  setMeter(loud,loud?'Слышу голос':'Слушаю');
+  if(loud){session.spoke=true;session.lastSpeech=session.elapsed+dt}
+  return true;
+}
+function makePages(items){
+  return items.flatMap((item,group)=>{
+    if(item.type==='breath')return [{breath:true,group}];
+    const units=buildUnits(item.e,'L');
+    if(!setup.voice)units.unshift({kind:'rule',html:item.phase.rule,n:1});
+    return units.map((unit,i)=>({item,unit,group,i,total:units.length}));
+  });
+}
+const here=()=>session.pages[session.at];
+function startSession(items,exerciseId,kind='exercise'){
+  endSession();quiet();
+  const pages=makePages(items);
+  if(!pages.length)return;
+  const at=exerciseId?pages.findIndex(p=>p.item?.e.id===exerciseId):0;
+  session={pages,at:Math.max(0,at),kind,paused:false,micFallbackMode:'auto',done:new Set(),lastTick:performance.now()};
+  activeSince=Date.now();
+  enter('reader');renderPage(0,true);
+  $('stage').focus({preventScroll:true});requestWake();
+  if(!here().breath)startInput();
+  frame=requestAnimationFrame(tick);
+}
+let breathSound=null;
+function stopBreathSound(){
+  if(!breathSound)return;
+  const {ctx,osc,gain}=breathSound;
+  breathSound=null;
+  gain.gain.setTargetAtTime(0,ctx.currentTime,.015);
+  osc.onended=()=>ctx.close().catch(()=>{});
+  osc.stop(ctx.currentTime+.08);
+  if(ctx.state!=='running')ctx.close().catch(()=>{});
+}
+function startBreathSound(){
+  if(!setup.voice || breathSound || !here().breath || session.paused)return;
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    gain.gain.value=0;osc.connect(gain);gain.connect(ctx.destination);
+    osc.start();breathSound={ctx,osc,gain};
+    ctx.resume().catch(()=>{});
+  }catch{}
+}
+function endSession(){
+  if(!session)return
+  saveTime();activeSince=0;session=null;drag=null;
+  stopBreathSound();outgoing?.remove();
+  cancelAnimationFrame(frame);slide?.cancel();slide=null;
+  $('sheet').style.transform='';quiet();stopInput();releaseWake();
+}
+function resetTime(){
+  session.elapsed=0;session.spoke=false;session.lastSpeech=0;
+  session.lastTick=performance.now();
+  const p=here();
+  session.duration=p.breath?(session.kind==='breathing'?24000:16000):unitMs(p.unit,SPEEDS[setup.spd].m,'L');
+  $('remaining').firstElementChild.style.transform='scaleX(1)';
+}
+function renderMode(){
+  const p=here();
+  $('modeButton').hidden=session.kind==='breathing';
+  $('modeButton').innerHTML=icon(modeIcons[setup.mode])+MODES[setup.mode];
+  $('modeButton').setAttribute('aria-label','Листание: '+MODES[setup.mode]+'. Сменить режим');
+  $('listening').hidden=p.breath||setup.mode!=='voice'||session.paused;
+  $('remaining').hidden=p.breath||setup.mode!=='auto';
+}
+function fitPhrase(){
+  if(!session || here().breath)return;
+  let size=setup.size;
+  const sheet=$('sheet'),stage=$('stage');
+  sheet.style.setProperty('--phrase-size',size+'px');
+  while(size>14 && sheet.offsetHeight>stage.clientHeight){size-=2;sheet.style.setProperty('--phrase-size',size+'px')}
+}
+function renderPage(direction=0,announce=false){
+  applyTheme();
+  const p=here();
+  quiet();resetTime();renderMode();
+  $('reader').classList.toggle('plain',!setup.markup);
+  $('pauseLayer').hidden=!session.paused;
+  $('block').textContent=p.breath?'Дыхание':p.item.phase.num+' · '+p.item.phase.title;
+  $('title').textContent=p.breath?'Трубочка':p.item.e.title;
+  $('counter').textContent=p.breath?'':(p.i+1)+' / '+p.total;
+  const fraction=session.kind==='exercise'?(p.i+1)/p.total:(session.at+1)/session.pages.length;
+  $('overall').style.transform='scaleX('+fraction+')';
+  $('orb').hidden=!p.breath;$('phrase').hidden=!!p.breath;
+  $('cue').textContent='';
+  if(p.breath){startBreathSound();paintBreath()}
+  else{
+    const u=p.unit;
+    $('phrase').className=u.kind;
+    if(u.kind==='cue')$('phrase').textContent=u.cue.label;
+    else{$('phrase').innerHTML=u.html;$('cue').textContent=u.kind==='rule'?'Правило':u.cue?.label||''}
+  }
+  if(announce && !session.paused){
+    const hints=[];
+    if(session.at===0 && session.kind==='drive')hints.push('sys_start_'+setup.dur);
+    if(p.breath && session.kind==='drive')hints.push('sys_breath');
+    if(!p.breath && VOICE_FILES[p.item.phase.rule])hints.push(VOICE_FILES[p.item.phase.rule]);
+    playHints(hints);
+  }
+  if(!p.breath && setup.mode==='voice' && input?.noise!=null)setMeter(false,'Слушаю');
+  fitPhrase();
+  const sheet=$('sheet');slide?.cancel();sheet.style.transform='';
+  if(direction && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    slide=sheet.animate([{transform:'translateX('+direction*sheet.clientWidth+'px)'},{transform:'translateX(0)'}],{duration:220,easing:'cubic-bezier(.16,.76,.26,1)'});
+  }
+}
+function markComplete(p){
+  if(!p.item || session.done.has(p.group))return;
+  session.done.add(p.group);
+  const id=p.item.e.id;
+  progress[id]={count:(progress[id]?.count||0)+1,last:dayKey(Date.now())};store.set('progress',progress);
+}
+function advance(direction){
+  if(!session)return;
+  const p=here(),next=session.at+direction;
+  if(next<0){resetTime();return}
+  if(direction>0 && !p.breath && p.i===p.total-1)markComplete(p);
+  if(next===session.pages.length){
+    if(session.kind==='drive'){
+      endSession();
+      $('totalMinutes').textContent=$('minutes').textContent;
+      $('streak').textContent=streakToday();
+      try{history.replaceState({rs2:'result'},'','#result')}catch{}
+      show('result');$('resultTitle').focus({preventScroll:true});playHints(['sys_finish']);
+      return;
+    }
+    const breathing=session.kind==='breathing';
+    home();toast(breathing?'Дыхание завершено':'Тренировка завершена');
+    if(!breathing)playHints(['sys_finish']);
+    return;
+  }
+  session.at=next;
+  const newPage=here();
+  if(newPage.breath)stopInput();else stopBreathSound();
+  renderPage(direction,p.group!==newPage.group);
+  if(p.breath && !newPage.breath)startInput();
+}
+function paintBreath(){
+  const n=session.kind==='breathing'?3:2;
+  const t=Math.min(session.elapsed,n*8000-1);
+  const inside=t%8000, inhale=inside<2000;
+  const scale=inhale ? .65+.35*inside/2000 : 1-.35*(inside-2000)/6000;
+  if(breathSound){
+    const {ctx,osc,gain}=breathSound;
+    const phase=inhale?inside/2000:1-(inside-2000)/6000;
+    osc.frequency.setTargetAtTime(155+130*phase,ctx.currentTime,.04);
+    gain.gain.setTargetAtTime(session.elapsed < session.duration ? .045*phase : 0,ctx.currentTime,.06);
+  }
+  $('orb').firstElementChild.style.transform='scale('+scale+')';
+  $('breathLabel').textContent=session.elapsed>=n*8000?'Готово':inhale?'Вдох носом':'Выдох трубочкой';
+  $('cycle').textContent='Цикл '+(1+Math.floor(t/8000))+' из '+n;
+}
+function tick(now){
+  if(!session)return;
+  const dt=Math.max(0,now-session.lastTick);session.lastTick=now;
+  if(!session.paused && !document.hidden && !drag && !promptAudio){
+    const p=here();
+    if(p.breath || setup.mode!=='voice' || listen(dt)){
+      session.elapsed+=dt;
+      if(p.breath){
+        paintBreath();
+        if(session.elapsed>=session.duration && (session.kind==='breathing'||setup.mode!=='manual'))advance(1);
+      }else if(setup.mode==='auto'){
+        $('remaining').firstElementChild.style.transform='scaleX('+Math.max(0,1-session.elapsed/session.duration)+')';
+        if(session.elapsed>=session.duration)advance(1);
+      }else if(setup.mode==='voice' && session.elapsed>=1000){
+        const finishedSpeaking=session.spoke && session.elapsed-session.lastSpeech>=setup.silence*1000;
+        if(finishedSpeaking || session.elapsed>=session.duration*2)advance(1);
+      }
+    }
+  }else if(input?.read){input.loudMs=0}
+  if(session)frame=requestAnimationFrame(tick);
+}
+function pause(silent=false){
+  session.paused=!session.paused;
+  if(session.paused){saveTime();activeSince=0;stopInput();stopBreathSound();releaseWake()}
+  else{activeSince=Date.now();session.spoke=false;session.lastSpeech=0;session.lastTick=performance.now();requestWake();startInput();startBreathSound()}
+  $('pauseLayer').hidden=!session.paused;renderMode();
+  playHints(silent?[]:[session.paused?'sys_pause':'sys_resume']);
+}
+function speed(direction){
+  setup.spd=Math.min(4,Math.max(0,setup.spd+direction));saveSetup();
+  if(!here().breath)resetTime();
+  toast(SPEEDS[setup.spd].name);
+  if(!session.paused)playHints([direction>0?'sys_faster':'sys_slower']);
+}
+$('modeButton').onclick=()=>{
+  const keys=Object.keys(MODES);
+  setup.mode=keys[(keys.indexOf(setup.mode)+1)%keys.length];saveSetup();
+  if(setup.mode==='voice')session.micFallbackMode='manual';
+  if(!here().breath)resetTime();
+  renderMode();toast(MODES[setup.mode]);startInput();
+};
+
+const reader=$('reader'), sheet=$('sheet');
+let outgoing=null;
+function clearDrag(){
+  drag=null;
+  sheet.style.transform='';
+}
+reader.onpointerdown=e=>{
+  if(!session || e.target.closest('button') || !e.isPrimary || e.button!==0)return;
+  slide?.cancel();outgoing?.remove();
+  drag={x:e.clientX,y:e.clientY,id:e.pointerId};
+  reader.setPointerCapture(e.pointerId);
+};
+reader.onpointermove=e=>{
+  if(!drag || drag.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.abs(dx)>Math.abs(dy)*1.3 && Math.abs(dx)>8){
+    const shift=session.at===0 && dx>0?dx*.22:dx;
+    sheet.style.transform='translateX('+shift+'px)';
+  }
+};
+reader.onpointerup=e=>{
+  if(!drag || drag.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  const ax=Math.abs(dx),ay=Math.abs(dy);
+  if(ax>=50 && ax>ay*1.35){
+    const dir=dx<0?1:-1;
+    const animate=session.at+dir>=0 && session.at+dir<session.pages.length && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(animate){
+      outgoing=sheet.cloneNode(true);
+      outgoing.removeAttribute('id');
+      outgoing.className='outgoing';
+      outgoing.setAttribute('aria-hidden','true');
+      outgoing.querySelectorAll('[id]').forEach(el=>{el.dataset.copy=el.id;el.removeAttribute('id')});
+      $('stage').prepend(outgoing);
+      const old=outgoing;
+      const anim=old.animate([{transform:'translateX('+dx+'px)'},{transform:'translateX('+(-dir*sheet.clientWidth)+'px)'}],{duration:220,easing:'ease-out',fill:'forwards'});
+      anim.onfinish=()=>old.remove();
+    }
+    if(session.at+dir>=0)navigator.vibrate?.(10);
+    clearDrag();advance(dir);
+    if(animate && slide)slide.effect.setKeyframes([{transform:'translateX('+(dir*sheet.clientWidth+dx)+'px)'},{transform:'translateX(0)'}]);
+  }else{
+    clearDrag();
+    if(ay>=50 && ay>ax*1.35)speed(dy<0?1:-1);
+    else if(ax<12 && ay<12)pause();
+  }
+};
+reader.onpointercancel=reader.onlostpointercapture=()=>{if(drag)clearDrag()};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && $('home').hidden){home();return}
+  if(!session || e.target.closest('button,select,input'))return;
+  const keys={ArrowRight:()=>advance(1),ArrowLeft:()=>advance(-1),ArrowUp:()=>speed(1),ArrowDown:()=>speed(-1),' ':()=>pause()};
+  if(keys[e.key]){e.preventDefault();keys[e.key]()}
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && session && !session.paused)pause(true);
+});
+window.addEventListener('pagehide',()=>{if(session && !session.paused)pause(true);saveTime()});
+window.addEventListener('resize',()=>{drawWave();fitPhrase()});
+function refreshVisibleTheme(){
+  if(document.hidden){cancelAnimationFrame(waveFrame);return}
+  if($('reader').hidden)applyTheme();
+  if(!$('home').hidden){saveTime();drawWave()}
+}
+document.addEventListener('visibilitychange',refreshVisibleTheme);
+window.addEventListener('pageshow',refreshVisibleTheme);
+window.addEventListener('focus',refreshVisibleTheme);
+setInterval(()=>{if(!document.hidden && !$('home').hidden)applyTheme()},60000);
+setInterval(()=>{if(activeSince)saveTime()},15000);
+applyTheme();renderHome();
+if(new URLSearchParams(location.search).get('start')==='drive')$('start').click();
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
+}
+
+</script>
+</body></html>
