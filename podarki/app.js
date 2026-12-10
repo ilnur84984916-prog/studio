@@ -2,6 +2,7 @@
 /* Новогодние подарки — сайт для троих: кто что дарит, кому, сколько купить.
    Данные: Google-таблица через Apps Script (config.js). Без адреса — демо на этом устройстве. */
 
+const VERSION = '2026.12.10-2036';
 const API = (window.PODARKI_CONFIG && window.PODARKI_CONFIG.api) || '';
 const LS_KEY = API ? 'podarki.v1' : 'podarki.demo.v1';
 
@@ -29,7 +30,7 @@ const PLACES = ['Сады', 'Ашхана', 'Автосалон', 'Большо�
 const DEFAULT_MEMBERS = [
   { id: 'ilnur', name: 'Ильнур', emoji: '👨' },
   { id: 'wife', name: 'Жена', emoji: '👩' },
-  { id: 'sister', name: 'Сестрёнка', emoji: '👧' },
+  { id: 'sister', name: 'Айша', emoji: '👧' },
 ];
 const CLAUDE = { id: 'claude', name: 'Claude', emoji: '🧠' };
 const EMO = [
@@ -263,9 +264,10 @@ function render(force) {
   const app = $('#app');
   if (!S.me || (API && !S.pin)) { app.innerHTML = loginView(); return; }
   const sb = $('.sheet-body'); const sheetScroll = sb ? sb.scrollTop : 0;
-  const views = { people: peopleView, sets: setsView, items: itemsView, sum: sumView };
+  const views = { people: peopleView, sets: setsView, items: itemsView, chat: chatView, sum: sumView };
   app.innerHTML = topbar() + '<main id="view">' + (views[S.tab] || peopleView)() + '</main>' + tabbar() + (S.sheet ? sheetView() : '');
   const nb = $('.sheet-body'); if (nb && S.sheet && S.sheet.keepScroll) nb.scrollTop = sheetScroll;
+  if (S.tab === 'chat') { const last = commentsOf('general').reduce((m, c) => Math.max(m, c._u || c.at || 0), 0); if (last) localStorage.setItem('podarki.chatRead', last); }
   document.body.classList.toggle('noscroll', !!S.sheet);
 }
 document.addEventListener('focusout', () => setTimeout(() => {
@@ -285,25 +287,67 @@ function loginView() {
       <button class="btn primary wide" data-act="pin">Войти</button>` : `
       <p class="who-q">Кто вы?</p>
       <div class="who">${ms.map(m => `<button class="who-btn" data-act="iam" data-id="${esc(m.id)}"><span>${esc(m.emoji)}</span>${esc(m.name)}</button>`).join('')}</div>
-      <p class="muted small">Имена можно поменять потом в настройках ⚙️</p>`}
+      <p class="muted small">Имена можно поменять потом в кабинете ⚙️</p>`}
   </div>`;
 }
 
 function topbar() {
   const me = member(S.me);
+  const nw = S.me === 'ilnur' ? wishes().filter(w => w.status === 'new').length : 0;
   return `<header class="top">
     <div class="top-title">🎄 Подарки <span class="year-pill" data-act="settings">${S.year}</span></div>
     <span id="syncdot" class="dot ${S.sync}" title="Сохранение"></span>
-    <button class="me-btn" data-act="settings" aria-label="Настройки">${esc(me.emoji)}<small>⚙️</small></button>
+    <button class="ask-btn" data-act="ask">❓ Вопрос</button>
+    <button class="me-btn" data-act="settings" aria-label="Кабинет">${esc(me.emoji)}${nw ? `<i class="badge">${nw}</i>` : '<small>⚙️</small>'}</button>
   </header>
-  ${!API ? `<div class="demo-bar">Демо: данные только на этом телефоне</div>` : ''}`;
+  ${!API ? `<div class="demo-bar">Пока всё сохраняется только на этом телефоне</div>` : ''}`;
+}
+/* --- пожелания к программе --- */
+function wishes() {
+  const order = { new: 0, approved: 1, done: 2, rejected: 3 };
+  return Object.values(S.records).filter(r => r.kind === 'wish' && !r._del)
+    .sort((a, b) => (order[a.status] || 0) - (order[b.status] || 0) || (b.at || 0) - (a.at || 0));
+}
+const WISH_ST = { new: ['🆕', 'Ждёт решения Ильнура'], approved: ['✅', 'Ильнур дал добро — Claude делает'], done: ['🚀', 'Сделано'], rejected: ['✕', 'Решили не делать'] };
+function wishCard(w) {
+  const m = member(w.member), st = WISH_ST[w.status] || WISH_ST.new;
+  return `<div class="wish w-${esc(w.status)}"><div class="cm-who">${esc(m.emoji)} ${esc(m.name)} <span class="muted">${fmtWhen(w.at)}</span></div>
+    <div class="cm-text">${linkify(w.text)}</div>
+    <div class="wish-st">${st[0]} ${st[1]}</div>
+    ${w.reply ? `<div class="wish-reply">🧠 ${linkify(w.reply)}</div>` : ''}
+    ${S.me === 'ilnur' && w.status === 'new' ? `<div class="row gap"><button class="btn sm yes grow" data-act="wishOk" data-id="${w.id}">✅ Даю добро</button><button class="btn sm grow" data-act="wishNo" data-id="${w.id}">✕ Не надо</button></div>` : ''}
+  </div>`;
+}
+function wishNotice() {
+  if (S.me !== 'ilnur') return '';
+  const n = wishes().filter(w => w.status === 'new').length;
+  return n ? `<button class="notice wish-notice" data-act="settings">🛠 ${n} ${plural(n, 'новое пожелание', 'новых пожелания', 'новых пожеланий')} к программе — посмотреть ›</button>` : '';
+}
+function localLeftovers() {
+  if (!API) return [];
+  try {
+    const recs = Object.values((JSON.parse(localStorage.getItem('podarki.demo.v1') || '{}').records) || {});
+    return recs.filter(r => r && r.id && !String(r.id).startsWith('demo_') && !['members', 'claude_state'].includes(r.id) && !r._del &&
+      !String(r.itemId || '').startsWith('demo_') && !String(r.owner || '').startsWith('demo_'));
+  } catch (e) { return []; }
+}
+function askSheet() {
+  const q = (S.askMode || 'q') === 'q';
+  return { title: 'Вопрос или пожелание', body: `
+    <div class="seg"><button class="${q ? 'on' : ''}" data-act="askMode" data-m="q">❓ Вопрос по подаркам</button><button class="${q ? '' : 'on'}" data-act="askMode" data-m="w">🛠 Пожелание к сайту</button></div>
+    <p class="muted small">${q ? 'Вопрос уйдёт в Чат — 🧠 Claude прочитает ' + nextCheck() + ' и ответит там.' : 'Что неудобно, не работает или чего не хватает. Уйдёт Ильнуру в кабинет. Даст добро — Claude доделает, и сайт обновится сам.'}</p>
+    <textarea id="ask_text" rows="5" placeholder="${q ? 'Например: как добавить ребёнка сразу в набор?' : 'Например: хочу видеть, у кого из детей аллергия'}"></textarea>
+    <p class="muted small">Можно голосом — 🎤 на клавиатуре.</p>
+    <button class="btn primary wide" data-act="askSend">Отправить</button>
+    ${wishes().length ? `<h3>Пожелания к сайту</h3>${wishes().slice(0, 5).map(wishCard).join('')}` : ''}` };
 }
 
 function tabbar() {
-  const tabs = [['people', '🎁', 'Кому'], ['sets', '🍬', 'Наборы'], ['items', '🛍️', 'Товары'], ['sum', '🧾', 'Итог']];
+  const tabs = [['people', '🎁', 'Кому'], ['sets', '🍬', 'Наборы'], ['items', '🛍️', 'Товары'], ['chat', '💬', 'Чат'], ['sum', '🧾', 'Итог']];
   const mine = X().items.filter(it => !votesOf(it.id)[S.me]).length;
+  const unread = S.tab === 'chat' ? 0 : chatUnread();
   return `<nav class="tabs">${tabs.map(([id, ic, name]) => `<button class="tab ${S.tab === id ? 'on' : ''}" data-act="tab" data-id="${id}">
-    <span class="tab-ic">${ic}${id === 'items' && mine ? `<i class="badge">${mine}</i>` : ''}</span><span>${name}</span></button>`).join('')}</nav>`;
+    <span class="tab-ic">${ic}${id === 'items' && mine ? `<i class="badge">${mine}</i>` : ''}${id === 'chat' && unread ? `<i class="badge">${unread}</i>` : ''}</span><span>${name}</span></button>`).join('')}</nav>`;
 }
 
 /* --- Кому --- */
@@ -315,7 +359,8 @@ function peopleView() {
     <div class="banner-kicker">Новый год ${S.year}</div>
     <h1>Кому что дарим</h1>
     <div class="banner-stats"><b>${ps.length}</b> ${plural(ps.length, 'человек', 'человека', 'человек')} · 🍬 ${ps.length - useful} · 🎁 ${useful}${total ? ` · ${rub(total)}` : ''}</div>
-  </section>`;
+  </section>` + wishNotice() +
+    (localLeftovers().length ? `<div class="notice">📲 На этом телефоне есть записи, внесённые до подключения: ${localLeftovers().length}. <button class="btn sm primary" data-act="importLocal">Перенести в общий список</button></div>` : '');
   if (!ps.length) return banner + emptyState('Список людей пока пуст', 'Добавьте по одному или сразу списком — каждый с новой строки.',
     `<button class="btn primary" data-act="newPerson">+ Человек</button><button class="btn" data-act="bulk">📝 Списком</button>${!API ? '<button class="btn ghost" data-act="demo">Показать пример</button>' : ''}`);
   const chips = [['all', 'Все'], ['useful', '🎁 Полезные'], ['sweet', '🍬 Обычные'], ['nogift', 'Без подарка'], ['notpacked', 'Не упакованы']];
@@ -479,7 +524,6 @@ function sumView() {
     notOrdered && [`🛒 ${notOrdered} согласовано, но не заказано`, 'goItems'],
   ].filter(Boolean);
   const pct = budget ? Math.min(100, Math.round(total / budget * 100)) : 0;
-  const gen = commentsOf('general');
   return `<section class="banner small"><div class="banner-kicker">Новый год ${S.year}</div><h1>Итог</h1></section>
     <section class="card pad">
       <div class="kpis">
@@ -502,13 +546,37 @@ function sumView() {
         <button class="st st-${st.id} st-btn" data-act="nextStatus" data-id="${it.id}">${st.icon} ${st.name}</button></div>
       </div>`;
     }).join('') : '<div class="muted pad">Пока ничего: добавьте товары в наборы или людям.</div>'}</section>
-    <h2 class="sec-h">💬 Вопросы и обсуждение</h2>
-    <section class="card pad">${commentsBlock('general', gen)}</section>
     <div class="fab-row"><button class="btn" data-act="settings">⚙️ Настройки, годы, участники</button></div>`;
+}
+/* --- Чат с Claude --- */
+function claudeState() { return rec('claude_state') || { id: 'claude_state', kind: 'claude', lastSeen: 0, times: ['10:00', '15:00', '20:00'] }; }
+function nextCheck() {
+  const times = (claudeState().times || []).slice().sort(); if (!times.length) return 'при следующей проверке';
+  const hm = new Date().toTimeString().slice(0, 5);
+  const t = times.find(x => x > hm);
+  return t ? 'сегодня в ' + t : 'завтра в ' + times[0];
+}
+function chatUnread() { const read = Number(localStorage.getItem('podarki.chatRead') || 0); return commentsOf('general').filter(c => c.member !== S.me && (c._u || c.at || 0) > read).length; }
+function linkify(s) { return esc(s).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.length > 42 ? u.slice(0, 40) + '…' : u}</a>`).replace(/\n/g, '<br>'); }
+function fmtWhen(t) {
+  const d = new Date(t || 0), hm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  return new Date().toDateString() === d.toDateString() ? hm : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ', ' + hm;
+}
+function chatView() {
+  const list = commentsOf('general'), st = claudeState(), seen = Number(st.lastSeen) || 0, nc = nextCheck();
+  const times = (st.times || []).slice().sort();
+  return `<div class="page-h"><h1>Чат</h1><p class="muted">Пишите сюда всё: что заказать и кому, списки людей, ссылки, вопросы. 🧠 Claude читает ${times.length ? 'в ' + times.join(', ') : 'по расписанию'}, разносит по сайту и отвечает здесь.</p></div>
+    <section class="card pad chat"><div class="comments">${list.map(c => {
+      const m = member(c.member), t = c._u || c.at || 0;
+      const tick = c.member === 'claude' ? '' : `<div class="cm-st">${t <= seen ? '✓ Claude прочитал' : '⏳ Claude прочитает ' + nc}</div>`;
+      return `<div class="cm ${c.member === S.me ? 'mine' : ''} ${c.member === 'claude' ? 'claude' : ''}"><div class="cm-who">${esc(m.emoji)} ${esc(m.name)} <span class="muted">${fmtWhen(c.at || t)}</span></div><div class="cm-text">${linkify(c.text)}</div>${tick}</div>`;
+    }).join('') || '<div class="muted small">Пока пусто. Напишите первое сообщение — например, список детей.</div>'}</div></section>
+    <div class="composer"><textarea id="cm_general" rows="3" placeholder="Например: Амиру конструктор, Сафие книгу про космос. В сладкий набор по 2 коробки конфет. Можно голосом — 🎤 на клавиатуре."></textarea>
+      <button class="btn primary wide" data-act="comment" data-target="general">Отправить</button></div>`;
 }
 function commentsBlock(target, list) {
   return `<div class="comments">${list.map(c => { const m = member(c.member);
-    return `<div class="cm ${c.member === S.me ? 'mine' : ''} ${c.member === 'claude' ? 'claude' : ''}"><div class="cm-who">${esc(m.emoji)} ${esc(m.name)} <span class="muted">${new Date(c.at || c._u || 0).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span></div><div class="cm-text">${esc(c.text).replace(/\n/g, '<br>')}</div></div>`; }).join('') || '<div class="muted small">Пока тихо.</div>'}</div>
+    return `<div class="cm ${c.member === S.me ? 'mine' : ''} ${c.member === 'claude' ? 'claude' : ''}"><div class="cm-who">${esc(m.emoji)} ${esc(m.name)} <span class="muted">${new Date(c.at || c._u || 0).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span></div><div class="cm-text">${linkify(c.text)}</div></div>`; }).join('') || '<div class="muted small">Пока тихо.</div>'}</div>
     <div class="cm-input"><textarea id="cm_${esc(target)}" rows="1" placeholder="Написать…"></textarea><button class="btn primary" data-act="comment" data-target="${esc(target)}">➤</button></div>`;
 }
 
@@ -516,7 +584,7 @@ function commentsBlock(target, list) {
 function sheetView() {
   const sh = S.sheet;
   const f = { person: personSheet, newPerson: newPersonSheet, bulk: bulkSheet, item: itemSheet, set: setSheet, pick: pickSheet,
-    pickPerson: pickPersonSheet, assign: assignSheet, settings: settingsSheet }[sh.type];
+    pickPerson: pickPersonSheet, assign: assignSheet, settings: settingsSheet, ask: askSheet }[sh.type];
   if (!f) return '';
   const out = f(sh);
   if (!out) { S.sheet = null; return ''; }
@@ -668,7 +736,12 @@ function assignSheet(sh) {
 }
 function settingsSheet() {
   const ms = members(), years = [...X().years].sort();
-  return { title: 'Настройки', body: `
+  const ws = wishes(), mine = S.me === 'ilnur' ? ws : ws.filter(w => w.member === S.me || w.status !== 'rejected');
+  return { title: S.me === 'ilnur' ? 'Кабинет Ильнура' : 'Кабинет · ' + esc(member(S.me).name), body: `
+    <h3>🛠 Пожелания к сайту</h3>
+    ${S.me === 'ilnur' ? '<p class="muted small">Сюда приходят вопросы по программе и пожелания. Нажмёте «Даю добро» — Claude доделает, сайт обновится сам.</p>' : ''}
+    ${mine.length ? mine.map(wishCard).join('') : '<div class="muted small">Пока пожеланий нет.</div>'}
+    <button class="btn wide" data-act="askWish">+ Пожелание к сайту</button>
     <h3>Кто я</h3>
     <div class="chips">${ms.map(m => `<button class="chip ${S.me === m.id ? 'on' : ''}" data-act="iam" data-id="${esc(m.id)}">${esc(m.emoji)} ${esc(m.name)}</button>`).join('')}</div>
     <h3>Участники</h3>
@@ -679,13 +752,14 @@ function settingsSheet() {
     <h3>На экран «Домой»</h3>
     <p class="small">iPhone: открыть сайт в Safari → кнопка «Поделиться» <b>⬆</b> → «На экран "Домой"».<br>Android: меню ⋮ → «Добавить на главный экран».</p>
     <h3>Хранение</h3>
-    <p class="small">${API ? `Данные — в общей Google-таблице. ${S.syncedAt ? 'Последняя сверка: ' + new Date(S.syncedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : ''}${S.outbox.length ? ` · ждут отправки: ${S.outbox.length}` : ''}` : 'Демо: данные только на этом устройстве.'}</p>
-    <div class="row gap wrap"><button class="btn sm" data-act="backup">💾 Скачать копию</button>${API ? '<button class="btn sm" data-act="syncNow">🔄 Сверить сейчас</button><button class="btn sm" data-act="logout">Выйти</button>' : '<button class="btn sm" data-act="demo">Заполнить примером</button><button class="btn sm danger" data-act="clearDemo">Очистить демо</button>'}</div>` };
+    <p class="small">${API ? `Данные — в общем хранилище, видны всем троим. ${S.syncedAt ? 'Последняя сверка: ' + new Date(S.syncedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : ''}${S.outbox.length ? ` · ждут отправки: ${S.outbox.length}` : ''}` : 'Пока данные только на этом телефоне. Когда подключим общее хранилище, сайт предложит их перенести.'}</p>
+    <p class="muted small">Версия сайта: ${VERSION}. Обновляется сама.</p>
+    <div class="row gap wrap"><button class="btn sm" data-act="backup">💾 Скачать копию</button>${API ? '<button class="btn sm" data-act="syncNow">🔄 Сверить сейчас</button><button class="btn sm" data-act="logout">Выйти</button>' : '<button class="btn sm" data-act="demo">Заполнить примером</button><button class="btn sm danger" data-act="clearDemo">Убрать пример</button>'}</div>` };
 }
 
 /* ---------- действия ---------- */
 const ACT = {
-  tab(d) { S.tab = d.id; localStorage.setItem('podarki.tab', d.id); S.sheet = null; render(true); window.scrollTo(0, 0); },
+  tab(d) { S.tab = d.id; localStorage.setItem('podarki.tab', d.id); S.sheet = null; render(true); window.scrollTo(0, d.id === 'chat' ? document.body.scrollHeight : 0); },
   filter(d) { S.filter = d.id; render(true); },
   ifilter(d) { S.itemFilter = d.id; render(true); },
   collapse(d) { S.collapsed[d.id] = !S.collapsed[d.id]; render(true); },
@@ -695,7 +769,7 @@ const ACT = {
   newPerson() { S.sheet = { type: 'newPerson' }; render(true); setTimeout(() => { const i = $('#np_name'); if (i) i.focus(); }, 50); },
   bulk() { S.sheet = { type: 'bulk' }; render(true); },
   settings() { S.sheet = { type: 'settings' }; render(true); },
-  close() { S.sheet = S.sheet && S.sheet.back ? S.sheet.back : null; S.pq = ''; render(true); },
+  close() { S.sheet = S.sheet && S.sheet.back ? S.sheet.back : null; S.pq = ''; render(true); if (!S.sheet && S.updateReady) checkUpdate(); },
   closeBg(d, el, e) { if (e.target === el) ACT.close(); },
   iam(d) { S.me = d.id; localStorage.setItem('podarki.me', d.id); render(true); if (API) scheduleSync(0); },
   async pin(d, el) {
@@ -771,7 +845,10 @@ const ACT = {
   setStatus(d) { upd(d.id, { status: d.s }); },
   nextStatus(d) { const it = rec(d.id); if (!it) return; const i = STATUSES.findIndex(s => s.id === it.status); const n = STATUSES[(i + 1) % STATUSES.length]; upd(d.id, { status: n.id }); toast(n.icon + ' ' + n.name); },
   vote(d) { vote(d.id, d.v); },
-  comment(d) { const ta = $('#cm_' + d.target); if (!ta || !ta.value.trim()) return; const t = ta.value; ta.value = ''; ta.blur(); addComment(d.target, t); },
+  comment(d) {
+    const ta = $('#cm_' + d.target); if (!ta || !ta.value.trim()) return; const t = ta.value; ta.value = ''; ta.blur(); addComment(d.target, t);
+    if (d.target === 'general') { toast('Отправлено. Claude прочитает ' + nextCheck()); setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 50); }
+  },
   toSet(d) { addLine(d.set, d.id, 1); toast('Добавлено в набор'); },
   pickPerson(d) { S.sheet = { type: 'pickPerson', id: d.id, back: S.sheet }; render(true); },
   togglePersonItem(d) {
@@ -837,7 +914,30 @@ const ACT = {
   },
   syncNow() { sync(); toast('Сверяю…'); },
   demo() { fillDemo(); S.sheet = null; render(true); toast('Пример загружен — можно потрогать'); },
-  clearDemo() { if (API || !confirm('Стереть все демо-данные на этом устройстве?')) return; S.records = {}; invalidate(); save(); S.sheet = null; render(true); },
+  clearDemo() {
+    if (API || !confirm('Убрать пример? Ваши записи останутся.')) return;
+    Object.keys(S.records).forEach(k => { if (k.startsWith('demo_') || (k.startsWith('vote_demo_')) || k === 'claude_state') delete S.records[k]; });
+    invalidate(); save(); S.sheet = null; render(true);
+  },
+  ask() { S.askMode = 'q'; S.sheet = { type: 'ask' }; render(true); },
+  askWish() { S.askMode = 'w'; S.sheet = { type: 'ask', back: S.sheet }; render(true); },
+  askMode(d) { const t = ($('#ask_text') || {}).value || ''; S.askMode = d.m; render(true); const ta = $('#ask_text'); if (ta) ta.value = t; },
+  askSend() {
+    const ta = $('#ask_text'); const text = (ta && ta.value || '').trim(); if (!text) { toast('Напишите текст'); return; }
+    if ((S.askMode || 'q') === 'q') { addComment('general', text); toast('Отправлено в Чат. Claude прочитает ' + nextCheck()); }
+    else {
+      put({ id: uid('w'), kind: 'wish', text, member: S.me, at: Date.now(), status: S.me === 'ilnur' ? 'approved' : 'new', reply: '' });
+      toast(S.me === 'ilnur' ? 'Записал — Claude сделает' : 'Отправлено Ильнуру');
+    }
+    S.sheet = S.sheet && S.sheet.back ? S.sheet.back : null; render(true);
+  },
+  wishOk(d) { upd(d.id, { status: 'approved', decidedAt: Date.now() }); toast('Добро дано — Claude возьмётся'); },
+  wishNo(d) { upd(d.id, { status: 'rejected', decidedAt: Date.now() }); },
+  importLocal() {
+    const recs = localLeftovers(); if (!recs.length) return;
+    batch(() => recs.forEach(r => { if (!rec(r.id)) put(Object.assign({}, r)); }));
+    localStorage.removeItem('podarki.demo.v1'); toast('Перенесено: ' + recs.length); render(true);
+  },
 };
 const CHG = {
   budget(el) { put(Object.assign({}, season(), { budget: num(el.value) || '' })); },
@@ -940,12 +1040,32 @@ function fillDemo() {
     ['demo_it6', 'sister', 'up'], ['demo_it6', 'wife', 'up'], ['demo_it6', 'ilnur', 'up'], ['demo_it5', 'sister', 'up'], ['demo_it7', 'sister', 'up'], ['demo_it7', 'wife', 'down'], ['demo_it3', 'sister', 'up']]
     .map(([i, m, v]) => ({ id: 'vote_' + i + '_' + m, kind: 'vote', year: y, itemId: i, member: m, v }));
   const comments = [
-    { id: 'demo_c1', kind: 'comment', year: y, target: 'general', member: 'claude', text: 'Сколько коробок конфет кладём в сладкий набор — одну или две? Сейчас стоит две.', at: t - 60000 },
+    { id: 'demo_c0', kind: 'comment', year: y, target: 'general', member: 'sister', text: 'Нашим детям — полезные подарки, остальным сладкий набор. Конфеты вот эти: https://www.wildberries.ru/catalog/170356339/detail.aspx', at: t - 120000 },
+    { id: 'demo_c1', kind: 'comment', year: y, target: 'general', member: 'claude', text: 'Разнёс: 4 наших ребёнка — 🎁 полезные, 9 человек — 🍬 «Сладкий набор». Конфеты добавил в набор.\nВопрос: сколько коробок конфет кладём в набор — одну или две? Сейчас стоит две.', at: t - 60000 },
+    { id: 'demo_c3', kind: 'comment', year: y, target: 'general', member: 'wife', text: 'Давайте одну, но добавим мандарины побольше', at: t - 20000 },
     { id: 'demo_c2', kind: 'comment', year: y, target: 'demo_it7', member: 'wife', text: 'Дороговато, может поищем подешевле?', at: t - 30000 },
   ];
-  const all = [...items, set, ...lines, ...people, ...own, ...votes, ...comments, { id: 'season_' + y, kind: 'season', year: y, budget: 40000 }];
-  all.forEach(r => { S.records[r.id] = Object.assign(r, { _u: t, _by: 'sister' }); });
+  const all = [...items, set, ...lines, ...people, ...own, ...votes, ...comments, { id: 'season_' + y, kind: 'season', year: y, budget: 40000 },
+    { id: 'claude_state', kind: 'claude', lastSeen: t - 90000, times: ['10:00', '15:00', '20:00'] }];
+  all.forEach(r => { S.records[r.id] = Object.assign(r, { _u: r.at || t, _by: r.member || 'sister' }); });
   invalidate(); save();
+}
+
+/* ---------- автообновление ---------- */
+async function checkUpdate() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const j = await r.json();
+    if (!j.v || j.v === VERSION) return;
+    if (localStorage.getItem('podarki.reloadedFor') === j.v) return; // уже перезагружались — ждём, пока раздастся новая версия
+    const ae = document.activeElement;
+    if (S.sheet || (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName))) { S.updateReady = true; return; }
+    localStorage.setItem('podarki.reloadedFor', j.v);
+    localStorage.setItem('podarki.whatsNew', j.what || '');
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update().catch(() => {}); }
+    location.reload();
+  } catch (e) { /* без сети — потом */ }
 }
 
 /* ---------- старт ---------- */
@@ -959,4 +1079,10 @@ function fillDemo() {
   setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 25000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  const prevVer = localStorage.getItem('podarki.ver');
+  if (prevVer && prevVer !== VERSION) setTimeout(() => toast('✨ Сайт обновился' + (localStorage.getItem('podarki.whatsNew') ? ': ' + localStorage.getItem('podarki.whatsNew') : '')), 600);
+  localStorage.setItem('podarki.ver', VERSION);
+  setTimeout(checkUpdate, 3000);
+  setInterval(() => { if (document.visibilityState === 'visible') checkUpdate(); }, 10 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 })();

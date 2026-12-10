@@ -115,11 +115,11 @@ button.card:active { transform: scale(.99); }
 
 /* нижние вкладки */
 .tabs {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr);
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr);
   padding-bottom: var(--safe-b); background: rgba(255, 255, 255, .96); border-top: 1px solid var(--line);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
-.tab { display: flex; flex-direction: column; align-items: center; padding: 7px 0 6px; font-size: 11.5px; color: var(--muted); }
+.tab { display: flex; flex-direction: column; align-items: center; padding: 7px 0 6px; font-size: 11px; color: var(--muted); }
 .tab.on { color: var(--red); font-weight: 700; }
 .tab-ic { position: relative; font-size: 22px; line-height: 1.2; }
 .tab.on .tab-ic { transform: translateY(-1px); }
@@ -259,3 +259,23 @@ button.card:active { transform: scale(.99); }
   #view { max-width: 640px; margin: 0 auto; }
   .tabs { left: 50%; transform: translateX(-50%); max-width: 640px; border-radius: 18px 18px 0 0; border: 1px solid var(--line); }
 }
+
+/* чат */
+.chat .comments { min-height: 60px; }
+.cm-text a { color: #2F6B49; word-break: break-all; }
+.cm-st { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.cm.mine .cm-st { text-align: right; }
+.composer { margin: 8px 12px 0; }
+.composer textarea { min-height: 92px; }
+
+/* вопрос и пожелания */
+.top { gap: 8px; }
+.top-title { font-size: 18px; white-space: nowrap; }
+.ask-btn { height: 36px; padding: 0 11px; border-radius: 12px; background: #FDEDED; color: var(--red-d); font-weight: 800; font-size: 14px; border: 1px solid #F6D2D2; white-space: nowrap; flex: none; }
+.me-btn .badge { top: -5px; right: -6px; }
+.wish { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin: 8px 0; }
+.wish.w-new { border-color: #F3DFAA; background: #FFFBF0; }
+.wish.w-rejected { opacity: .6; }
+.wish-st { font-size: 12.5px; font-weight: 700; margin: 6px 0; }
+.wish-reply { background: #ECEFFB; border-radius: 10px; padding: 6px 10px; font-size: 13px; margin-bottom: 6px; }
+.wish-notice { width: calc(100% - 24px); text-align: left; font-weight: 700; justify-content: flex-start; border: 1px solid #F3DFAA; }

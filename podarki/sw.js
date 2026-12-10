@@ -1,6 +1,6 @@
 // Офлайн-оболочка: сначала сеть, без сети — из кэша. Данные идут мимо кэша (другой адрес).
-const CACHE = 'podarki-v1';
-const SHELL = ['./', 'index.html', 'style.css?v=1', 'app.js?v=1', 'config.js?v=1', 'manifest.webmanifest',
+const CACHE = 'podarki-2026.12.10-2036';
+const SHELL = ['./', 'index.html', 'style.css?v=2026.12.10-2036', 'app.js?v=2026.12.10-2036', 'config.js?v=2026.12.10-2036', 'manifest.webmanifest', 'version.json',
   'img/icon-180.png', 'img/icon-192.png', 'img/header-right.webp', 'img/gingerbread.webp', 'img/gift-sweets.webp'];
 
 self.addEventListener('install', e => {
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(
-    fetch(req).then(res => {
+    fetch(req, { cache: 'no-cache' }).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req).then(r => r || caches.match('index.html')))
