@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111214">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="sunrise.css">
+  <link rel="stylesheet" href="reader.css">
+  <title>Утренний выпуск · Выжимка</title>
+  <script src="data/index.js" defer></script>
+  <script src="reader.js" defer></script>
+  <script src="../pwa.js" defer></script>
+</head>
+<body class="gazeta">
+  <div id="reader" class="wrap">
+    <header class="topbar">
+      <a class="back" href="../index.html#home">← Выжимка</a>
+      <nav class="modes" aria-label="Режим чтения"><a href="#gazeta">Газета</a><a href="#stories">Сторис</a></nav>
+      <button class="listen" aria-label="🔊 Слушать"><i class="icon sound" aria-hidden="true"></i> Слушать</button>
+    </header>
+    <main id="content"><p>Загружаю выпуск…</p></main>
+  </div>
+  <div class="toast" role="status"></div>
+</body>
+</html>

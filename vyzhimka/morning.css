@@ -1,0 +1,20 @@
+@font-face { font-family: Lora; src: url(fonts/lora.ttf); font-display: swap; }
+.morning-card { position: relative; isolation: isolate; overflow: hidden; color-scheme: light; background: #f5eedf; color: #2e312a; padding: clamp(20px,3vw,34px); border-radius: 16px; margin-bottom: 18px; }
+.morning-copy { position: relative; max-width: 62%; }
+.morning-card .city { width: 40%; top: 5%; height: 95%; }
+.morning-copy p { margin: 0 0 9px; font-size: .73rem; font-weight: 800; color: #853b29; letter-spacing: .045em; }
+.morning-copy h2 { font: 500 clamp(31px,3.8vw,52px)/1.06 Lora,Georgia,serif; margin: 0 0 8px; letter-spacing: -.055em; }
+.morning-lead { font: 16px/1.35 Lora,Georgia,serif; }
+.morning-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 17px; }
+.morning-actions a { display: inline-flex; align-items: center; padding: 9px 14px; border-radius: 24px; border: 1px solid #a79881; color: #473c2f; font-size: .82rem; font-weight: 700; background: #f5eedf; }
+.morning-actions a:first-child { background: #663b2b; color: #fff7e9; border-color: #663b2b; }
+.morning-actions a:hover { text-decoration: underline; }
+.install-tip { position: fixed; z-index: 20; bottom: calc(78px + env(safe-area-inset-bottom)); inset-inline: 12px; margin: auto; max-width: 460px; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border: 1px solid #a78d72; border-radius: 12px; background: #292521; color: #fff4e6; box-shadow: 0 5px 25px #0005; }
+.install-tip button { padding: 6px; }
+@media(max-width:600px) {
+  .morning-card { padding: 19px 16px; }
+  .morning-copy { max-width: none; }
+  .morning-card .city { width: 27%; height: 48%; top: 12%; opacity: .8; }
+  .morning-copy h2, .morning-lead { max-width: 76%; }
+  .morning-actions a { font-size: .78rem; padding: 9px 12px; }
+}
