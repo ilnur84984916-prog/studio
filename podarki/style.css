@@ -244,9 +244,18 @@ button.card:active { transform: scale(.99); }
 .login h1 { font-size: 28px; color: var(--ginger-d); margin: 6px 0 2px; }
 .login .field { width: 100%; text-align: left; }
 .who-q { font-weight: 700; margin: 22px 0 10px; }
-.who { display: grid; gap: 10px; width: 100%; }
-.who-btn { display: flex; align-items: center; gap: 14px; padding: 13px 18px; background: #fff; border-radius: 16px; border: 1px solid var(--line); font-size: 18px; font-weight: 700; box-shadow: 0 2px 8px rgba(107, 62, 31, .06); }
-.who-btn span { font-size: 28px; }
+.who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.who-btn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 4px 13px; background: #fff;
+  border-radius: 18px; border: 1px solid var(--line); font-size: 16px; font-weight: 700; text-align: center;
+  box-shadow: 0 2px 8px rgba(107, 62, 31, .06); transition: transform .5s cubic-bezier(.34, 1.56, .64, 1); }
+.who-btn.running { z-index: 5; box-shadow: 0 10px 26px rgba(107, 62, 31, .22); }
+.who-emo { width: 70px; height: 70px; border-radius: 50%; background: var(--cream2); display: grid; place-items: center; font-size: 42px; }
+.who-name { overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
+.who-bubble { position: absolute; left: 50%; top: -34px; transform: translateX(-50%) scale(0); background: var(--ink); color: #fff;
+  font-style: normal; font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 12px; white-space: nowrap; pointer-events: none; }
+.who-bubble::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
+.who-bubble.pop { animation: bubble 1.6s ease forwards; }
+@keyframes bubble { 0% { transform: translateX(-50%) scale(0); } 15% { transform: translateX(-50%) scale(1.1); } 25%, 80% { transform: translateX(-50%) scale(1); opacity: 1; } 100% { transform: translateX(-50%) scale(1); opacity: 0; } }
 
 .toast {
   position: fixed; left: 50%; bottom: calc(92px + var(--safe-b)); transform: translate(-50%, 20px); z-index: 100;
@@ -279,3 +288,14 @@ button.card:active { transform: scale(.99); }
 .wish-st { font-size: 12.5px; font-weight: 700; margin: 6px 0; }
 .wish-reply { background: #ECEFFB; border-radius: 10px; padding: 6px 10px; font-size: 13px; margin-bottom: 6px; }
 .wish-notice { width: calc(100% - 24px); text-align: left; font-weight: 700; justify-content: flex-start; border: 1px solid #F3DFAA; }
+
+/* списки */
+.list-btn { flex: 1; min-width: 0; font-weight: 800; font-size: 16.5px; color: var(--ginger-d); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 6px 0; }
+.list-btn .caret { font-size: 12px; color: var(--muted); }
+.lrow { display: flex; align-items: center; gap: 6px; width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 4px 4px 4px 12px; margin: 8px 0; text-align: left; }
+.lrow.on { border-color: var(--ginger); box-shadow: 0 0 0 2px rgba(181, 113, 60, .15); }
+.lrow-main { flex: 1; min-width: 0; text-align: left; padding: 8px 0; display: block; }
+button.lrow-main.lrow { padding: 10px 12px; }
+.lrow-name { font-weight: 700; font-size: 15px; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; }
+.chip[disabled] { opacity: 1; cursor: default; }

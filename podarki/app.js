@@ -2,7 +2,7 @@
 /* Новогодние подарки — сайт для троих: кто что дарит, кому, сколько купить.
    Данные: Google-таблица через Apps Script (config.js). Без адреса — демо на этом устройстве. */
 
-const VERSION = '2026.12.10-2036';
+const VERSION = '2026.12.11-0725';
 const API = (window.PODARKI_CONFIG && window.PODARKI_CONFIG.api) || '';
 const LS_KEY = API ? 'podarki.v1' : 'podarki.demo.v1';
 
@@ -26,10 +26,39 @@ const CATS = [
   { id: 'other', name: 'Другое', icon: '✨' },
 ];
 const UNITS = ['шт', 'уп', 'коробка', 'кг', 'набор'];
+const OCCASIONS = [
+  { id: 'ng', name: 'Новый год', emoji: '🎄' },
+  { id: 'uraza', name: 'Ураза-байрам', emoji: '🌙' },
+  { id: 'kurban', name: 'Курбан-байрам', emoji: '🕌' },
+  { id: 'mar8', name: '8 Марта', emoji: '🌷' },
+  { id: 'feb23', name: '23 Февраля', emoji: '🎖️' },
+  { id: 'bday', name: 'День рождения', emoji: '🎂' },
+  { id: 'other', name: 'Другое', emoji: '🎁' },
+];
+const ADMIN = 'ilnur';
+const FAMILY = ['wife', 'ilnur', 'sister'];
+function defaultLists() {
+  const y = seasonNow();
+  return [
+    { id: 'list_fam_ng_' + y, kind: 'list', name: 'Новый год ' + y + ' · семья', occasion: 'ng', year: y, members: FAMILY.slice(), owner: ADMIN, created: 1 },
+    { id: 'list_fam_uraza_' + y, kind: 'list', name: 'Ураза-байрам ' + y + ' · семья', occasion: 'uraza', year: y, members: FAMILY.slice(), owner: ADMIN, created: 2 },
+    { id: 'list_ilnur_ng_' + y, kind: 'list', name: 'Новый год ' + y + ' · мои', occasion: 'ng', year: y, members: [ADMIN], owner: ADMIN, created: 3 },
+  ];
+}
+// старые записи «по годам» (до списков) → в семейный список Нового года того же года
+function normalizeLegacy(records) {
+  for (const r of Object.values(records)) {
+    if (!r || r.list || !r.year || !['person', 'item', 'set', 'line', 'vote', 'comment', 'season'].includes(r.kind)) continue;
+    const lid = 'list_fam_ng_' + r.year;
+    r.list = lid;
+    if (!records[lid]) records[lid] = { id: lid, kind: 'list', name: 'Новый год ' + r.year + ' · семья', occasion: 'ng', year: Number(r.year), members: FAMILY.slice(), owner: ADMIN, created: 1 };
+  }
+  return records;
+}
 const PLACES = ['Сады', 'Ашхана', 'Автосалон', 'Большое здание'];
 const DEFAULT_MEMBERS = [
-  { id: 'ilnur', name: 'Ильнур', emoji: '👨' },
   { id: 'wife', name: 'Жена', emoji: '👩' },
+  { id: 'ilnur', name: 'Ильнур', emoji: '👨' },
   { id: 'sister', name: 'Айша', emoji: '👧' },
 ];
 const CLAUDE = { id: 'claude', name: 'Claude', emoji: '🧠' };
@@ -72,7 +101,7 @@ const S = {
   records: {}, outbox: [], lastSync: 0,
   me: localStorage.getItem('podarki.me') || '',
   pin: localStorage.getItem('podarki.pin') || '',
-  year: Number(localStorage.getItem('podarki.year')) || seasonNow(),
+  list: localStorage.getItem('podarki.list') || '', loginAs: '',
   tab: localStorage.getItem('podarki.tab') || 'people',
   sheet: null, filter: 'all', itemFilter: 'all', q: '', iq: '', pq: '',
   sync: API ? 'idle' : 'local', previewing: {}, collapsed: {},
@@ -81,6 +110,10 @@ try {
   const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
   S.records = saved.records || {}; S.outbox = saved.outbox || []; S.lastSync = saved.lastSync || 0;
 } catch (e) { /* пусто */ }
+if (!API) {
+  normalizeLegacy(S.records);
+  if (!Object.values(S.records).some(r => r.kind === 'list')) defaultLists().forEach(l => { S.records[l.id] = Object.assign(l, { _u: 1 }); });
+}
 
 function save() {
   try { localStorage.setItem(LS_KEY, JSON.stringify({ records: S.records, outbox: S.outbox, lastSync: S.lastSync })); }
@@ -91,12 +124,11 @@ let CACHE = null;
 function invalidate() { CACHE = null; }
 function X() {
   if (CACHE) return CACHE;
-  const c = { people: [], items: [], sets: [], lines: [], votes: [], comments: [], setCount: {}, years: new Set([S.year, seasonNow()]) };
-  const kinds = { person: 'people', item: 'items', set: 'sets', line: 'lines', vote: 'votes', comment: 'comments' };
+  const c = { people: [], items: [], sets: [], lines: [], votes: [], comments: [], seasons: [], setCount: {} };
+  const kinds = { person: 'people', item: 'items', set: 'sets', line: 'lines', vote: 'votes', comment: 'comments', season: 'seasons' };
   for (const r of Object.values(S.records)) {
     if (r._del) continue;
-    if (r.year) c.years.add(Number(r.year));
-    if (Number(r.year) !== S.year) continue;
+    if (!S.list || r.list !== S.list) continue;
     const k = kinds[r.kind]; if (k) c[k].push(r);
   }
   const alive = new Set(c.sets.map(s => s.id));
@@ -110,7 +142,31 @@ function X() {
 const rec = id => { const r = S.records[id]; return r && !r._del ? r : null; };
 function members() { const m = rec('members'); return (m && m.list && m.list.length) ? m.list : DEFAULT_MEMBERS; }
 function member(id) { return members().find(m => m.id === id) || (id === 'claude' ? CLAUDE : { id, name: id || '?', emoji: '🙂' }); }
-function season() { return rec('season_' + S.year) || { id: 'season_' + S.year, kind: 'season', year: S.year, budget: '' }; }
+function season() { return X().seasons[0] || Object.assign({ id: 'season_' + S.list, kind: 'season', budget: '' }, scope()); }
+/* --- списки (праздник + кто видит) --- */
+function lists() {
+  return Object.values(S.records).filter(r => r.kind === 'list' && !r._del && (r.members || []).includes(S.me))
+    .sort((a, b) => (b.year || 0) - (a.year || 0) || (a.created || 0) - (b.created || 0));
+}
+function curList() { return rec(S.list); }
+function ensureList() {
+  const ls = lists();
+  if (!ls.length) { if (S.list) { S.list = ''; invalidate(); } return null; }
+  if (!ls.some(l => l.id === S.list)) {
+    const pref = ls.find(l => l.occasion === 'ng' && (l.members || []).length > 1) || ls[0];
+    S.list = pref.id; localStorage.setItem('podarki.list', S.list); invalidate();
+  }
+  return rec(S.list);
+}
+function occ(id) { return OCCASIONS.find(o => o.id === id) || OCCASIONS[OCCASIONS.length - 1]; }
+function listMembers() { const l = curList(); return l ? (l.members || []).map(member) : members(); }
+function scope() { const l = curList(); return { list: S.list, year: l ? l.year : seasonNow() }; }
+function listName() { const l = curList(); return l ? l.name : ''; }
+function whoSees(l) {
+  const m = l.members || [];
+  if (m.length === 1 && m[0] === S.me) return '🔒 видите только вы';
+  return '👁 ' + m.map(id => member(id).emoji + ' ' + member(id).name).join(', ');
+}
 function linesOf(ownerId) { return X().lines.filter(l => l.owner === ownerId && rec(l.itemId)); }
 function setCount(setId) { return X().setCount[setId] || 0; }
 function setCost(setId) { return linesOf(setId).reduce((s, l) => s + num(l.qty) * num(rec(l.itemId).price), 0); }
@@ -164,22 +220,22 @@ function remove(id) { if (S.records[id]) upd(id, { _del: true }); }
 function addLine(ownerId, itemId, qty) {
   const ex = linesOf(ownerId).find(l => l.itemId === itemId);
   if (ex) return upd(ex.id, { qty: num(ex.qty) + (qty || 1) });
-  return put({ id: uid('ln'), kind: 'line', year: S.year, owner: ownerId, itemId, qty: qty || 1 });
+  return put({ id: uid('ln'), kind: 'line', ...scope(), owner: ownerId, itemId, qty: qty || 1 });
 }
 function vote(itemId, v) {
   const id = 'vote_' + itemId + '_' + S.me;
   const cur = rec(id);
   if (cur && cur.v === v) { remove(id); return; }
-  put({ id, kind: 'vote', year: S.year, itemId, member: S.me, v });
+  put(Object.assign({ id, kind: 'vote', itemId, member: S.me, v }, scope()));
   const it = rec(itemId), votes = votesOf(itemId);
-  if (it && it.status === 'idea' && members().every(m => votes[m.id] === 'up')) { upd(itemId, { status: 'ok' }); toast('Все трое за — согласовано ✅'); }
+  if (it && it.status === 'idea' && listMembers().every(m => votes[m.id] === 'up')) { upd(itemId, { status: 'ok' }); toast(listMembers().length > 1 ? 'Все за — согласовано ✅' : 'Согласовано ✅'); }
 }
 function addComment(target, text) {
   text = text.trim(); if (!text) return;
-  put({ id: uid('cm'), kind: 'comment', year: S.year, target, text, member: S.me, at: Date.now() });
+  put(Object.assign({ id: uid('cm'), kind: 'comment', target, text, member: S.me, at: Date.now() }, scope()));
 }
 function newItem(fields) {
-  return put(Object.assign({ id: uid('it'), kind: 'item', year: S.year, title: 'Новый товар', titleAuto: true, url: '', image: '', photo: '',
+  return put(Object.assign({ id: uid('it'), kind: 'item', ...scope(), title: 'Новый товар', titleAuto: true, url: '', image: '', photo: '',
     price: '', unit: 'шт', shop: '', cat: '', status: 'idea', note: '', addedBy: S.me, created: Date.now() }, fields));
 }
 function itemFromText(text, extra) {
@@ -231,6 +287,7 @@ async function sync() {
       const batch = S.outbox.slice(0, 60);
       const j = await call({ action: 'put', records: batch.map(r => { const c = Object.assign({}, r); delete c._u; delete c._by; return c; }) });
       S.outbox = S.outbox.filter(r => !batch.includes(r));
+      if ((j.rejected || []).length) { j.rejected.forEach(id => { if (!S.outbox.some(o => o.id === id)) delete S.records[id]; }); invalidate(); toast('Часть изменений не сохранена: нет доступа'); }
       (j.saved || []).forEach(s => { const r = S.records[s.id]; if (r && !S.outbox.some(o => o.id === s.id)) r._u = s._u; });
       save();
     }
@@ -241,13 +298,19 @@ async function sync() {
       const cur = S.records[r.id];
       if (!cur || JSON.stringify(cur) !== JSON.stringify(r)) { S.records[r.id] = r; changed = true; }
     }
+    if (Array.isArray(j.lists)) {
+      const vis = new Set(j.lists);
+      for (const [id, r] of Object.entries(S.records)) {
+        if ((r.kind === 'list' && !vis.has(id)) || (r.list && !vis.has(r.list))) { delete S.records[id]; changed = true; }
+      }
+    }
     S.lastSync = j.serverTime; S.syncedAt = Date.now();
     save();
     if (changed) { invalidate(); render(); }
     setSync(S.outbox.length ? 'busy' : 'ok');
     if (S.outbox.length) syncAgain = true;
   } catch (e) {
-    if (e.code === 'pin') { S.pin = ''; localStorage.removeItem('podarki.pin'); toast('PIN-код не подошёл'); render(true); }
+    if (e.code === 'pin') { S.pin = ''; S.loginAs = S.me; S.me = ''; localStorage.removeItem('podarki.pin'); toast('PIN-код не подошёл'); render(true); }
     setSync('err');
   } finally {
     syncing = false;
@@ -265,6 +328,7 @@ function render(force) {
   if (!S.me || (API && !S.pin)) { app.innerHTML = loginView(); return; }
   const sb = $('.sheet-body'); const sheetScroll = sb ? sb.scrollTop : 0;
   const views = { people: peopleView, sets: setsView, items: itemsView, chat: chatView, sum: sumView };
+  if (!ensureList()) { app.innerHTML = topbar() + '<main id="view">' + noListView() + '</main>' + (S.sheet ? sheetView() : ''); return; }
   app.innerHTML = topbar() + '<main id="view">' + (views[S.tab] || peopleView)() + '</main>' + tabbar() + (S.sheet ? sheetView() : '');
   const nb = $('.sheet-body'); if (nb && S.sheet && S.sheet.keepScroll) nb.scrollTop = sheetScroll;
   if (S.tab === 'chat') { const last = commentsOf('general').reduce((m, c) => Math.max(m, c._u || c.at || 0), 0); if (last) localStorage.setItem('podarki.chatRead', last); }
@@ -276,17 +340,21 @@ document.addEventListener('focusout', () => setTimeout(() => {
 }, 60));
 
 function loginView() {
-  const ms = members();
-  const needPin = API && !S.pin;
+  const order = ['wife', 'ilnur', 'sister']; // все в один ряд, без «главного сверху»
+  const ms = members().slice().sort((a, b) => ((order.indexOf(a.id) + 1) || 9) - ((order.indexOf(b.id) + 1) || 9));
+  const needPin = API && !!S.loginAs;
+  const who = needPin ? member(S.loginAs) : null;
   return `<div class="login">
     <img class="login-art" src="img/gift-sweets.webp" alt="" onerror="this.style.visibility='hidden'">
     <h1>Новогодние подарки</h1>
     <p class="muted">Кому что дарим — в одном месте</p>
     ${needPin ? `
-      <div class="field"><label>PIN-код</label><input id="pin" inputmode="numeric" autocomplete="one-time-code" placeholder="••••••" maxlength="12"></div>
-      <button class="btn primary wide" data-act="pin">Войти</button>` : `
+      <p class="who-q">Вход: ${esc(who.emoji)} ${esc(who.name)}</p>
+      <div class="field"><label>Ваш личный PIN-код</label><input id="pin" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="••••••" maxlength="12"></div>
+      <button class="btn primary wide" data-act="pin">Войти</button>
+      <button class="btn ghost wide" data-act="loginBack">← Это не я</button>` : `
       <p class="who-q">Кто вы?</p>
-      <div class="who">${ms.map(m => `<button class="who-btn" data-act="iam" data-id="${esc(m.id)}"><span>${esc(m.emoji)}</span>${esc(m.name)}</button>`).join('')}</div>
+      <div class="who">${ms.map(m => `<button class="who-btn" data-act="${m.id === 'sister' ? 'iamRun' : 'iam'}" data-id="${esc(m.id)}"><i class="who-bubble"></i><span class="who-emo">${esc(m.emoji)}</span><span class="who-name">${esc(m.name)}</span></button>`).join('')}</div>
       <p class="muted small">Имена можно поменять потом в кабинете ⚙️</p>`}
   </div>`;
 }
@@ -295,7 +363,7 @@ function topbar() {
   const me = member(S.me);
   const nw = S.me === 'ilnur' ? wishes().filter(w => w.status === 'new').length : 0;
   return `<header class="top">
-    <div class="top-title">🎄 Подарки <span class="year-pill" data-act="settings">${S.year}</span></div>
+    <button class="list-btn" data-act="lists">${curList() ? esc(occ(curList().occasion).emoji) + ' ' + esc(String(curList().name).replace('Новый год', 'НГ').replace('Ураза-байрам', 'Ураза').replace('Курбан-байрам', 'Курбан')) : '🎁 Подарки'} <span class="caret">▾</span></button>
     <span id="syncdot" class="dot ${S.sync}" title="Сохранение"></span>
     <button class="ask-btn" data-act="ask">❓ Вопрос</button>
     <button class="me-btn" data-act="settings" aria-label="Кабинет">${esc(me.emoji)}${nw ? `<i class="badge">${nw}</i>` : '<small>⚙️</small>'}</button>
@@ -326,8 +394,8 @@ function wishNotice() {
 function localLeftovers() {
   if (!API) return [];
   try {
-    const recs = Object.values((JSON.parse(localStorage.getItem('podarki.demo.v1') || '{}').records) || {});
-    return recs.filter(r => r && r.id && !String(r.id).startsWith('demo_') && !['members', 'claude_state'].includes(r.id) && !r._del &&
+    const recs = Object.values(normalizeLegacy((JSON.parse(localStorage.getItem('podarki.demo.v1') || '{}').records) || {}));
+    return recs.filter(r => r && r.id && !rec(r.id) && !String(r.id).startsWith('demo_') && !['members', 'claude_state'].includes(r.id) && !r._del &&
       !String(r.itemId || '').startsWith('demo_') && !String(r.owner || '').startsWith('demo_'));
   } catch (e) { return []; }
 }
@@ -356,7 +424,7 @@ function peopleView() {
   const useful = ps.filter(p => p.gift === 'useful').length;
   const total = grandTotal();
   const banner = `<section class="banner">
-    <div class="banner-kicker">Новый год ${S.year}</div>
+    <div class="banner-kicker">${esc(listName())}</div>
     <h1>Кому что дарим</h1>
     <div class="banner-stats"><b>${ps.length}</b> ${plural(ps.length, 'человек', 'человека', 'человек')} · 🍬 ${ps.length - useful} · 🎁 ${useful}${total ? ` · ${rub(total)}` : ''}</div>
   </section>` + wishNotice() +
@@ -491,7 +559,7 @@ function itemsList() {
 }
 function votesMini(itemId) {
   const v = votesOf(itemId);
-  return `<span class="votes">${members().map(m => `<span class="vm ${v[m.id] || 'none'}" title="${esc(m.name)}">${esc(m.emoji)}<i>${v[m.id] === 'up' ? '👍' : v[m.id] === 'down' ? '👎' : '·'}</i></span>`).join('')}</span>`;
+  return `<span class="votes">${listMembers().map(m => `<span class="vm ${v[m.id] || 'none'}" title="${esc(m.name)}">${esc(m.emoji)}<i>${v[m.id] === 'up' ? '👍' : v[m.id] === 'down' ? '👎' : '·'}</i></span>`).join('')}</span>`;
 }
 function itemCard(it) {
   const st = statusOf(it.status), u = usage(it.id), cm = commentsOf(it.id).length;
@@ -524,7 +592,7 @@ function sumView() {
     notOrdered && [`🛒 ${notOrdered} согласовано, но не заказано`, 'goItems'],
   ].filter(Boolean);
   const pct = budget ? Math.min(100, Math.round(total / budget * 100)) : 0;
-  return `<section class="banner small"><div class="banner-kicker">Новый год ${S.year}</div><h1>Итог</h1></section>
+  return `<section class="banner small"><div class="banner-kicker">${esc(listName())}</div><h1>Итог</h1></section>
     <section class="card pad">
       <div class="kpis">
         <div><div class="kpi">${rub(total)}</div><div class="muted small">план закупки</div></div>
@@ -584,7 +652,7 @@ function commentsBlock(target, list) {
 function sheetView() {
   const sh = S.sheet;
   const f = { person: personSheet, newPerson: newPersonSheet, bulk: bulkSheet, item: itemSheet, set: setSheet, pick: pickSheet,
-    pickPerson: pickPersonSheet, assign: assignSheet, settings: settingsSheet, ask: askSheet }[sh.type];
+    pickPerson: pickPersonSheet, assign: assignSheet, settings: settingsSheet, ask: askSheet, lists: listsSheet, listForm: listFormSheet }[sh.type];
   if (!f) return '';
   const out = f(sh);
   if (!out) { S.sheet = null; return ''; }
@@ -630,7 +698,7 @@ function personSheet(sh) {
       <button class="tgl ${p.given ? 'on' : ''}" data-act="toggle" data-id="${p.id}" data-f="given">🎅 Вручён</button>
     </div>
     <div class="field"><label>Заметка</label><textarea data-edit="note" data-id="${p.id}" rows="2" placeholder="Что любит, размер, аллергия…">${esc(p.note)}</textarea></div>
-    ${prev ? `<div class="prev"><b>В ${prev.year - 1}/${String(prev.year).slice(2)} дарили:</b> ${prevGifts.length ? prevGifts.map(esc).join(', ') : '—'}</div>` : ''}
+    ${prev ? `<div class="prev"><b>${esc((rec(prev.list) || {}).name || ('В ' + prev.year))} дарили:</b> ${prevGifts.length ? prevGifts.map(esc).join(', ') : '—'}</div>` : ''}
     <button class="btn danger wide" data-act="delPerson" data-id="${p.id}">Удалить из списка</button>` };
 }
 function newPersonSheet() {
@@ -672,7 +740,7 @@ function itemSheet(sh) {
     <div class="field"><label>Ссылка</label><input data-edit="url" data-id="${it.id}" value="${esc(it.url)}" placeholder="https://…" inputmode="url"></div>
     <div class="seg">${CATS.map(c => `<button class="${it.cat === c.id ? 'on' : ''}" data-act="setCat" data-id="${it.id}" data-c="${c.id}">${c.icon} ${c.name}</button>`).join('')}</div>
     <h3>Согласование</h3>
-    <div class="vote-list">${members().map(m => `<div class="vote-row"><span>${esc(m.emoji)} ${esc(m.name)}</span><b>${v[m.id] === 'up' ? '👍 за' : v[m.id] === 'down' ? '👎 против' : '<span class="muted">ещё не смотрел(а)</span>'}</b></div>`).join('')}</div>
+    <div class="vote-list">${listMembers().map(m => `<div class="vote-row"><span>${esc(m.emoji)} ${esc(m.name)}</span><b>${v[m.id] === 'up' ? '👍 за' : v[m.id] === 'down' ? '👎 против' : '<span class="muted">ещё не смотрел(а)</span>'}</b></div>`).join('')}</div>
     <div class="row gap"><button class="btn grow ${my === 'up' ? 'yes' : ''}" data-act="vote" data-id="${it.id}" data-v="up">👍 За</button><button class="btn grow ${my === 'down' ? 'no' : ''}" data-act="vote" data-id="${it.id}" data-v="down">👎 Против</button></div>
     <div class="seg st-seg">${STATUSES.map(s => `<button class="${it.status === s.id ? 'on' : ''}" data-act="setStatus" data-id="${it.id}" data-s="${s.id}">${s.icon}<small>${s.name}</small></button>`).join('')}</div>
     <h3>Кому</h3>
@@ -734,27 +802,67 @@ function assignSheet(sh) {
           <div class="grow">${esc(p.name)} <span class="muted small">${p.gift === 'useful' ? '🎁' : '🍬'}${other ? ' · сейчас «' + esc(other.name) + '»' : ''}</span></div>
           <span class="pick-add ${on ? 'on' : ''}">${on ? '✓' : '+'}</span></button>`; }).join(''); }).join('') };
 }
+function noListView() {
+  return emptyState('Списков пока нет', 'Список — это праздник и круг людей, кто его видит. Например «8 Марта · мои» видите только вы.',
+    `<button class="btn primary" data-act="newList">+ Новый список</button>`);
+}
+function listsSheet() {
+  const ls = lists();
+  return { title: 'Списки', body: `
+    <p class="muted small">Каждый список — свой праздник и свой круг. Чужие списки сюда даже не загружаются.</p>
+    ${ls.map(l => `<div class="lrow ${l.id === S.list ? 'on' : ''}">
+      <button class="lrow-main" data-act="switchList" data-id="${l.id}"><div class="lrow-name">${esc(occ(l.occasion).emoji)} ${esc(l.name)}</div><div class="muted small">${esc(whoSees(l))}</div></button>
+      <button class="icon-btn" data-act="editList" data-id="${l.id}" aria-label="Изменить">✎</button></div>`).join('') || '<div class="muted">Списков пока нет</div>'}
+    <button class="btn primary wide" data-act="newList">+ Новый список</button>` };
+}
+function lfAutoName(f) {
+  const m = f.members || [];
+  const who = m.length === 1 && m[0] === S.me ? 'мои' : FAMILY.every(x => m.includes(x)) && m.length === FAMILY.length ? 'семья' : m.map(id => member(id).name).join(', ');
+  return occ(f.occasion).name + ' ' + f.year + ' · ' + who;
+}
+function listFormSheet(sh) {
+  const l = sh.id ? rec(sh.id) : null;
+  if (!S.lf) S.lf = l ? { occasion: l.occasion, year: l.year, name: l.name, members: (l.members || []).slice(), touched: true }
+    : { occasion: 'ng', year: seasonNow(), members: [S.me], name: '', touched: false };
+  const f = S.lf;
+  const ms = members().slice().sort((a, b) => ((FAMILY.indexOf(a.id) + 1) || 9) - ((FAMILY.indexOf(b.id) + 1) || 9));
+  return { title: l ? 'Список' : 'Новый список', body: `
+    <div class="sub-h">Праздник</div>
+    <div class="chips wrap">${OCCASIONS.map(o => `<button class="chip ${f.occasion === o.id ? 'on' : ''}" data-act="lfOcc" data-id="${o.id}">${o.emoji} ${o.name}</button>`).join('')}</div>
+    <div class="grid2">
+      <div class="field"><label>Год</label><input id="lf_year" data-chg="lfYear" inputmode="numeric" value="${esc(f.year)}"></div>
+      <div></div>
+    </div>
+    <div class="sub-h">Кто видит</div>
+    <div class="chips wrap">${ms.map(m => { const on = f.members.includes(m.id), self = m.id === S.me;
+      return `<button class="chip ${on ? 'on' : ''}" data-act="lfMem" data-id="${esc(m.id)}" ${self ? 'disabled' : ''}>${on ? '✓ ' : ''}${esc(m.emoji)} ${esc(m.name)}${self ? ' (вы)' : ''}</button>`; }).join('')}</div>
+    <p class="muted small">${f.members.length === 1 ? '🔒 Только вы. Остальные этот список не увидят и не узнают о нём.' : 'Видят и правят все отмеченные.'}</p>
+    <div class="field"><label>Название</label><input id="lf_name" value="${esc(f.touched ? f.name : lfAutoName(f))}"></div>
+    <button class="btn primary wide" data-act="saveList">${l ? 'Сохранить' : 'Создать список'}</button>
+    ${l ? `<button class="btn wide" data-act="nextYear" data-id="${l.id}">${esc(occ(l.occasion).emoji)} Начать ${esc(occ(l.occasion).name)} ${Number(l.year) + 1}: перенести людей и наборы</button>
+      ${l.owner === S.me || S.me === ADMIN ? `<button class="btn danger wide" data-act="delList" data-id="${l.id}">Удалить список</button>` : ''}` : ''}` };
+}
 function settingsSheet() {
-  const ms = members(), years = [...X().years].sort();
+  const ms = members();
   const ws = wishes(), mine = S.me === 'ilnur' ? ws : ws.filter(w => w.member === S.me || w.status !== 'rejected');
   return { title: S.me === 'ilnur' ? 'Кабинет Ильнура' : 'Кабинет · ' + esc(member(S.me).name), body: `
     <h3>🛠 Пожелания к сайту</h3>
     ${S.me === 'ilnur' ? '<p class="muted small">Сюда приходят вопросы по программе и пожелания. Нажмёте «Даю добро» — Claude доделает, сайт обновится сам.</p>' : ''}
     ${mine.length ? mine.map(wishCard).join('') : '<div class="muted small">Пока пожеланий нет.</div>'}
     <button class="btn wide" data-act="askWish">+ Пожелание к сайту</button>
-    <h3>Кто я</h3>
-    <div class="chips">${ms.map(m => `<button class="chip ${S.me === m.id ? 'on' : ''}" data-act="iam" data-id="${esc(m.id)}">${esc(m.emoji)} ${esc(m.name)}</button>`).join('')}</div>
-    <h3>Участники</h3>
-    ${ms.map((m, i) => `<div class="grid-e"><div class="field"><input data-chg="memberEmoji" data-i="${i}" value="${esc(m.emoji)}" maxlength="4"></div><div class="field"><input data-chg="memberName" data-i="${i}" value="${esc(m.name)}"></div></div>`).join('')}
-    <h3>Год</h3>
-    <div class="chips">${years.map(y => `<button class="chip ${S.year === y ? 'on' : ''}" data-act="year" data-id="${y}">НГ ${y}</button>`).join('')}</div>
-    <button class="btn wide" data-act="newYear">🎄 Начать Новый год ${Math.max(...years) + 1}: перенести людей и наборы</button>
+    <h3>📋 Мои списки</h3>
+    ${lists().map(l => `<button class="lrow-main lrow ${l.id === S.list ? 'on' : ''}" data-act="switchList" data-id="${l.id}"><div class="lrow-name">${esc(occ(l.occasion).emoji)} ${esc(l.name)}</div><div class="muted small">${esc(whoSees(l))}</div></button>`).join('') || '<div class="muted small">Пока нет</div>'}
+    <button class="btn wide" data-act="newList">+ Новый список</button>
+    ${!API ? `<h3>Кто я (демо)</h3>
+    <div class="chips">${ms.map(m => `<button class="chip ${S.me === m.id ? 'on' : ''}" data-act="iam" data-id="${esc(m.id)}">${esc(m.emoji)} ${esc(m.name)}</button>`).join('')}</div>` : ''}
+    ${S.me === ADMIN || !API ? `<h3>Участники</h3>
+    ${ms.map((m, i) => `<div class="grid-e"><div class="field"><input data-chg="memberEmoji" data-i="${i}" value="${esc(m.emoji)}" maxlength="4"></div><div class="field"><input data-chg="memberName" data-i="${i}" value="${esc(m.name)}"></div></div>`).join('')}` : ''}
     <h3>На экран «Домой»</h3>
     <p class="small">iPhone: открыть сайт в Safari → кнопка «Поделиться» <b>⬆</b> → «На экран "Домой"».<br>Android: меню ⋮ → «Добавить на главный экран».</p>
     <h3>Хранение</h3>
-    <p class="small">${API ? `Данные — в общем хранилище, видны всем троим. ${S.syncedAt ? 'Последняя сверка: ' + new Date(S.syncedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : ''}${S.outbox.length ? ` · ждут отправки: ${S.outbox.length}` : ''}` : 'Пока данные только на этом телефоне. Когда подключим общее хранилище, сайт предложит их перенести.'}</p>
+    <p class="small">${API ? `Данные — в общем хранилище. Каждый видит только свои списки. ${S.syncedAt ? 'Последняя сверка: ' + new Date(S.syncedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : ''}${S.outbox.length ? ` · ждут отправки: ${S.outbox.length}` : ''}` : 'Пока данные только на этом телефоне. Когда подключим общее хранилище, сайт предложит их перенести.'}</p>
     <p class="muted small">Версия сайта: ${VERSION}. Обновляется сама.</p>
-    <div class="row gap wrap"><button class="btn sm" data-act="backup">💾 Скачать копию</button>${API ? '<button class="btn sm" data-act="syncNow">🔄 Сверить сейчас</button><button class="btn sm" data-act="logout">Выйти</button>' : '<button class="btn sm" data-act="demo">Заполнить примером</button><button class="btn sm danger" data-act="clearDemo">Убрать пример</button>'}</div>` };
+    <div class="row gap wrap"><button class="btn sm" data-act="backup">💾 Скачать копию</button>${API ? '<button class="btn sm" data-act="syncNow">🔄 Сверить сейчас</button><button class="btn sm" data-act="logout">Выйти / другой человек</button>' : '<button class="btn sm" data-act="demo">Заполнить примером</button><button class="btn sm danger" data-act="clearDemo">Убрать пример</button>'}</div>` };
 }
 
 /* ---------- действия ---------- */
@@ -771,26 +879,99 @@ const ACT = {
   settings() { S.sheet = { type: 'settings' }; render(true); },
   close() { S.sheet = S.sheet && S.sheet.back ? S.sheet.back : null; S.pq = ''; render(true); if (!S.sheet && S.updateReady) checkUpdate(); },
   closeBg(d, el, e) { if (e.target === el) ACT.close(); },
-  iam(d) { S.me = d.id; localStorage.setItem('podarki.me', d.id); render(true); if (API) scheduleSync(0); },
+  iamRun(d, el) {
+    // шутка для Айши: плитка 2–3 раза удирает, потом даётся
+    if (S.runLeft === undefined) S.runLeft = 2 + Math.floor(Math.random() * 2);
+    if (S.runLeft <= 0) { ACT.iam(d); toast('🎉 Поймала!'); return; }
+    S.runLeft--;
+    const r = el.getBoundingClientRect(), off = el._off || { x: 0, y: 0 };
+    const baseX = r.left - off.x, baseY = r.top - off.y;
+    const W = window.innerWidth, H = window.innerHeight, m = 12;
+    let tx = baseX, ty = baseY;
+    for (let i = 0; i < 30; i++) {
+      tx = m + Math.random() * Math.max(1, W - r.width - 2 * m);
+      ty = 70 + Math.random() * Math.max(1, H - r.height - 100);
+      if (Math.hypot(tx - r.left, ty - r.top) > 240) break;
+    }
+    el._off = { x: tx - baseX, y: ty - baseY };
+    el.style.transform = `translate(${Math.round(el._off.x)}px, ${Math.round(el._off.y)}px) rotate(${Math.round(Math.random() * 36 - 18)}deg)`;
+    el.classList.add('running');
+    const say = S.runLeft === 0 ? '😮‍💨 Ладно, сдаюсь!' : ['😜 Не-а!', '🏃‍♀️ Не поймаешь!', '🙈 Ой!', '😝 Мимо!'][Math.floor(Math.random() * 4)];
+    const b = el.querySelector('.who-bubble'); if (b) { b.textContent = say; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+    if (navigator.vibrate) navigator.vibrate(25);
+  },
+  iam(d) {
+    if (API && !S.me) { S.loginAs = d.id; render(true); setTimeout(() => { const i = $('#pin'); if (i) i.focus(); }, 50); return; }
+    S.me = d.id; localStorage.setItem('podarki.me', d.id); invalidate(); render(true);
+  },
+  loginBack() { S.loginAs = ''; S.runLeft = undefined; render(true); },
   async pin(d, el) {
     const v = ($('#pin').value || '').trim(); if (!v) return;
-    el.disabled = true; el.textContent = 'Проверяю…';
+    if (el) { el.disabled = true; el.textContent = 'Проверяю…'; }
     S.pin = v;
+    const done = me => { S.me = me; S.loginAs = ''; localStorage.setItem('podarki.me', me); localStorage.setItem('podarki.pin', v); invalidate(); render(true); sync(); };
     try {
-      await call({ action: 'ping' });
-      localStorage.setItem('podarki.pin', v); render(true); sync();
+      const j = await call({ action: 'ping' });
+      if (j.me && S.loginAs && j.me !== S.loginAs) { S.pin = ''; render(true); toast('Это PIN другого человека'); return; }
+      done(j.me || S.loginAs);
     } catch (e) {
       if (e.code === 'pin') { S.pin = ''; render(true); toast('PIN-код не подошёл'); }
-      else { localStorage.setItem('podarki.pin', v); render(true); toast('Нет связи — сверюсь, когда появится'); }
+      else { done(S.loginAs); toast('Нет связи — проверю PIN, когда появится'); }
     }
   },
-  logout() { if (!confirm('Выйти? Чтобы войти снова, понадобится PIN-код.')) return; S.pin = ''; localStorage.removeItem('podarki.pin'); S.sheet = null; render(true); },
+  logout() {
+    if (!API) { S.me = ''; S.sheet = null; S.runLeft = undefined; render(true); return; }
+    if (!confirm(S.outbox.length ? 'Есть неотправленные изменения (' + S.outbox.length + '). Всё равно выйти?' : 'Выйти? Войти снова — по своему PIN-коду.')) return;
+    ['podarki.pin', 'podarki.me', 'podarki.list', LS_KEY].forEach(k => localStorage.removeItem(k));
+    Object.assign(S, { records: {}, outbox: [], lastSync: 0, me: '', pin: '', loginAs: '', list: '', sheet: null, runLeft: undefined });
+    invalidate(); render(true);
+  },
+  lists() { S.sheet = { type: 'lists' }; render(true); },
+  switchList(d) { S.list = d.id; localStorage.setItem('podarki.list', d.id); invalidate(); S.sheet = null; S.filter = 'all'; S.itemFilter = 'all'; render(true); window.scrollTo(0, 0); toast(listName()); },
+  newList() { S.lf = null; S.sheet = { type: 'listForm', back: S.sheet && S.sheet.type !== 'listForm' ? S.sheet : null }; render(true); },
+  editList(d) { S.lf = null; S.sheet = { type: 'listForm', id: d.id, back: S.sheet }; render(true); },
+  lfOcc(d) { lfKeepName(); S.lf.occasion = d.id; render(true); },
+  lfMem(d) { if (d.id === S.me) return; lfKeepName(); const m = S.lf.members; S.lf.members = m.includes(d.id) ? m.filter(x => x !== d.id) : m.concat(d.id); render(true); },
+  saveList() {
+    lfKeepName();
+    const f = S.lf, id = S.sheet.id;
+    const year = Number(f.year) || seasonNow(), name = (f.touched ? f.name : lfAutoName(f)).trim() || lfAutoName(f);
+    const members = f.members.includes(S.me) ? f.members : f.members.concat(S.me);
+    if (id) upd(id, { name, occasion: f.occasion, year, members });
+    else { const l = put({ id: uid('list'), kind: 'list', name, occasion: f.occasion, year, members, owner: S.me, created: Date.now() }); S.list = l.id; localStorage.setItem('podarki.list', l.id); }
+    S.lf = null; S.sheet = null; invalidate(); render(true); toast(id ? 'Сохранено' : 'Список создан');
+  },
+  delList(d) {
+    const l = rec(d.id); if (!l || !confirm('Удалить список «' + l.name + '»? Люди и товары в нём пропадут из вида.')) return;
+    remove(l.id); S.lf = null; S.sheet = null; S.list = ''; invalidate(); render(true);
+  },
+  nextYear(d) {
+    const l = rec(d.id); if (!l) return;
+    const to = Number(l.year) + 1;
+    if (!confirm(`Начать «${occ(l.occasion).name} ${to}»? Перенесу людей (детям +1 год) и наборы с товарами. Личные подарки не переносятся.`)) return;
+    const src = Object.values(S.records).filter(r => !r._del && r.list === l.id);
+    const nl = { id: uid('list'), kind: 'list', name: String(l.name).includes(String(l.year)) ? String(l.name).replace(String(l.year), String(to)) : l.name + ' ' + to,
+      occasion: l.occasion, year: to, members: (l.members || []).slice(), owner: S.me, created: Date.now() };
+    const sc = { list: nl.id, year: to }, map = {};
+    batch(() => {
+      put(nl);
+      src.filter(r => r.kind === 'set').forEach(s => { map[s.id] = uid('set'); put(Object.assign({}, s, sc, { id: map[s.id], created: Date.now() })); });
+      src.filter(r => r.kind === 'line' && map[r.owner]).forEach(ln => {
+        const it = S.records[ln.itemId]; if (!it || it._del) return;
+        if (!map[it.id]) { map[it.id] = uid('it'); put(Object.assign({}, it, sc, { id: map[it.id], status: 'idea', created: Date.now() })); }
+        put(Object.assign({ id: uid('ln'), kind: 'line', owner: map[ln.owner], itemId: map[it.id], qty: ln.qty }, sc));
+      });
+      src.filter(r => r.kind === 'person').forEach(p => put(Object.assign({}, p, sc, { id: uid('p'), age: p.age ? num(p.age) + 1 : '', setId: map[p.setId] || '', packed: false, given: false, prevId: p.id })));
+      const b = src.find(r => r.kind === 'season'); if (b) put(Object.assign({}, b, sc, { id: 'season_' + nl.id }));
+    });
+    S.list = nl.id; localStorage.setItem('podarki.list', nl.id); S.lf = null; S.sheet = null; invalidate(); render(true); toast('Начат: ' + nl.name);
+  },
   setGift(d) { upd(d.id, { gift: d.g }); },
   npGift(d) { S.npGift = d.g; document.querySelectorAll('[data-act="npGift"]').forEach(b => b.classList.toggle('on', b.dataset.g === d.g)); },
   savePerson() {
     const name = $('#np_name').value.trim(); if (!name) { toast('Впишите имя'); return; }
     const group = $('#np_group').value;
-    const p = put({ id: uid('p'), kind: 'person', year: S.year, name, group, age: $('#np_age').value.trim() ? num($('#np_age').value) : '',
+    const p = put({ id: uid('p'), kind: 'person', ...scope(), name, group, age: $('#np_age').value.trim() ? num($('#np_age').value) : '',
       place: $('#np_place').value.trim(), parent: $('#np_parent').value.trim(), gift: S.npGift || (GROUPS.find(g => g.id === group) || {}).gift || 'sweet',
       setId: '', packed: false, given: false, note: '', created: Date.now() });
     S.sheet = { type: 'person', id: p.id }; S.npGift = ''; render(true); toast('Добавлен(а): ' + name);
@@ -808,7 +989,7 @@ const ACT = {
       const name = parts.shift() || line;
       const place = (parts.find(s => PLACES.some(pl => s.toLowerCase().includes(pl.toLowerCase()))) || '');
       const parent = parts.filter(s => s !== place).join(', ');
-      put({ id: uid('p') + i, kind: 'person', year: S.year, name, group, age, place, parent, gift, setId: '', packed: false, given: false, note: '', created: Date.now() + i });
+      put({ id: uid('p') + i, kind: 'person', ...scope(), name, group, age, place, parent, gift, setId: '', packed: false, given: false, note: '', created: Date.now() + i });
     }));
     S.sheet = null; S.npGift = ''; render(true); toast('Добавлено: ' + lines.length);
   },
@@ -863,7 +1044,7 @@ const ACT = {
   },
   newSet() {
     const name = prompt('Название набора', X().sets.length ? 'Набор ' + (X().sets.length + 1) : 'Сладкий набор'); if (!name) return;
-    put({ id: uid('set'), kind: 'set', year: S.year, name: name.trim(), emoji: '🍬', note: '', created: Date.now() });
+    put({ id: uid('set'), kind: 'set', ...scope(), name: name.trim(), emoji: '🍬', note: '', created: Date.now() });
   },
   delSet(d) {
     const s = rec(d.id); if (!s || !confirm('Удалить набор «' + s.name + '»? У людей он снимется.')) return;
@@ -882,31 +1063,12 @@ const ACT = {
   goMine() { S.tab = 'items'; S.itemFilter = 'mine'; render(true); window.scrollTo(0, 0); },
   goItems() { S.tab = 'items'; S.itemFilter = 'all'; render(true); window.scrollTo(0, 0); },
   copyList() {
-    const lines = [`🧾 Закупка — Новый год ${S.year}`];
+    const lines = [`🧾 Закупка — ${listName()}`];
     let sum = 0, n = 0;
     X().items.forEach(it => { const u = usage(it.id); if (!u.total) return; n++; const s = u.total * num(it.price); sum += s;
       lines.push(`${n}. ${it.title} — ${fmtQty(u.total)} ${unitN(u.total, it.unit)}${it.price ? ` × ${rub(it.price)} = ${rub(s)}` : ''}${it.url ? '\n   ' + it.url : ''}`); });
     lines.push(`Итого: ${rub(sum)}`);
     copyText(lines.join('\n'));
-  },
-  year(d) { S.year = Number(d.id); localStorage.setItem('podarki.year', S.year); invalidate(); render(true); },
-  newYear() {
-    const years = [...X().years]; const from = Math.max(...years.filter(y => Object.values(S.records).some(r => !r._del && r.kind === 'person' && Number(r.year) === y)).concat([S.year]));
-    const to = Math.max(...years) + 1;
-    if (!confirm(`Начать Новый год ${to}? Перенесу людей из ${from} (детям +1 год) и наборы с товарами. Личные подарки не переносятся.`)) return;
-    const src = Object.values(S.records).filter(r => !r._del && Number(r.year) === from);
-    const map = {};
-    batch(() => {
-    src.filter(r => r.kind === 'set').forEach(s => { map[s.id] = uid('set'); put(Object.assign({}, s, { id: map[s.id], year: to, created: Date.now() })); });
-    src.filter(r => r.kind === 'line' && map[r.owner]).forEach(l => {
-      const it = S.records[l.itemId]; if (!it || it._del) return;
-      if (!map[it.id]) { map[it.id] = uid('it'); put(Object.assign({}, it, { id: map[it.id], year: to, status: 'idea', created: Date.now() })); }
-      put({ id: uid('ln'), kind: 'line', year: to, owner: map[l.owner], itemId: map[it.id], qty: l.qty });
-    });
-    src.filter(r => r.kind === 'person').forEach(p => put(Object.assign({}, p, { id: uid('p'), year: to, age: p.age ? num(p.age) + 1 : '', setId: map[p.setId] || '', packed: false, given: false, prevId: p.id })));
-    const b = rec('season_' + from); if (b) put(Object.assign({}, b, { id: 'season_' + to, year: to }));
-    });
-    ACT.year({ id: to }); S.sheet = null; render(true); toast('Новый год ' + to + ' начат');
   },
   backup() {
     const blob = new Blob([JSON.stringify(Object.values(S.records), null, 1)], { type: 'application/json' });
@@ -941,6 +1103,7 @@ const ACT = {
 };
 const CHG = {
   budget(el) { put(Object.assign({}, season(), { budget: num(el.value) || '' })); },
+  lfYear(el) { lfKeepName(); S.lf.year = Number(el.value) || S.lf.year; render(true); },
   memberName(el) { const list = members().map(m => Object.assign({}, m)); list[el.dataset.i].name = el.value.trim() || list[el.dataset.i].name; put({ id: 'members', kind: 'members', list }); },
   memberEmoji(el) { const list = members().map(m => Object.assign({}, m)); list[el.dataset.i].emoji = el.value.trim() || '🙂'; put({ id: 'members', kind: 'members', list }); },
   photo(el) {
@@ -977,6 +1140,12 @@ function editField(el) {
   if (el.tagName === 'SELECT') render(true);
   if (f === 'url' && v && !r.image && !r.photo) fetchPreview(r.id, v);
 }
+function lfKeepName() {
+  const i = $('#lf_name'); if (!i || !S.lf) return;
+  const auto = lfAutoName(S.lf);
+  if (i.value.trim() && i.value.trim() !== auto) { S.lf.name = i.value.trim(); S.lf.touched = true; }
+  else S.lf.touched = false;
+}
 function copyText(t) {
   const done = () => toast('Скопировано — можно вставить в WhatsApp или Telegram');
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => fallback());
@@ -1011,7 +1180,7 @@ document.addEventListener('keydown', e => {
 /* ---------- пример (только в демо) ---------- */
 function fillDemo() {
   if (API) return;
-  const y = S.year, t = Date.now();
+  const y = (curList() || {}).year || seasonNow(), L = S.list, t = Date.now();
   const it = (title, price, unit, cat, status, shop, i) => ({ id: 'demo_it' + i, kind: 'item', year: y, title, price, unit, cat, status, shop, url: '', image: '', photo: '', note: '', addedBy: 'sister', created: t - i * 1000 });
   const items = [
     it('Конфеты «Ассорти» шоколадные, 1 кг', 890, 'коробка', 'sweet', 'ok', 'Wildberries', 1),
@@ -1047,6 +1216,7 @@ function fillDemo() {
   ];
   const all = [...items, set, ...lines, ...people, ...own, ...votes, ...comments, { id: 'season_' + y, kind: 'season', year: y, budget: 40000 },
     { id: 'claude_state', kind: 'claude', lastSeen: t - 90000, times: ['10:00', '15:00', '20:00'] }];
+  all.forEach(r => { if (r.kind !== 'claude') r.list = L; if (r.kind === 'season') r.id = 'demo_season_' + L; });
   all.forEach(r => { S.records[r.id] = Object.assign(r, { _u: r.at || t, _by: r.member || 'sister' }); });
   invalidate(); save();
 }
@@ -1071,10 +1241,11 @@ async function checkUpdate() {
 /* ---------- старт ---------- */
 (function init() {
   const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('pin')) { S.pin = h.get('pin'); localStorage.setItem('podarki.pin', S.pin); }
-  if (h.get('me')) { S.me = h.get('me'); localStorage.setItem('podarki.me', S.me); }
+  if (h.get('me') && !S.me) S.loginAs = h.get('me');
+  const hashPin = h.get('pin');
   if (h.get('pin') || h.get('me')) history.replaceState(null, '', location.pathname + location.search);
   render(true);
+  if (hashPin && S.loginAs && $('#pin')) { $('#pin').value = hashPin; ACT.pin({}, $('[data-act="pin"]')); }
   if (API && S.pin) sync();
   setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 25000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
