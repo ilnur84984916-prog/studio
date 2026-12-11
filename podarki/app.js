@@ -2,7 +2,7 @@
 /* Новогодние подарки — сайт для троих: кто что дарит, кому, сколько купить.
    Данные: Google-таблица через Apps Script (config.js). Без адреса — демо на этом устройстве. */
 
-const VERSION = '2026.12.11-0725';
+const VERSION = '2026.12.11-0733';
 const API = (window.PODARKI_CONFIG && window.PODARKI_CONFIG.api) || '';
 const LS_KEY = API ? 'podarki.v1' : 'podarki.demo.v1';
 
@@ -102,7 +102,7 @@ const S = {
   me: localStorage.getItem('podarki.me') || '',
   pin: localStorage.getItem('podarki.pin') || '',
   list: localStorage.getItem('podarki.list') || '', loginAs: '',
-  tab: localStorage.getItem('podarki.tab') || 'people',
+  tab: ({ sets: 'gifts', items: 'gifts', sum: 'home' })[localStorage.getItem('podarki.tab')] || localStorage.getItem('podarki.tab') || 'home', route: null, giftsSeg: '',
   sheet: null, filter: 'all', itemFilter: 'all', q: '', iq: '', pq: '',
   sync: API ? 'idle' : 'local', previewing: {}, collapsed: {},
 };
@@ -327,12 +327,16 @@ function render(force) {
   const app = $('#app');
   if (!S.me || (API && !S.pin)) { app.innerHTML = loginView(); return; }
   const sb = $('.sheet-body'); const sheetScroll = sb ? sb.scrollTop : 0;
-  const views = { people: peopleView, sets: setsView, items: itemsView, chat: chatView, sum: sumView };
+  const views = { home: homeView, people: peopleView, gifts: giftsView, chat: chatView };
   if (!ensureList()) { app.innerHTML = topbar() + '<main id="view">' + noListView() + '</main>' + (S.sheet ? sheetView() : ''); return; }
-  app.innerHTML = topbar() + '<main id="view">' + (views[S.tab] || peopleView)() + '</main>' + tabbar() + (S.sheet ? sheetView() : '');
+  maybeStartRoute();
+  const rb = $('#rtbody'); const rtScroll = rb ? rb.scrollTop : 0;
+  app.innerHTML = topbar() + '<main id="view">' + (views[S.tab] || homeView)() + '</main>' + tabbar() + (S.route ? routeView() : '') + (S.sheet ? sheetView() : '');
   const nb = $('.sheet-body'); if (nb && S.sheet && S.sheet.keepScroll) nb.scrollTop = sheetScroll;
+  const nrb = $('#rtbody'); if (nrb && S.route && S.route.i === S.route.lastI) nrb.scrollTop = rtScroll;
+  if (S.route) S.route.lastI = S.route.i;
   if (S.tab === 'chat') { const last = commentsOf('general').reduce((m, c) => Math.max(m, c._u || c.at || 0), 0); if (last) localStorage.setItem('podarki.chatRead', last); }
-  document.body.classList.toggle('noscroll', !!S.sheet);
+  document.body.classList.toggle('noscroll', !!(S.sheet || S.route));
 }
 document.addEventListener('focusout', () => setTimeout(() => {
   const ae = document.activeElement;
@@ -410,12 +414,13 @@ function askSheet() {
     ${wishes().length ? `<h3>Пожелания к сайту</h3>${wishes().slice(0, 5).map(wishCard).join('')}` : ''}` };
 }
 
+function myPending() { return X().items.filter(it => !votesOf(it.id)[S.me]); }
 function tabbar() {
-  const tabs = [['people', '🎁', 'Кому'], ['sets', '🍬', 'Наборы'], ['items', '🛍️', 'Товары'], ['chat', '💬', 'Чат'], ['sum', '🧾', 'Итог']];
-  const mine = X().items.filter(it => !votesOf(it.id)[S.me]).length;
+  const tabs = [['home', '🧭', 'Главная'], ['people', '👨‍👩‍👧', 'Кому'], ['gifts', '🎁', 'Подарки'], ['chat', '💬', 'Чат']];
+  const mine = myPending().length;
   const unread = S.tab === 'chat' ? 0 : chatUnread();
   return `<nav class="tabs">${tabs.map(([id, ic, name]) => `<button class="tab ${S.tab === id ? 'on' : ''}" data-act="tab" data-id="${id}">
-    <span class="tab-ic">${ic}${id === 'items' && mine ? `<i class="badge">${mine}</i>` : ''}${id === 'chat' && unread ? `<i class="badge">${unread}</i>` : ''}</span><span>${name}</span></button>`).join('')}</nav>`;
+    <span class="tab-ic">${ic}${id === 'gifts' && mine ? `<i class="badge">${mine}</i>` : ''}${id === 'chat' && unread ? `<i class="badge">${unread}</i>` : ''}</span><span>${name}</span></button>`).join('')}</nav>`;
 }
 
 /* --- Кому --- */
@@ -423,18 +428,13 @@ function peopleView() {
   const ps = X().people;
   const useful = ps.filter(p => p.gift === 'useful').length;
   const total = grandTotal();
-  const banner = `<section class="banner">
-    <div class="banner-kicker">${esc(listName())}</div>
-    <h1>Кому что дарим</h1>
-    <div class="banner-stats"><b>${ps.length}</b> ${plural(ps.length, 'человек', 'человека', 'человек')} · 🍬 ${ps.length - useful} · 🎁 ${useful}${total ? ` · ${rub(total)}` : ''}</div>
-  </section>` + wishNotice() +
-    (localLeftovers().length ? `<div class="notice">📲 На этом телефоне есть записи, внесённые до подключения: ${localLeftovers().length}. <button class="btn sm primary" data-act="importLocal">Перенести в общий список</button></div>` : '');
-  if (!ps.length) return banner + emptyState('Список людей пока пуст', 'Добавьте по одному или сразу списком — каждый с новой строки.',
-    `<button class="btn primary" data-act="newPerson">+ Человек</button><button class="btn" data-act="bulk">📝 Списком</button>${!API ? '<button class="btn ghost" data-act="demo">Показать пример</button>' : ''}`);
-  const chips = [['all', 'Все'], ['useful', '🎁 Полезные'], ['sweet', '🍬 Обычные'], ['nogift', 'Без подарка'], ['notpacked', 'Не упакованы']];
+  const banner = `<div class="page-h"><h1>Кому дарим</h1><p class="muted">${ps.length ? `${ps.length} ${plural(ps.length, 'человек', 'человека', 'человек')} · 🍬 ${ps.length - useful} · 🎁 ${useful}${total ? ` · ${rub(total)}` : ''}` : 'Пока никого'}</p></div>`;
+  if (!ps.length) return banner + emptyState('Список людей пока пуст', 'Проще всего — по шагам: сайт подскажет, что делать.',
+    `<button class="btn primary" data-act="rtGo" data-i="0">▶ По шагам</button><button class="btn" data-act="bulk">📝 Списком</button>${!API ? '<button class="btn ghost" data-act="demo">Показать пример</button>' : ''}`);
+  const chips = [['all', 'Все'], ['nogift', 'Без подарка'], ['useful', '🎁 Полезные'], ['sweet', '🍬 Сладкие']];
   return banner + `
     <div class="toolbar">
-      <input id="q" class="search" type="search" placeholder="Найти человека" value="${esc(S.q)}">
+      ${ps.length > 8 ? `<input id="q" class="search" type="search" placeholder="Найти человека" value="${esc(S.q)}">` : ''}
       <div class="chips">${chips.map(([id, n]) => `<button class="chip ${S.filter === id ? 'on' : ''}" data-act="filter" data-id="${id}">${n}</button>`).join('')}</div>
     </div>
     <div id="plist">${peopleList()}</div>
@@ -492,10 +492,16 @@ function thumb(it, cls) {
 }
 
 /* --- Наборы --- */
+function giftsView() {
+  const seg = S.giftsSeg || 'sets', mine = myPending().length;
+  return `<div class="page-h"><h1>Подарки</h1></div>
+    <div class="seg page-seg"><button class="${seg === 'sets' ? 'on' : ''}" data-act="giftsSeg" data-id="sets">🍬 Наборы</button><button class="${seg === 'items' ? 'on' : ''}" data-act="giftsSeg" data-id="items">🛍️ Все товары${mine ? ` <i class="badge inline">${mine}</i>` : ''}</button></div>
+    ${seg === 'sets' ? setsView() : itemsView()}`;
+}
 function setsView() {
   const sets = X().sets;
   const loose = X().people.filter(p => p.gift !== 'useful' && !(p.setId && rec(p.setId)));
-  const head = `<div class="page-h"><h1>Наборы</h1><p class="muted">Один набор — для многих. Сайт сам умножит на число людей.</p></div>`;
+  const head = `<p class="muted page-note">Один набор — для многих. Сайт сам умножит на число людей.</p>`;
   if (!sets.length) return head + emptyState('Наборов пока нет', 'Например, «Сладкий набор»: конфеты, шоколад, мандарины — один для всех обычных подарков.',
     `<button class="btn primary" data-act="newSet">+ Создать набор</button>`);
   return head + (loose.length && sets.length ? `<div class="notice">🍬 ${loose.length} ${plural(loose.length, 'человек', 'человека', 'человек')} с обычным подарком без набора.
@@ -531,10 +537,10 @@ function lineRow(l, mult) {
 /* --- Товары --- */
 function itemsView() {
   const its = X().items;
-  const chips = [['all', 'Все'], ['mine', 'Ждут моего 👍'], ['ok', '✅ Согласовано'], ['ordered', '🛒 Заказано'], ['free', 'Никому не назначены']];
-  return `<div class="page-h"><h1>Товары</h1><p class="muted">Вставьте ссылку из магазина — я подтяну название, фото и цену, где получится.</p></div>
+  const chips = [['all', 'Все'], ['mine', 'Ждут моего 👍'], ['free', 'Никому не назначены']];
+  return `<p class="muted page-note">Вставьте ссылку из магазина — подтяну название, фото и цену, где получится.</p>
     ${addLinkBox('newlink', 'addLink')}
-    ${its.length ? `<div class="toolbar"><input id="iq" class="search" type="search" placeholder="Найти товар" value="${esc(S.iq)}">
+    ${its.length ? `<div class="toolbar">${its.length > 8 ? `<input id="iq" class="search" type="search" placeholder="Найти товар" value="${esc(S.iq)}">` : ''}
       <div class="chips">${chips.map(([id, n]) => `<button class="chip ${S.itemFilter === id ? 'on' : ''}" data-act="ifilter" data-id="${id}">${n}</button>`).join('')}</div></div>
       <div id="ilist">${itemsList()}</div>` : emptyState('Товаров пока нет', 'Скопируйте ссылку в приложении магазина («Поделиться» → «Скопировать») и вставьте выше.', '')}`;
 }
@@ -575,7 +581,160 @@ function itemCard(it) {
   </button>`;
 }
 
-/* --- Итог --- */
+/* --- Главная: маршрут + итог --- */
+const STEPS = [
+  { id: 'people', title: 'Кого поздравляем', icon: '👨‍👩‍👧' },
+  { id: 'split', title: 'Кому полезный, кому сладкий', icon: '⚖️' },
+  { id: 'set', title: 'Общий сладкий набор', icon: '🍬' },
+  { id: 'useful', title: 'Полезные подарки', icon: '🎁' },
+  { id: 'agree', title: 'Согласовать', icon: '👍' },
+  { id: 'buy', title: 'Закупка', icon: '🧾' },
+  { id: 'give', title: 'Упаковать и вручить', icon: '🎅' },
+];
+function visited() { try { return JSON.parse(localStorage.getItem('podarki.visited.' + S.list) || '[]'); } catch (e) { return []; } }
+function markVisited(id) { const v = visited(); if (!v.includes(id)) { v.push(id); localStorage.setItem('podarki.visited.' + S.list, JSON.stringify(v)); } }
+function routeState() {
+  const x = X(), ps = x.people, n = ps.length, v = visited();
+  const sweet = ps.filter(p => p.gift !== 'useful'), useful = ps.filter(p => p.gift === 'useful');
+  const used = x.items.filter(it => usage(it.id).total > 0), pend = myPending();
+  const withGift = useful.filter(p => linesOf(p.id).length).length;
+  const ordered = used.filter(it => it.status === 'ordered' || it.status === 'arrived').length;
+  const chel = k => k + ' ' + plural(k, 'человек', 'человека', 'человек');
+  const st = {
+    people: { done: n > 0, hint: n ? chel(n) + ' в списке' : 'Впишите всех, кому дарим — можно списком' },
+    split: { done: n > 0 && v.includes('split'), hint: n ? `🍬 ${sweet.length} · 🎁 ${useful.length}` : 'После списка людей' },
+    set: { done: n > 0 && (!sweet.length || (x.sets.some(s => linesOf(s.id).length) && sweet.every(p => p.setId && rec(p.setId)))),
+      hint: !n ? 'Что кладём в набор — один раз на всех' : !sweet.length ? 'Не нужен — у всех полезные' : x.sets.length ? `${rub(setCost(x.sets[0].id))} за набор · ${chel(sweet.length)}` : 'Что кладём в набор — один раз на всех' },
+    useful: { done: n > 0 && withGift === useful.length, hint: !n ? 'Каждому — свой подарок' : useful.length ? `Выбрано ${withGift} из ${useful.length}` : 'Не нужны — у всех сладкий набор' },
+    agree: { done: x.items.length > 0 && !pend.length, hint: !x.items.length ? 'Когда появятся товары' : pend.length ? `${pend.length} ${plural(pend.length, 'товар ждёт', 'товара ждут', 'товаров ждут')} вашего 👍` : 'Вы посмотрели всё' },
+    buy: { done: used.length > 0 && ordered === used.length, hint: used.length ? `Заказано ${ordered} из ${used.length} · ${rub(grandTotal())}` : 'Список покупок соберётся сам' },
+    give: { done: n > 0 && ps.every(p => p.given), hint: n ? `📦 ${ps.filter(p => p.packed).length} · 🎅 ${ps.filter(p => p.given).length} из ${n}` : 'Ближе к празднику' },
+  };
+  return STEPS.map(x2 => Object.assign({}, x2, st[x2.id]));
+}
+function homeView() {
+  const ps = X().people, useful = ps.filter(p => p.gift === 'useful').length, total = grandTotal(), budget = num(season().budget);
+  const st = routeState(), doneN = st.filter(x => x.done).length, ci = st.findIndex(x => !x.done);
+  return `<section class="banner">
+      <div class="banner-kicker">${esc(listName())}</div>
+      <h1>Кому что дарим</h1>
+      <div class="banner-stats">${ps.length ? `<b>${ps.length}</b> ${plural(ps.length, 'человек', 'человека', 'человек')} · 🍬 ${ps.length - useful} · 🎁 ${useful}${total ? ` · ${rub(total)}` : ''}` : 'Начнём по шагам 👇'}</div>
+    </section>` + wishNotice() +
+    (localLeftovers().length ? `<div class="notice">📲 На этом телефоне есть записи, внесённые до подключения: ${localLeftovers().length}. <button class="btn sm primary" data-act="importLocal">Перенести в общий список</button></div>` : '') + `
+    <section class="card pad route-card">
+      <div class="rc-h"><h2>По шагам</h2><span class="muted small">готово ${doneN} из ${st.length}</span></div>
+      <div class="rc-bar"><i style="width:${Math.round(doneN / st.length * 100)}%"></i></div>
+      ${st.map((x, i) => `<button class="rc-step ${x.done ? 'done' : ''} ${i === ci ? 'cur' : ''}" data-act="rtGo" data-i="${i}">
+        <span class="rc-n">${x.done ? '✓' : i + 1}</span><span class="grow"><b>${x.title}</b><small class="muted">${esc(x.hint)}</small></span><span class="muted">›</span></button>`).join('')}
+      <button class="btn primary wide" data-act="rtGo" data-i="${ci >= 0 ? ci : 0}">${ci >= 0 ? '▶ ' + (doneN ? 'Продолжить' : 'Начать') + ': ' + st[ci].title : '✓ Всё готово — пройти ещё раз'}</button>
+    </section>
+    <p class="muted small center pad-x">Или правьте как удобно — вкладки внизу: Кому, Подарки, Чат.</p>
+    ${budget || total ? `<section class="card pad"><div class="kpis">
+      <div><div class="kpi">${rub(total)}</div><div class="muted small">план закупки</div></div>
+      <div><div class="kpi">${budget ? rub(budget) : '—'}</div><div class="muted small">бюджет</div></div></div>
+      ${budget ? `<div class="bar ${total > budget ? 'over' : ''}"><i style="width:${Math.min(100, Math.round(total / budget * 100))}%"></i></div>
+      <div class="small ${total > budget ? 'red' : 'muted'}">${total > budget ? 'Больше бюджета на ' + rub(total - budget) : 'Остаётся ' + rub(budget - total)}</div>` : ''}</section>` : ''}`;
+}
+function buyListHtml() {
+  const buy = X().items.map(it => ({ it, u: usage(it.id) })).filter(o => o.u.total > 0)
+    .sort((a, b) => STATUSES.findIndex(s => s.id === a.it.status) - STATUSES.findIndex(s => s.id === b.it.status) || (a.it.title || '').localeCompare(b.it.title || '', 'ru'));
+  return `<section class="card list">${buy.length ? buy.map(({ it, u }) => {
+    const st = statusOf(it.status);
+    const parts = [u.sets.filter(x => x.count).map(x => `${esc(x.set.name)}: ${fmtQty(x.qty)}×${x.count}`).join(', '), u.persons.length ? `лично: ${fmtQty(u.persons.reduce((a, b) => a + b.qty, 0))}` : ''].filter(Boolean).join(' + ');
+    return `<div class="buy-row">${thumb(it, 'thumb sm')}
+      <button class="buy-main" data-act="openItem" data-id="${it.id}"><div class="line-title">${esc(it.title)}</div><div class="line-sub">${parts}</div></button>
+      <div class="buy-right"><b>${fmtQty(u.total)} ${esc(unitN(u.total, it.unit))}</b><div class="small muted">${it.price ? rub(u.total * num(it.price)) : '— ₽'}</div>
+      <button class="st st-${st.id} st-btn" data-act="nextStatus" data-id="${it.id}">${st.icon} ${st.name}</button></div>
+    </div>`;
+  }).join('') : '<div class="muted pad">Пока нечего: добавьте товары в набор или людям.</div>'}</section>`;
+}
+/* --- маршрут по шагам --- */
+function maybeStartRoute() {
+  if (S.route || !S.list || localStorage.getItem('podarki.noAutoRoute')) return;
+  const k = 'podarki.rtIntro.' + S.list;
+  if (localStorage.getItem(k)) return;
+  localStorage.setItem(k, '1');
+  const st = routeState(), ci = st.findIndex(x => !x.done);
+  if (ci >= 0) S.route = { i: ci };
+}
+function routeView() {
+  const st = routeState(), i = Math.min(S.route.i, st.length - 1), x = st[i];
+  const f = { people: rtPeople, split: rtSplit, set: rtSet, useful: rtUseful, agree: rtAgree, buy: rtBuy, give: rtGive }[x.id];
+  return `<div class="route">
+    <div class="rt-head"><button class="icon-btn" data-act="rtClose" aria-label="Выйти из шагов">✕</button>
+      <div class="rt-title"><small>Шаг ${i + 1} из ${st.length}</small><b>${x.icon} ${x.title}</b></div><span class="icon-btn"></span></div>
+    <div class="rt-dots">${st.map((y, k) => `<button class="rt-dot ${y.done ? 'done' : ''} ${k === i ? 'on' : ''}" data-act="rtGo" data-i="${k}" aria-label="${esc(y.title)}"></button>`).join('')}</div>
+    <div class="rt-body" id="rtbody">${f()}</div>
+    <div class="rt-foot">${i > 0 ? `<button class="btn" data-act="rtGo" data-i="${i - 1}">←</button>` : ''}
+      <button class="btn primary grow" data-act="${i < st.length - 1 ? 'rtNext' : 'rtClose'}">${i < st.length - 1 ? 'Дальше: ' + st[i + 1].title + ' →' : 'Готово ✓'}</button></div>
+  </div>`;
+}
+function rtPeople() {
+  const ps = X().people;
+  return `<p class="rt-lead">Впишите всех, кому дарим. Удобнее сразу списком — каждый с новой строки, возраст числом: «Амир 7».</p>
+    <textarea id="rt_bulk" rows="5" placeholder="Амир 7, сын Айдара (Сады)&#10;Алия 10&#10;Гузель Маратовна"></textarea>
+    <div class="field"><label>Кто они</label><select id="rt_group">${GROUPS.map(g => opt(g.id, S.rtGroup || 'emp_kid', g.name)).join('')}</select></div>
+    <button class="btn primary wide" data-act="rtAddPeople">Добавить в список</button>
+    <p class="muted small">Можно голосом — 🎤 на клавиатуре, или вставить список из заметок.${!API && !ps.length ? ' <button class="linkbtn" data-act="demo">Показать пример</button>' : ''}</p>
+    ${ps.length ? `<div class="sub-h">Уже в списке: ${ps.length}</div>` + GROUPS.map(g => { const l = ps.filter(p => (p.group || 'other') === g.id);
+      return l.length ? `<div class="rt-names"><div class="muted small">${g.name}</div>${l.map(p => `<button class="name-chip" data-act="openPerson" data-id="${p.id}">${esc(p.name)}${p.age ? ' · ' + fmtQty(p.age) : ''}</button>`).join('')}</div>` : ''; }).join('') : ''}`;
+}
+function rtSplit() {
+  const ps = X().people;
+  if (!ps.length) return `<p class="rt-lead">Сначала добавьте людей — шаг 1.</p>`;
+  return `<p class="rt-lead">🍬 <b>Сладкий</b> — общий набор, один на всех. 🎁 <b>Полезный</b> — свой подарок каждому. Нажмите, чтобы переключить.</p>` +
+    GROUPS.map(g => { const l = ps.filter(p => (p.group || 'other') === g.id); if (!l.length) return '';
+      return `<div class="split-h"><span>${g.name}</span><span class="row gap"><button class="linkbtn" data-act="groupGift" data-group="${g.id}" data-g="sweet">всем 🍬</button><button class="linkbtn" data-act="groupGift" data-group="${g.id}" data-g="useful">всем 🎁</button></span></div>` +
+        l.map(p => `<div class="split-row"><span class="grow">${esc(p.name)} <small class="muted">${p.age ? fmtQty(p.age) : ''}</small></span>
+          <div class="seg mini"><button class="${p.gift !== 'useful' ? 'on' : ''}" data-act="setGift" data-id="${p.id}" data-g="sweet">🍬</button><button class="${p.gift === 'useful' ? 'on' : ''}" data-act="setGift" data-id="${p.id}" data-g="useful">🎁</button></div></div>`).join(''); }).join('');
+}
+function rtSet() {
+  const sweet = X().people.filter(p => p.gift !== 'useful'), s = X().sets[0];
+  if (!X().people.length) return `<p class="rt-lead">Сначала добавьте людей — шаг 1.</p>`;
+  if (!sweet.length) return `<p class="rt-lead">У всех полезные подарки — сладкий набор не нужен. Жмите «Дальше».</p>`;
+  if (!s) return `<p class="rt-lead">Создадим общий набор — один на всех со сладким подарком.</p><button class="btn primary wide" data-act="rtMakeSet">Создать «Сладкий набор»</button>`;
+  return `<p class="rt-lead">Что кладём в набор — один раз. Сайт сам умножит на ${sweet.length} ${plural(sweet.length, 'человека', 'человек', 'человек')}. Количество — кнопками − и +.</p>` +
+    X().sets.map(setCard).join('');
+}
+function rtUseful() {
+  const useful = X().people.filter(p => p.gift === 'useful');
+  if (!X().people.length) return `<p class="rt-lead">Сначала добавьте людей — шаг 1.</p>`;
+  if (!useful.length) return `<p class="rt-lead">Полезных подарков нет — у всех сладкий набор. Жмите «Дальше».</p>`;
+  return `<p class="rt-lead">Каждому — свой подарок. «+ Подарок» → вставьте ссылку из магазина или просто название.</p>` +
+    useful.map(p => `<section class="card setc"><div class="setc-h"><div><div class="setc-name">${linesOf(p.id).length ? '✅' : '⬜'} ${esc(p.name)}</div>
+      <div class="muted small">${[p.age ? fmtQty(p.age) + ' ' + plural(num(p.age), 'год', 'года', 'лет') : '', p.parent, p.note].filter(Boolean).map(esc).join(' · ')}</div></div></div>
+      ${linesOf(p.id).map(l => lineRow(l)).join('')}
+      <button class="btn sm" data-act="pickFor" data-owner="${p.id}">+ Подарок</button></section>`).join('');
+}
+function rtAgree() {
+  const pend = myPending(), x = X();
+  if (!x.items.length) return `<p class="rt-lead">Товаров пока нет — они появятся на шагах «Набор» и «Полезные».</p>`;
+  const against = x.items.filter(it => Object.values(votesOf(it.id)).includes('down'));
+  return `<p class="rt-lead">Посмотрите, что предложили, и отметьте 👍 или 👎. Когда все за — товар согласован.</p>` +
+    (pend.length ? pend.map(it => `<div class="card agree">${thumb(it, 'thumb')}<div class="grow">
+        <button class="ic-title linkish" data-act="openItem" data-id="${it.id}">${esc(it.title)}</button>
+        <div class="ic-sub">${it.price ? rub(it.price) + ' / ' + esc(it.unit || 'шт') : 'без цены'} · нужно ${fmtQty(usage(it.id).total)}</div>
+        <div class="ic-meta">${votesMini(it.id)}</div>
+        <div class="row gap"><button class="btn sm grow" data-act="vote" data-id="${it.id}" data-v="up">👍 За</button><button class="btn sm grow" data-act="vote" data-id="${it.id}" data-v="down">👎 Против</button></div>
+      </div></div>`).join('') : `<div class="notice ok-notice">✓ Вы посмотрели всё.</div>`) +
+    (against.length ? `<div class="sub-h">Есть возражения</div>` + against.map(itemCard).join('') : '');
+}
+function rtBuy() {
+  const total = grandTotal(), budget = num(season().budget);
+  return `<p class="rt-lead">Список собран сам: наборы × люди + личные подарки. Отмечайте, что заказали — нажатием на статус.</p>
+    <div class="field inline"><label>Бюджет</label><input data-chg="budget" inputmode="numeric" placeholder="не задан" value="${budget || ''}"><span>₽</span></div>
+    <div class="total-row">План закупки: <b>${rub(total)}</b>${budget ? ` · ${total > budget ? '<span class="red">больше бюджета на ' + rub(total - budget) + '</span>' : 'остаётся ' + rub(budget - total)}` : ''}</div>
+    ${buyListHtml()}
+    <button class="btn wide" data-act="copyList">📋 Скопировать список для магазина / WhatsApp</button>`;
+}
+function rtGive() {
+  const ps = X().people;
+  if (!ps.length) return `<p class="rt-lead">Сначала добавьте людей — шаг 1.</p>`;
+  return `<p class="rt-lead">Ближе к празднику: отмечайте, кто упакован и кому вручили.</p>` +
+    ps.map(p => `<div class="split-row"><span class="grow">${esc(p.name)} <small class="muted">${p.gift === 'useful' ? '🎁' : '🍬'}</small></span>
+      <button class="tgl sm ${p.packed ? 'on' : ''}" data-act="toggle" data-id="${p.id}" data-f="packed">📦</button>
+      <button class="tgl sm ${p.given ? 'on' : ''}" data-act="toggle" data-id="${p.id}" data-f="given">🎅</button></div>`).join('');
+}
 function sumView() {
   const x = X(), ps = x.people, total = grandTotal(), budget = num(season().budget);
   const packed = ps.filter(p => p.packed).length, given = ps.filter(p => p.given).length;
@@ -681,10 +840,6 @@ function personSheet(sh) {
       <div class="field"><label>Кто это</label><select data-edit="group" data-id="${p.id}">${GROUPS.map(g => opt(g.id, p.group, g.name)).join('')}</select></div>
       <div class="field"><label>Возраст</label><input data-edit="age" data-type="num" data-id="${p.id}" inputmode="numeric" value="${esc(p.age)}" placeholder="—"></div>
     </div>
-    <div class="grid2">
-      <div class="field"><label>Точка</label><input data-edit="place" data-id="${p.id}" list="places" value="${esc(p.place)}" placeholder="Сады…"></div>
-      <div class="field"><label>Чей / родство</label><input data-edit="parent" data-id="${p.id}" value="${esc(p.parent)}" placeholder="сын Айдара"></div>
-    </div>${placesList()}
     <h3>Подарок</h3>
     <div class="field"><label>Набор</label><select data-edit="setId" data-id="${p.id}">${opt('', p.setId, '— без набора —')}${X().sets.map(s => opt(s.id, p.setId, (s.emoji || '🍬') + ' ' + s.name + ' · ' + rub(setCost(s.id)))).join('')}</select></div>
     ${set ? `<div class="set-mini">${linesOf(set.id).map(l => { const it = rec(l.itemId); return `<div>${itemEmoji(it)} ${esc(it.title)} × ${fmtQty(l.qty)}</div>`; }).join('') || '<div class="muted">Набор пока пустой</div>'}</div>` : ''}
@@ -697,7 +852,13 @@ function personSheet(sh) {
       <button class="tgl ${p.packed ? 'on' : ''}" data-act="toggle" data-id="${p.id}" data-f="packed">📦 Упакован</button>
       <button class="tgl ${p.given ? 'on' : ''}" data-act="toggle" data-id="${p.id}" data-f="given">🎅 Вручён</button>
     </div>
-    <div class="field"><label>Заметка</label><textarea data-edit="note" data-id="${p.id}" rows="2" placeholder="Что любит, размер, аллергия…">${esc(p.note)}</textarea></div>
+    <details class="more" ${p.place || p.parent || p.note ? 'open' : ''}><summary>Подробнее: точка, чей, заметка</summary>
+      <div class="grid2">
+        <div class="field"><label>Точка</label><input data-edit="place" data-id="${p.id}" list="places" value="${esc(p.place)}" placeholder="Сады…"></div>
+        <div class="field"><label>Чей / родство</label><input data-edit="parent" data-id="${p.id}" value="${esc(p.parent)}" placeholder="сын Айдара"></div>
+      </div>${placesList()}
+      <div class="field"><label>Заметка</label><textarea data-edit="note" data-id="${p.id}" rows="2" placeholder="Что любит, размер, аллергия…">${esc(p.note)}</textarea></div>
+    </details>
     ${prev ? `<div class="prev"><b>${esc((rec(prev.list) || {}).name || ('В ' + prev.year))} дарили:</b> ${prevGifts.length ? prevGifts.map(esc).join(', ') : '—'}</div>` : ''}
     <button class="btn danger wide" data-act="delPerson" data-id="${p.id}">Удалить из списка</button>` };
 }
@@ -732,13 +893,10 @@ function itemSheet(sh) {
       <label class="btn sm photo-btn">📷 Своё фото<input type="file" accept="image/*" data-chg="photo" data-id="${it.id}" hidden></label></div>
     ${S.previewing[it.id] ? '<div class="notice">⏳ Ищу название, фото и цену в магазине…</div>' : ''}
     <div class="field"><label>Название</label><textarea data-edit="title" data-id="${it.id}" rows="2">${esc(it.title)}</textarea></div>
-    <div class="grid3">
+    <div class="grid2">
       <div class="field"><label>Цена, ₽</label><input data-edit="price" data-type="num" data-id="${it.id}" inputmode="decimal" value="${esc(it.price)}" placeholder="—"></div>
       <div class="field"><label>За</label><select data-edit="unit" data-id="${it.id}">${UNITS.map(x => opt(x, it.unit || 'шт', x)).join('')}</select></div>
-      <div class="field"><label>Магазин</label><input data-edit="shop" data-id="${it.id}" value="${esc(it.shop)}"></div>
     </div>
-    <div class="field"><label>Ссылка</label><input data-edit="url" data-id="${it.id}" value="${esc(it.url)}" placeholder="https://…" inputmode="url"></div>
-    <div class="seg">${CATS.map(c => `<button class="${it.cat === c.id ? 'on' : ''}" data-act="setCat" data-id="${it.id}" data-c="${c.id}">${c.icon} ${c.name}</button>`).join('')}</div>
     <h3>Согласование</h3>
     <div class="vote-list">${listMembers().map(m => `<div class="vote-row"><span>${esc(m.emoji)} ${esc(m.name)}</span><b>${v[m.id] === 'up' ? '👍 за' : v[m.id] === 'down' ? '👎 против' : '<span class="muted">ещё не смотрел(а)</span>'}</b></div>`).join('')}</div>
     <div class="row gap"><button class="btn grow ${my === 'up' ? 'yes' : ''}" data-act="vote" data-id="${it.id}" data-v="up">👍 За</button><button class="btn grow ${my === 'down' ? 'no' : ''}" data-act="vote" data-id="${it.id}" data-v="down">👎 Против</button></div>
@@ -749,10 +907,15 @@ function itemSheet(sh) {
     ${u.total ? `<div class="total-row">Купить: <b>${fmtQty(u.total)} ${esc(unitN(u.total, it.unit))}</b>${it.price ? ' на ' + rub(u.total * num(it.price)) : ''}</div>` : '<div class="muted small pad-s">Пока никому не назначен</div>'}
     <div class="row gap wrap">${X().sets.map(s => `<button class="btn sm" data-act="toSet" data-id="${it.id}" data-set="${s.id}">+ в «${esc(s.name)}»</button>`).join('')}
       <button class="btn sm" data-act="pickPerson" data-id="${it.id}">🎁 Подарить…</button></div>
-    <div class="field"><label>Заметка</label><textarea data-edit="note" data-id="${it.id}" rows="2" placeholder="Вес, вкус, размер…">${esc(it.note)}</textarea></div>
     <h3>Обсуждение</h3>
     ${commentsBlock(it.id, commentsOf(it.id))}
-    <div class="muted small pad-s">Добавил(а): ${esc(member(it.addedBy).name)}</div>
+    <details class="more"><summary>Подробнее: ссылка, магазин, заметка</summary>
+      <div class="field"><label>Ссылка</label><input data-edit="url" data-id="${it.id}" value="${esc(it.url)}" placeholder="https://…" inputmode="url"></div>
+      <div class="field"><label>Магазин</label><input data-edit="shop" data-id="${it.id}" value="${esc(it.shop)}"></div>
+      <div class="seg">${CATS.map(c => `<button class="${it.cat === c.id ? 'on' : ''}" data-act="setCat" data-id="${it.id}" data-c="${c.id}">${c.icon} ${c.name}</button>`).join('')}</div>
+      <div class="field"><label>Заметка</label><textarea data-edit="note" data-id="${it.id}" rows="2" placeholder="Вес, вкус, размер…">${esc(it.note)}</textarea></div>
+      <div class="muted small pad-s">Добавил(а): ${esc(member(it.addedBy).name)}</div>
+    </details>
     <button class="btn danger wide" data-act="delItem" data-id="${it.id}">Удалить товар</button>` };
 }
 function setSheet(sh) {
@@ -927,6 +1090,24 @@ const ACT = {
     invalidate(); render(true);
   },
   lists() { S.sheet = { type: 'lists' }; render(true); },
+  giftsSeg(d) { S.giftsSeg = d.id; render(true); },
+  rtGo(d) {
+    const st = routeState(), i = Math.max(0, Math.min(st.length - 1, Number(d.i) || 0));
+    if (S.route && S.route.i !== i && st[S.route.i] && st[S.route.i].id === 'split') markVisited('split');
+    if (st[i].id === 'set') rtPrepareSet();
+    S.route = { i }; S.sheet = null; render(true);
+    const b = $('#rtbody'); if (b) b.scrollTop = 0;
+  },
+  rtNext() { const st = routeState(); markVisited(st[S.route.i].id); ACT.rtGo({ i: S.route.i + 1 }); },
+  rtClose() { const st = routeState(); if (S.route) markVisited(st[S.route.i].id); S.route = null; S.tab = 'home'; localStorage.setItem('podarki.tab', 'home'); render(true); window.scrollTo(0, 0); },
+  rtAddPeople() {
+    const ta = $('#rt_bulk'), group = $('#rt_group').value; S.rtGroup = group;
+    const n = addPeopleFromText(ta.value, group, '');
+    if (!n) { toast('Впишите хотя бы одно имя'); return; }
+    ta.value = ''; render(true); toast('Добавлено: ' + n);
+  },
+  rtMakeSet() { rtPrepareSet(true); render(true); },
+  groupGift(d) { batch(() => X().people.filter(p => (p.group || 'other') === d.group && p.gift !== d.g).forEach(p => upd(p.id, { gift: d.g }))); },
   switchList(d) { S.list = d.id; localStorage.setItem('podarki.list', d.id); invalidate(); S.sheet = null; S.filter = 'all'; S.itemFilter = 'all'; render(true); window.scrollTo(0, 0); toast(listName()); },
   newList() { S.lf = null; S.sheet = { type: 'listForm', back: S.sheet && S.sheet.type !== 'listForm' ? S.sheet : null }; render(true); },
   editList(d) { S.lf = null; S.sheet = { type: 'listForm', id: d.id, back: S.sheet }; render(true); },
@@ -977,21 +1158,9 @@ const ACT = {
     S.sheet = { type: 'person', id: p.id }; S.npGift = ''; render(true); toast('Добавлен(а): ' + name);
   },
   saveBulk() {
-    const lines = $('#bulk_text').value.split(/\n+/).map(s => s.trim()).filter(Boolean);
-    if (!lines.length) { toast('Список пустой'); return; }
-    const group = $('#bulk_group').value, gift = S.npGift || (GROUPS.find(g => g.id === group) || {}).gift || 'sweet';
-    batch(() => lines.forEach((line, i) => {
-      line = line.replace(/^\s*\d+[.)]\s*/, '');
-      const m = line.match(/(^|[\s,])(\d{1,2})(\s*(год|года|лет|г\.?))?(?=$|[\s,)])/);
-      const age = m ? Number(m[2]) : '';
-      let rest = m ? (line.slice(0, m.index) + ' ' + line.slice(m.index + m[0].length)) : line;
-      const parts = rest.split(/[,;—–(]|\s-\s/).map(s => s.replace(/[)]/g, '').trim()).filter(Boolean);
-      const name = parts.shift() || line;
-      const place = (parts.find(s => PLACES.some(pl => s.toLowerCase().includes(pl.toLowerCase()))) || '');
-      const parent = parts.filter(s => s !== place).join(', ');
-      put({ id: uid('p') + i, kind: 'person', ...scope(), name, group, age, place, parent, gift, setId: '', packed: false, given: false, note: '', created: Date.now() + i });
-    }));
-    S.sheet = null; S.npGift = ''; render(true); toast('Добавлено: ' + lines.length);
+    const n = addPeopleFromText($('#bulk_text').value, $('#bulk_group').value, S.npGift);
+    if (!n) { toast('Список пустой'); return; }
+    S.sheet = null; S.npGift = ''; render(true); toast('Добавлено: ' + n);
   },
   delPerson(d) { const p = rec(d.id); if (!p || !confirm('Удалить «' + p.name + '» из списка?')) return; batch(() => { linesOf(p.id).forEach(l => remove(l.id)); remove(p.id); }); S.sheet = null; render(true); },
   toggle(d) { const r = rec(d.id); if (r) upd(d.id, { [d.f]: !r[d.f] }); },
@@ -1145,6 +1314,32 @@ function lfKeepName() {
   const auto = lfAutoName(S.lf);
   if (i.value.trim() && i.value.trim() !== auto) { S.lf.name = i.value.trim(); S.lf.touched = true; }
   else S.lf.touched = false;
+}
+function addPeopleFromText(text, group, gift) {
+  const lines = String(text || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
+  gift = gift || (GROUPS.find(g => g.id === group) || {}).gift || 'sweet';
+  batch(() => lines.forEach((line, i) => {
+    line = line.replace(/^\s*\d+[.)]\s*/, '');
+    const m = line.match(/(^|[\s,])(\d{1,2})(\s*(год|года|лет|г\.?))?(?=$|[\s,)])/);
+    const age = m ? Number(m[2]) : '';
+    const rest = m ? (line.slice(0, m.index) + ' ' + line.slice(m.index + m[0].length)) : line;
+    const parts = rest.split(/[,;—–(]|\s-\s/).map(x => x.replace(/[)]/g, '').trim()).filter(Boolean);
+    const name = parts.shift() || line;
+    const place = (parts.find(x => PLACES.some(pl => x.toLowerCase().includes(pl.toLowerCase()))) || '');
+    const parent = parts.filter(x => x !== place).join(', ');
+    put(Object.assign({ id: uid('p') + i, kind: 'person', name, group, age, place, parent, gift, setId: '', packed: false, given: false, note: '', created: Date.now() + i }, scope()));
+  }));
+  return lines.length;
+}
+// шаг «Набор»: завести «Сладкий набор», если его нет, и дать его всем со сладким подарком без набора
+function rtPrepareSet(force) {
+  const sweet = X().people.filter(p => p.gift !== 'useful');
+  if (!sweet.length && !force) return;
+  let s = X().sets[0];
+  batch(() => {
+    if (!s) s = put(Object.assign({ id: uid('set'), kind: 'set', name: 'Сладкий набор', emoji: '🍬', note: '', created: Date.now() }, scope()));
+    sweet.filter(p => !(p.setId && rec(p.setId))).forEach(p => upd(p.id, { setId: s.id }));
+  });
 }
 function copyText(t) {
   const done = () => toast('Скопировано — можно вставить в WhatsApp или Telegram');

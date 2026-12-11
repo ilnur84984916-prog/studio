@@ -1,6 +1,6 @@
 // Офлайн-оболочка: сначала сеть, без сети — из кэша. Данные идут мимо кэша (другой адрес).
-const CACHE = 'podarki-2026.12.11-0725';
-const SHELL = ['./', 'index.html', 'style.css?v=2026.12.11-0725', 'app.js?v=2026.12.11-0725', 'config.js?v=2026.12.11-0725', 'manifest.webmanifest', 'version.json',
+const CACHE = 'podarki-2026.12.11-0733';
+const SHELL = ['./', 'index.html', 'style.css?v=2026.12.11-0733', 'app.js?v=2026.12.11-0733', 'config.js?v=2026.12.11-0733', 'manifest.webmanifest', 'version.json',
   'img/icon-180.png', 'img/icon-192.png', 'img/header-right.webp', 'img/gingerbread.webp', 'img/gift-sweets.webp'];
 
 self.addEventListener('install', e => {

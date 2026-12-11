@@ -115,7 +115,7 @@ button.card:active { transform: scale(.99); }
 
 /* нижние вкладки */
 .tabs {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr);
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr);
   padding-bottom: var(--safe-b); background: rgba(255, 255, 255, .96); border-top: 1px solid var(--line);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
@@ -299,3 +299,58 @@ button.lrow-main.lrow { padding: 10px 12px; }
 .lrow-name { font-weight: 700; font-size: 15px; }
 .chips.wrap { flex-wrap: wrap; overflow: visible; }
 .chip[disabled] { opacity: 1; cursor: default; }
+
+/* проще: точка сохранения — только когда есть что сказать */
+.dot.ok, .dot.local, .dot.idle { display: none; }
+.page-note { margin: 2px 16px 6px; font-size: 14px; }
+.page-seg { margin: 6px 12px 4px; }
+.badge.inline { position: static; display: inline-block; margin-left: 4px; vertical-align: 1px; }
+.pad-x { padding: 0 20px; }
+.linkbtn { color: #2F6B49; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.linkish { text-align: left; display: block; }
+details.more { margin: 12px 0 4px; }
+details.more summary { cursor: pointer; font-weight: 700; color: var(--ginger); padding: 8px 0; list-style: none; }
+details.more summary::-webkit-details-marker { display: none; }
+details.more summary::before { content: '▸ '; }
+details.more[open] summary::before { content: '▾ '; }
+
+/* главная: маршрут */
+.route-card h2 { margin: 0; font-size: 20px; color: var(--ginger-d); }
+.rc-h { display: flex; justify-content: space-between; align-items: baseline; }
+.rc-bar { height: 8px; background: var(--cream3); border-radius: 5px; overflow: hidden; margin: 8px 0 4px; }
+.rc-bar i { display: block; height: 100%; background: var(--green); border-radius: 5px; }
+.rc-step { display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 0; border-bottom: 1px dashed var(--line); text-align: left; }
+.rc-step b { display: block; font-size: 15px; }
+.rc-step small { display: block; font-size: 12.5px; margin-top: 1px; }
+.rc-n { width: 28px; height: 28px; border-radius: 50%; background: var(--cream3); display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; color: var(--ginger-d); }
+.rc-step.done .rc-n { background: #E2F0E7; color: #2F6B49; }
+.rc-step.done b { color: var(--muted); }
+.rc-step.cur .rc-n { background: var(--red); color: #fff; }
+
+/* маршрут — полноэкранные шаги */
+.route { position: fixed; inset: 0; z-index: 40; background: var(--bg); display: flex; flex-direction: column; animation: fade .15s; }
+.rt-head { display: flex; align-items: center; gap: 6px; padding: calc(8px + var(--safe-t)) 8px 2px; }
+.rt-title { flex: 1; text-align: center; display: flex; flex-direction: column; min-width: 0; }
+.rt-title small { color: var(--muted); font-size: 12px; font-weight: 700; }
+.rt-title b { font-size: 18px; color: var(--ginger-d); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rt-dots { display: flex; gap: 6px; justify-content: center; padding: 6px 16px 10px; }
+.rt-dot { width: 30px; height: 7px; border-radius: 4px; background: var(--cream3); }
+.rt-dot.done { background: #9CCFAE; }
+.rt-dot.on { background: var(--red); }
+.rt-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px 16px 24px; }
+.rt-foot { display: flex; gap: 8px; padding: 10px 16px calc(10px + var(--safe-b)); border-top: 1px solid var(--line); background: #fff; }
+.rt-foot .btn.primary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 44px; }
+.rt-lead { font-size: 15.5px; margin: 4px 0 12px; }
+.route .card { width: 100%; margin: 8px 0; }
+.route .notice { margin: 8px 0; }
+.ok-notice { background: #E2F0E7; color: #2F6B49; font-weight: 700; }
+.rt-names { margin: 8px 0; }
+.name-chip { display: inline-block; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; margin: 3px 3px 0 0; font-size: 14px; }
+.split-h { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 2px; font-weight: 800; font-size: 12.5px; color: var(--ginger); text-transform: uppercase; letter-spacing: .04em; }
+.split-h .linkbtn { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.split-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.seg.mini { margin: 0; padding: 2px; flex: none; }
+.seg.mini button { padding: 5px 13px; font-size: 18px; flex: none; }
+.tgl.sm { flex: none; padding: 7px 12px; font-size: 17px; }
+.card.agree { align-items: flex-start; }
+.card.agree .row { margin-top: 8px; }
