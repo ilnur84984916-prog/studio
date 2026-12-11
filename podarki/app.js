@@ -2,7 +2,7 @@
 /* Новогодние подарки — сайт для троих: кто что дарит, кому, сколько купить.
    Данные: Google-таблица через Apps Script (config.js). Без адреса — демо на этом устройстве. */
 
-const VERSION = '2026.12.11-0733';
+const VERSION = '2026.12.11-0759';
 const API = (window.PODARKI_CONFIG && window.PODARKI_CONFIG.api) || '';
 const LS_KEY = API ? 'podarki.v1' : 'podarki.demo.v1';
 
@@ -57,11 +57,26 @@ function normalizeLegacy(records) {
 }
 const PLACES = ['Сады', 'Ашхана', 'Автосалон', 'Большое здание'];
 const DEFAULT_MEMBERS = [
-  { id: 'wife', name: 'Жена', emoji: '👩' },
+  { id: 'wife', name: 'Гузель', emoji: '👩' },
   { id: 'ilnur', name: 'Ильнур', emoji: '👨' },
   { id: 'sister', name: 'Айша', emoji: '👧' },
 ];
 const CLAUDE = { id: 'claude', name: 'Claude', emoji: '🧠' };
+// что говорит плитка Айши, удирая (по порядку; 10 побегов, на 11-е нажатие — пускает)
+const RUN_SAYS = ['😜 Не-а!', '🏃‍♀️ Не поймаешь!', '🙈 Ай, щекотно!', '🕵️‍♀️ А ты точно Айша?', '💃 Сначала станцуй!',
+  '🍬 Конфетку дашь — подумаю', '👶 Шестерых догоняешь, а меня — нет!', '🧘‍♀️ Терпение, Айша, терпение…', '🥵 Уф… я устала бегать…', '😮‍💨 Ладно, сдаюсь! Жми ещё раз'];
+function confetti() {
+  const em = ['🎉', '🍬', '🎁', '✨', '🍭', '🎊', '🧁'];
+  for (let i = 0; i < 28; i++) {
+    const c = document.createElement('span');
+    c.className = 'confetti'; c.textContent = em[i % em.length];
+    c.style.left = Math.round(Math.random() * 96) + 'vw';
+    c.style.fontSize = Math.round(18 + Math.random() * 20) + 'px';
+    c.style.animationDelay = (Math.random() * 0.4).toFixed(2) + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 2600);
+  }
+}
 const EMO = [
   [/шоколад/i, '🍫'], [/конфет|ассорти|карамел|леденц|мармелад|зефир|пастил|сладк/i, '🍬'],
   [/мандарин|апельсин|фрукт/i, '🍊'], [/печень|пряни|вафл/i, '🍪'], [/книг|энциклопед|сказк/i, '📚'],
@@ -356,7 +371,8 @@ function loginView() {
       <p class="who-q">Вход: ${esc(who.emoji)} ${esc(who.name)}</p>
       <div class="field"><label>Ваш личный PIN-код</label><input id="pin" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="••••••" maxlength="12"></div>
       <button class="btn primary wide" data-act="pin">Войти</button>
-      <button class="btn ghost wide" data-act="loginBack">← Это не я</button>` : `
+      <button class="btn ghost wide" data-act="loginBack">← Это не я</button>
+      <p class="muted small">Забыли PIN? ${S.loginAs === ADMIN ? 'Напишите Claude в Telegram — он подскажет.' : 'Спросите Ильнура — он узнает у Claude.'}</p>` : `
       <p class="who-q">Кто вы?</p>
       <div class="who">${ms.map(m => `<button class="who-btn" data-act="${m.id === 'sister' ? 'iamRun' : 'iam'}" data-id="${esc(m.id)}"><i class="who-bubble"></i><span class="who-emo">${esc(m.emoji)}</span><span class="who-name">${esc(m.name)}</span></button>`).join('')}</div>
       <p class="muted small">Имена можно поменять потом в кабинете ⚙️</p>`}
@@ -1025,7 +1041,7 @@ function settingsSheet() {
     <h3>Хранение</h3>
     <p class="small">${API ? `Данные — в общем хранилище. Каждый видит только свои списки. ${S.syncedAt ? 'Последняя сверка: ' + new Date(S.syncedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : ''}${S.outbox.length ? ` · ждут отправки: ${S.outbox.length}` : ''}` : 'Пока данные только на этом телефоне. Когда подключим общее хранилище, сайт предложит их перенести.'}</p>
     <p class="muted small">Версия сайта: ${VERSION}. Обновляется сама.</p>
-    <div class="row gap wrap"><button class="btn sm" data-act="backup">💾 Скачать копию</button>${API ? '<button class="btn sm" data-act="syncNow">🔄 Сверить сейчас</button><button class="btn sm" data-act="logout">Выйти / другой человек</button>' : '<button class="btn sm" data-act="demo">Заполнить примером</button><button class="btn sm danger" data-act="clearDemo">Убрать пример</button>'}</div>` };
+    <div class="row gap wrap"><button class="btn sm" data-act="backup">💾 Скачать копию</button>${API ? '<button class="btn sm" data-act="syncNow">🔄 Сверить сейчас</button><button class="btn sm" data-act="logout">Выйти / другой человек</button>' : '<button class="btn sm" data-act="logout">🚪 Выйти на экран входа</button><button class="btn sm" data-act="demo">Заполнить примером</button><button class="btn sm danger" data-act="clearDemo">Убрать пример</button>'}</div>` };
 }
 
 /* ---------- действия ---------- */
@@ -1043,25 +1059,30 @@ const ACT = {
   close() { S.sheet = S.sheet && S.sheet.back ? S.sheet.back : null; S.pq = ''; render(true); if (!S.sheet && S.updateReady) checkUpdate(); },
   closeBg(d, el, e) { if (e.target === el) ACT.close(); },
   iamRun(d, el) {
-    // шутка для Айши: плитка 2–3 раза удирает, потом даётся
-    if (S.runLeft === undefined) S.runLeft = 2 + Math.floor(Math.random() * 2);
-    if (S.runLeft <= 0) { ACT.iam(d); toast('🎉 Поймала!'); return; }
+    // шутка для Айши (Ильнур 11.12): плитка удирает 10 раз и комментирует, потом даётся
+    if (S.runLeft === undefined) S.runLeft = RUN_SAYS.length;
+    if (S.runLeft <= 0) { confetti(); ACT.iam(d); toast('🎉 Поймала! Добро пожаловать, Айша!'); return; }
+    const k = RUN_SAYS.length - S.runLeft; // 0…9
     S.runLeft--;
+    const last = S.runLeft === 0;
     const r = el.getBoundingClientRect(), off = el._off || { x: 0, y: 0 };
     const baseX = r.left - off.x, baseY = r.top - off.y;
     const W = window.innerWidth, H = window.innerHeight, m = 12;
     let tx = baseX, ty = baseY;
-    for (let i = 0; i < 30; i++) {
-      tx = m + Math.random() * Math.max(1, W - r.width - 2 * m);
-      ty = 70 + Math.random() * Math.max(1, H - r.height - 100);
-      if (Math.hypot(tx - r.left, ty - r.top) > 240) break;
+    if (!last) {
+      for (let i = 0; i < 30; i++) {
+        tx = 40 + Math.random() * Math.max(1, W - r.width - 80);
+        ty = 80 + Math.random() * Math.max(1, H - r.height - 120);
+        if (Math.hypot(tx - r.left, ty - r.top) > (k === 8 ? 90 : 220)) break;   // на 9-й раз «устала» — отбегает чуть-чуть
+      }
     }
     el._off = { x: tx - baseX, y: ty - baseY };
-    el.style.transform = `translate(${Math.round(el._off.x)}px, ${Math.round(el._off.y)}px) rotate(${Math.round(Math.random() * 36 - 18)}deg)`;
+    const rot = k === 4 ? 720 : last ? 0 : Math.round(Math.random() * 40 - 20);   // на «станцуй» — кружится
+    el.style.transition = k === 8 ? 'transform 1.4s ease-in-out' : '';
+    el.style.transform = `translate(${Math.round(el._off.x)}px, ${Math.round(el._off.y)}px) rotate(${rot}deg) scale(${k === 6 ? 0.8 : 1})`;
     el.classList.add('running');
-    const say = S.runLeft === 0 ? '😮‍💨 Ладно, сдаюсь!' : ['😜 Не-а!', '🏃‍♀️ Не поймаешь!', '🙈 Ой!', '😝 Мимо!'][Math.floor(Math.random() * 4)];
-    const b = el.querySelector('.who-bubble'); if (b) { b.textContent = say; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
-    if (navigator.vibrate) navigator.vibrate(25);
+    const b = el.querySelector('.who-bubble'); if (b) { const cx = tx + r.width / 2; b.classList.toggle('al-r', cx > W * 0.66); b.classList.toggle('al-l', cx < W * 0.34); b.textContent = RUN_SAYS[k]; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+    if (navigator.vibrate) navigator.vibrate(k === 8 ? [20, 60, 20] : 25);
   },
   iam(d) {
     if (API && !S.me) { S.loginAs = d.id; render(true); setTimeout(() => { const i = $('#pin'); if (i) i.focus(); }, 50); return; }
@@ -1083,7 +1104,7 @@ const ACT = {
     }
   },
   logout() {
-    if (!API) { S.me = ''; S.sheet = null; S.runLeft = undefined; render(true); return; }
+    if (!API) { S.me = ''; localStorage.removeItem('podarki.me'); S.sheet = null; S.route = null; S.runLeft = undefined; render(true); window.scrollTo(0, 0); return; }
     if (!confirm(S.outbox.length ? 'Есть неотправленные изменения (' + S.outbox.length + '). Всё равно выйти?' : 'Выйти? Войти снова — по своему PIN-коду.')) return;
     ['podarki.pin', 'podarki.me', 'podarki.list', LS_KEY].forEach(k => localStorage.removeItem(k));
     Object.assign(S, { records: {}, outbox: [], lastSync: 0, me: '', pin: '', loginAs: '', list: '', sheet: null, runLeft: undefined });
@@ -1435,6 +1456,11 @@ async function checkUpdate() {
 
 /* ---------- старт ---------- */
 (function init() {
+  if (location.hash === '#vhod') {
+    history.replaceState(null, '', location.pathname + location.search);
+    if (API) { ['podarki.pin', 'podarki.me', 'podarki.list', LS_KEY].forEach(k => localStorage.removeItem(k)); Object.assign(S, { records: {}, outbox: [], lastSync: 0, me: '', pin: '', list: '' }); }
+    else { S.me = ''; localStorage.removeItem('podarki.me'); }
+  }
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get('me') && !S.me) S.loginAs = h.get('me');
   const hashPin = h.get('pin');

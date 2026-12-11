@@ -251,11 +251,11 @@ button.card:active { transform: scale(.99); }
 .who-btn.running { z-index: 5; box-shadow: 0 10px 26px rgba(107, 62, 31, .22); }
 .who-emo { width: 70px; height: 70px; border-radius: 50%; background: var(--cream2); display: grid; place-items: center; font-size: 42px; }
 .who-name { overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
-.who-bubble { position: absolute; left: 50%; top: -34px; transform: translateX(-50%) scale(0); background: var(--ink); color: #fff;
-  font-style: normal; font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 12px; white-space: nowrap; pointer-events: none; }
+.who-bubble { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(var(--bx, -50%)) scale(0); background: var(--ink); color: #fff; width: max-content; max-width: 200px; text-align: center; line-height: 1.25;
+  font-style: normal; font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 12px; white-space: normal; pointer-events: none; z-index: 6; }
 .who-bubble::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
-.who-bubble.pop { animation: bubble 1.6s ease forwards; }
-@keyframes bubble { 0% { transform: translateX(-50%) scale(0); } 15% { transform: translateX(-50%) scale(1.1); } 25%, 80% { transform: translateX(-50%) scale(1); opacity: 1; } 100% { transform: translateX(-50%) scale(1); opacity: 0; } }
+.who-bubble.pop { animation: bubble 2.6s ease forwards; }
+@keyframes bubble { 0% { transform: translateX(var(--bx, -50%)) scale(0); } 15% { transform: translateX(var(--bx, -50%)) scale(1.1); } 25%, 80% { transform: translateX(var(--bx, -50%)) scale(1); opacity: 1; } 100% { transform: translateX(var(--bx, -50%)) scale(1); opacity: 0; } }
 
 .toast {
   position: fixed; left: 50%; bottom: calc(92px + var(--safe-b)); transform: translate(-50%, 20px); z-index: 100;
@@ -354,3 +354,12 @@ details.more[open] summary::before { content: '▾ '; }
 .tgl.sm { flex: none; padding: 7px 12px; font-size: 17px; }
 .card.agree { align-items: flex-start; }
 .card.agree .row { margin-top: 8px; }
+
+/* конфеты, когда Айша себя поймала */
+.confetti { position: fixed; top: -48px; z-index: 300; pointer-events: none; animation: fall 2s cubic-bezier(.3, .6, .6, 1) forwards; }
+@keyframes fall { to { transform: translateY(112vh) rotate(600deg); } }
+
+.who-bubble.al-r { left: auto; right: -2px; --bx: 0px; }
+.who-bubble.al-l { left: -2px; --bx: 0px; }
+.who-bubble.al-r::after { left: auto; right: 28px; }
+.who-bubble.al-l::after { left: 34px; }
