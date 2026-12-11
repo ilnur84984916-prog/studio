@@ -2,7 +2,7 @@
 /* Новогодние подарки — сайт для троих: кто что дарит, кому, сколько купить.
    Данные: Google-таблица через Apps Script (config.js). Без адреса — демо на этом устройстве. */
 
-const VERSION = '2026.12.11-0759';
+const VERSION = '2026.12.11-0846';
 const API = (window.PODARKI_CONFIG && window.PODARKI_CONFIG.api) || '';
 const LS_KEY = API ? 'podarki.v1' : 'podarki.demo.v1';
 
@@ -185,17 +185,36 @@ function whoSees(l) {
 function linesOf(ownerId) { return X().lines.filter(l => l.owner === ownerId && rec(l.itemId)); }
 function setCount(setId) { return X().setCount[setId] || 0; }
 function setCost(setId) { return linesOf(setId).reduce((s, l) => s + num(l.qty) * num(rec(l.itemId).price), 0); }
+function skipped(p, itemId) { return (p.skip || []).includes(itemId); }
+function setItemCount(setId, itemId) { return X().people.filter(p => p.setId === setId && !skipped(p, itemId)).length; }
+function personSetLines(p) { return p.setId && rec(p.setId) ? linesOf(p.setId).filter(l => !skipped(p, l.itemId)) : []; }
 function personCost(p) {
-  const own = linesOf(p.id).reduce((s, l) => s + num(l.qty) * num(rec(l.itemId).price), 0);
-  return own + (p.setId && rec(p.setId) ? setCost(p.setId) : 0);
+  return linesOf(p.id).concat(personSetLines(p)).reduce((s, l) => s + num(l.qty) * num(rec(l.itemId).price), 0);
 }
-function hasGift(p) { return linesOf(p.id).length > 0 || (p.setId && rec(p.setId) && linesOf(p.setId).length > 0); }
+function hasGift(p) { return linesOf(p.id).length > 0 || personSetLines(p).length > 0; }
+// у кого есть товар: [{ p, qty, via: 'set'|'own' }]
+function holders(itemId) {
+  const out = [];
+  for (const p of X().people) {
+    let q = 0, via = '';
+    personSetLines(p).filter(l => l.itemId === itemId).forEach(l => { q += num(l.qty); via = 'set'; });
+    linesOf(p.id).filter(l => l.itemId === itemId).forEach(l => { q += num(l.qty); via = via ? 'both' : 'own'; });
+    if (q) out.push({ p, qty: q, via });
+  }
+  return out;
+}
+const FEMALE = ['wife', 'sister'];
+function byWho(id, verb) {
+  if (!id) return '';
+  const m = member(id);
+  return (verb ? verb + (FEMALE.includes(id) ? 'а' : '') + ' ' : '') + m.emoji + ' ' + m.name;
+}
 function usage(itemId) {
   const u = { total: 0, sets: [], persons: [] };
   for (const l of X().lines) {
     if (l.itemId !== itemId) continue;
     const o = rec(l.owner); if (!o) continue;
-    if (o.kind === 'set') { const c = setCount(o.id); u.sets.push({ set: o, qty: num(l.qty), count: c }); u.total += num(l.qty) * c; }
+    if (o.kind === 'set') { const c = setItemCount(o.id, itemId); u.sets.push({ set: o, qty: num(l.qty), count: c }); u.total += num(l.qty) * c; }
     else if (o.kind === 'person') { u.persons.push({ p: o, qty: num(l.qty) }); u.total += num(l.qty); }
   }
   return u;
@@ -235,7 +254,7 @@ function remove(id) { if (S.records[id]) upd(id, { _del: true }); }
 function addLine(ownerId, itemId, qty) {
   const ex = linesOf(ownerId).find(l => l.itemId === itemId);
   if (ex) return upd(ex.id, { qty: num(ex.qty) + (qty || 1) });
-  return put({ id: uid('ln'), kind: 'line', ...scope(), owner: ownerId, itemId, qty: qty || 1 });
+  return put({ id: uid('ln'), kind: 'line', ...scope(), owner: ownerId, itemId, qty: qty || 1, addedBy: S.me });
 }
 function vote(itemId, v) {
   const id = 'vote_' + itemId + '_' + S.me;
@@ -483,7 +502,8 @@ function personCard(p) {
   const own = linesOf(p.id);
   const sub = [p.age ? `${fmtQty(p.age)} ${plural(num(p.age), 'год', 'года', 'лет')}` : '', p.place, p.parent].filter(Boolean).map(esc).join(' · ');
   const thumbs = own.slice(0, 3).map(l => thumb(rec(l.itemId), 'thumb xs')).join('') + (own.length > 3 ? `<span class="more">+${own.length - 3}</span>` : '');
-  const gift = (set ? `<span class="chip sm sweet">🍬 ${esc(set.name)}</span>` : '') + thumbs;
+  const skipN = set ? linesOf(set.id).filter(l => skipped(p, l.itemId)).length : 0;
+  const gift = (set ? `<span class="chip sm sweet">🍬 ${esc(set.name)}${skipN ? ' без ' + skipN : ''}</span>` : '') + thumbs;
   return `<button class="card person" data-act="openPerson" data-id="${p.id}">
     <div class="ava ${p.gift === 'useful' ? 'useful' : 'sweet'}">${esc((p.name || '?').trim().charAt(0).toUpperCase())}</div>
     <div class="pc-main">
@@ -526,11 +546,12 @@ function setsView() {
 }
 function setCard(s) {
   const ls = linesOf(s.id), c = setCount(s.id), cost = setCost(s.id);
+  const totalAll = ls.reduce((a, l) => a + num(l.qty) * num(rec(l.itemId).price) * setItemCount(s.id, l.itemId), 0);
   return `<section class="card setc">
     <div class="setc-h"><div><div class="setc-name">${esc(s.emoji || '🍬')} ${esc(s.name)}</div>
-      <div class="muted small">${c} ${plural(c, 'человек', 'человека', 'человек')} · ${rub(cost)} за набор${c ? ` · всего ${rub(cost * c)}` : ''}</div></div>
+      <div class="muted small">${c} ${plural(c, 'человек', 'человека', 'человек')} · ${rub(cost)} за набор${c ? ` · всего ${rub(totalAll)}` : ''}</div></div>
       <button class="icon-btn" data-act="openSet" data-id="${s.id}" aria-label="Изменить">✎</button></div>
-    ${ls.length ? ls.map(l => lineRow(l, c)).join('') : '<div class="muted small pad-s">В наборе пока пусто</div>'}
+    ${ls.length ? ls.map(l => lineRow(l, setItemCount(s.id, l.itemId), { rmFromAll: true })).join('') : '<div class="muted small pad-s">В наборе пока пусто</div>'}
     <div class="row gap">
       <button class="btn sm" data-act="pickFor" data-owner="${s.id}">+ Товар</button>
       <button class="btn sm" data-act="assign" data-id="${s.id}">👥 Кому (${c})</button>
@@ -538,15 +559,19 @@ function setCard(s) {
     ${s.note ? `<div class="muted small pad-s">${esc(s.note)}</div>` : ''}
   </section>`;
 }
-function lineRow(l, mult) {
+function lineRow(l, mult, o) {
   const it = rec(l.itemId); if (!it) return '';
+  o = o || {};
   const extra = mult ? ` · всего ${fmtQty(num(l.qty) * mult)}` : '';
+  const who = l.addedBy || it.addedBy;
   return `<div class="line">${thumb(it, 'thumb sm')}
     <button class="line-main" data-act="openItem" data-id="${it.id}">
       <div class="line-title">${esc(it.title)}</div>
-      <div class="line-sub">${it.price ? rub(it.price) + ' / ' + esc(it.unit || 'шт') : 'цена не указана'}${extra}</div>
+      <div class="line-sub">${o.note ? esc(o.note) + ' · ' : ''}${it.price ? rub(it.price) + ' / ' + esc(it.unit || 'шт') : 'цена не указана'}${extra}${who ? ' · ' + esc(byWho(who, 'добавил')) : ''}</div>
     </button>
-    <div class="stepper"><button data-act="qty" data-id="${l.id}" data-d="-1" aria-label="меньше">−</button><button class="qty" data-act="qtyEdit" data-id="${l.id}">${fmtQty(l.qty)}</button><button data-act="qty" data-id="${l.id}" data-d="1" aria-label="больше">+</button></div>
+    ${o.rmFor ? `<button class="icon-btn rm" data-act="rmAsk" data-id="${it.id}" data-p="${o.rmFor}" aria-label="Убрать">✕</button>` : ''}
+    ${o.rmFromAll ? `<button class="icon-btn rm" data-act="rmAsk" data-id="${it.id}" aria-label="Убрать">✕</button>` : ''}
+    ${o.noStepper ? '' : `<div class="stepper"><button data-act="qty" data-id="${l.id}" data-d="-1" aria-label="меньше">−</button><button class="qty" data-act="qtyEdit" data-id="${l.id}">${fmtQty(l.qty)}</button><button data-act="qty" data-id="${l.id}" data-d="1" aria-label="больше">+</button></div>`}
   </div>`;
 }
 
@@ -592,7 +617,7 @@ function itemCard(it) {
       <div class="ic-title">${esc(it.title)}${S.previewing[it.id] ? ' <span class="spin">⏳</span>' : ''}</div>
       <div class="ic-sub">${[it.shop, it.price ? rub(it.price) + ' / ' + (it.unit || 'шт') : 'без цены'].filter(Boolean).map(esc).join(' · ')}</div>
       <div class="ic-meta"><span class="st st-${st.id}">${st.icon} ${st.name}</span>${votesMini(it.id)}${cm ? `<span class="muted small">💬 ${cm}</span>` : ''}</div>
-      <div class="ic-use muted small">Нужно: ${who}</div>
+      <div class="ic-use muted small">Нужно: ${who}${it.addedBy ? ' · ' + esc(byWho(it.addedBy, 'предложил')) : ''}</div>
     </div>
   </button>`;
 }
@@ -671,7 +696,7 @@ function maybeStartRoute() {
   if (localStorage.getItem(k)) return;
   localStorage.setItem(k, '1');
   const st = routeState(), ci = st.findIndex(x => !x.done);
-  if (ci >= 0) S.route = { i: ci };
+  if (ci >= 0) S.route = { i: 0 };   // Ильнур 11.12: при первом запуске — сначала
 }
 function routeView() {
   const st = routeState(), i = Math.min(S.route.i, st.length - 1), x = st[i];
@@ -827,7 +852,7 @@ function commentsBlock(target, list) {
 function sheetView() {
   const sh = S.sheet;
   const f = { person: personSheet, newPerson: newPersonSheet, bulk: bulkSheet, item: itemSheet, set: setSheet, pick: pickSheet,
-    pickPerson: pickPersonSheet, assign: assignSheet, settings: settingsSheet, ask: askSheet, lists: listsSheet, listForm: listFormSheet }[sh.type];
+    pickPerson: pickPersonSheet, assign: assignSheet, settings: settingsSheet, ask: askSheet, lists: listsSheet, listForm: listFormSheet, remove: removeSheet }[sh.type];
   if (!f) return '';
   const out = f(sh);
   if (!out) { S.sheet = null; return ''; }
@@ -856,11 +881,14 @@ function personSheet(sh) {
       <div class="field"><label>Кто это</label><select data-edit="group" data-id="${p.id}">${GROUPS.map(g => opt(g.id, p.group, g.name)).join('')}</select></div>
       <div class="field"><label>Возраст</label><input data-edit="age" data-type="num" data-id="${p.id}" inputmode="numeric" value="${esc(p.age)}" placeholder="—"></div>
     </div>
-    <h3>Подарок</h3>
+    <h3>🧺 Подарок целиком</h3>
     <div class="field"><label>Набор</label><select data-edit="setId" data-id="${p.id}">${opt('', p.setId, '— без набора —')}${X().sets.map(s => opt(s.id, p.setId, (s.emoji || '🍬') + ' ' + s.name + ' · ' + rub(setCost(s.id)))).join('')}</select></div>
-    ${set ? `<div class="set-mini">${linesOf(set.id).map(l => { const it = rec(l.itemId); return `<div>${itemEmoji(it)} ${esc(it.title)} × ${fmtQty(l.qty)}</div>`; }).join('') || '<div class="muted">Набор пока пустой</div>'}</div>` : ''}
-    <div class="sub-h">Личные подарки${p.gift === 'useful' ? '' : ' <span class="muted small">(если нужно что-то сверх набора)</span>'}</div>
-    ${own.map(l => lineRow(l)).join('') || '<div class="muted small pad-s">Пока нет</div>'}
+    ${set ? linesOf(set.id).map(l => { const it = rec(l.itemId);
+      return skipped(p, it.id)
+        ? `<div class="line skipped"><span class="thumb sm"><span>${itemEmoji(it)}</span></span><div class="line-main"><div class="line-title"><s>${esc(it.title)}</s></div><div class="line-sub">убрано — только здесь</div></div><button class="btn sm" data-act="unskip" data-p="${p.id}" data-id="${it.id}">Вернуть</button></div>`
+        : lineRow(l, 0, { rmFor: p.id, noStepper: true, note: 'из набора × ' + fmtQty(l.qty) }); }).join('') : ''}
+    ${own.map(l => lineRow(l, 0, { rmFor: p.id, note: 'лично' })).join('')}
+    ${!own.length && !(set && linesOf(set.id).length) ? '<div class="muted small pad-s">Пока пусто</div>' : ''}
     <button class="btn wide" data-act="pickFor" data-owner="${p.id}">+ Добавить подарок</button>
     <div class="total-row">Подарок стоит: <b>${rub(personCost(p))}</b></div>
     <h3>Статус</h3>
@@ -876,6 +904,7 @@ function personSheet(sh) {
       <div class="field"><label>Заметка</label><textarea data-edit="note" data-id="${p.id}" rows="2" placeholder="Что любит, размер, аллергия…">${esc(p.note)}</textarea></div>
     </details>
     ${prev ? `<div class="prev"><b>${esc((rec(prev.list) || {}).name || ('В ' + prev.year))} дарили:</b> ${prevGifts.length ? prevGifts.map(esc).join(', ') : '—'}</div>` : ''}
+    <div class="muted small pad-s">${[p.addedBy ? esc(byWho(p.addedBy, 'Добавил')) : '', p._by && p._by !== p.addedBy ? 'последняя правка: ' + esc(byWho(p._by)) : ''].filter(Boolean).join(' · ')}</div>
     <button class="btn danger wide" data-act="delPerson" data-id="${p.id}">Удалить из списка</button>` };
 }
 function newPersonSheet() {
@@ -922,7 +951,7 @@ function itemSheet(sh) {
     ${u.persons.map(o => `<button class="use-row link" data-act="openPerson" data-id="${o.p.id}">🎁 ${esc(o.p.name)} × ${fmtQty(o.qty)}</button>`).join('')}
     ${u.total ? `<div class="total-row">Купить: <b>${fmtQty(u.total)} ${esc(unitN(u.total, it.unit))}</b>${it.price ? ' на ' + rub(u.total * num(it.price)) : ''}</div>` : '<div class="muted small pad-s">Пока никому не назначен</div>'}
     <div class="row gap wrap">${X().sets.map(s => `<button class="btn sm" data-act="toSet" data-id="${it.id}" data-set="${s.id}">+ в «${esc(s.name)}»</button>`).join('')}
-      <button class="btn sm" data-act="pickPerson" data-id="${it.id}">🎁 Подарить…</button></div>
+      <button class="btn sm" data-act="pickPerson" data-id="${it.id}">🎁 Подарить…</button>${u.total ? `<button class="btn sm" data-act="rmAsk" data-id="${it.id}">✕ Убрать у…</button>` : ''}</div>
     <h3>Обсуждение</h3>
     ${commentsBlock(it.id, commentsOf(it.id))}
     <details class="more"><summary>Подробнее: ссылка, магазин, заметка</summary>
@@ -981,6 +1010,38 @@ function assignSheet(sh) {
           <div class="grow">${esc(p.name)} <span class="muted small">${p.gift === 'useful' ? '🎁' : '🍬'}${other ? ' · сейчас «' + esc(other.name) + '»' : ''}</span></div>
           <span class="pick-add ${on ? 'on' : ''}">${on ? '✓' : '+'}</span></button>`; }).join(''); }).join('') };
 }
+function removeSheet(sh) {
+  const it = rec(sh.itemId); if (!it) return null;
+  const hs = holders(it.id), from = sh.from && rec(sh.from), keep = S.rmKeep || (S.rmKeep = new Set());
+  const n = hs.filter(h => !keep.has(h.p.id)).length;
+  const inSet = X().lines.some(l => l.itemId === it.id && (rec(l.owner) || {}).kind === 'set');
+  return { title: 'Убрать позицию', body: `
+    <div class="line">${thumb(it, 'thumb sm')}<div class="line-main"><div class="line-title">${esc(it.title)}</div>
+      <div class="line-sub">сейчас у ${hs.length} ${plural(hs.length, 'человека', 'человек', 'человек')}${inSet ? ' · есть в наборе' : ''}</div></div></div>
+    ${from ? `<button class="btn primary wide" data-act="rmOnly">Только здесь: ${esc(from.name)}</button>` : ''}
+    <button class="btn danger wide" data-act="rmAll">У всех (${hs.length})</button>
+    ${hs.length > 1 ? `<div class="sub-h">У всех, кроме…</div>
+      <p class="muted small">Отметьте, у кого оставить (например, Бабаю) — у остальных уберу.</p>
+      ${hs.map(h => `<button class="pick-row" data-act="rmKeep" data-p="${h.p.id}">
+        <div class="ava sm ${h.p.gift === 'useful' ? 'useful' : 'sweet'}">${esc((h.p.name || '?').charAt(0))}</div>
+        <div class="grow">${esc(h.p.name)} <span class="muted small">${h.via === 'own' ? 'лично' : 'в наборе'} × ${fmtQty(h.qty)}</span></div>
+        <span class="pick-add ${keep.has(h.p.id) ? 'on' : ''}">${keep.has(h.p.id) ? '✓ оставить' : 'убрать'}</span></button>`).join('')}
+      <button class="btn wide ${keep.size && n ? 'primary' : ''}" data-act="rmExcept" ${keep.size && n ? '' : 'disabled'}>${keep.size ? `Убрать у ${n} · оставить у ${keep.size}` : 'Отметьте, у кого оставить'}</button>` : ''}
+    <p class="muted small">Сам товар останется во вкладке «Подарки → Все товары» — оттуда его можно удалить совсем.</p>` };
+}
+function removeItemFrom(itemId, ids) {
+  batch(() => ids.forEach(pid => {
+    const p = rec(pid); if (!p) return;
+    X().lines.filter(l => l.owner === pid && l.itemId === itemId).forEach(l => remove(l.id));
+    if (p.setId && rec(p.setId) && linesOf(p.setId).some(l => l.itemId === itemId) && !skipped(p, itemId)) upd(pid, { skip: (p.skip || []).concat(itemId) });
+  }));
+}
+function removeItemEverywhere(itemId) {
+  batch(() => {
+    X().lines.filter(l => l.itemId === itemId).forEach(l => remove(l.id));
+    X().people.filter(p => skipped(p, itemId)).forEach(p => upd(p.id, { skip: p.skip.filter(x => x !== itemId) }));
+  });
+}
 function noListView() {
   return emptyState('Списков пока нет', 'Список — это праздник и круг людей, кто его видит. Например «8 Марта · мои» видите только вы.',
     `<button class="btn primary" data-act="newList">+ Новый список</button>`);
@@ -1037,7 +1098,7 @@ function settingsSheet() {
     ${S.me === ADMIN || !API ? `<h3>Участники</h3>
     ${ms.map((m, i) => `<div class="grid-e"><div class="field"><input data-chg="memberEmoji" data-i="${i}" value="${esc(m.emoji)}" maxlength="4"></div><div class="field"><input data-chg="memberName" data-i="${i}" value="${esc(m.name)}"></div></div>`).join('')}` : ''}
     <h3>На экран «Домой»</h3>
-    <p class="small">iPhone: открыть сайт в Safari → кнопка «Поделиться» <b>⬆</b> → «На экран "Домой"».<br>Android: меню ⋮ → «Добавить на главный экран».</p>
+    <p class="small">🍏 iPhone: открыть в Safari → «Поделиться» <b>⬆</b> (не видно — «⋯» справа внизу → «Поделиться») → «На экран "Домой"» → «Добавить».<br>🤖 Android: Chrome → ⋮ → «Добавить на главный экран» или «Установить приложение».<br>⚠️ На iPhone у иконки своя память — вносите всё уже из иконки.</p>
     <h3>Хранение</h3>
     <p class="small">${API ? `Данные — в общем хранилище. Каждый видит только свои списки. ${S.syncedAt ? 'Последняя сверка: ' + new Date(S.syncedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : ''}${S.outbox.length ? ` · ждут отправки: ${S.outbox.length}` : ''}` : 'Пока данные только на этом телефоне. Когда подключим общее хранилище, сайт предложит их перенести.'}</p>
     <p class="muted small">Версия сайта: ${VERSION}. Обновляется сама.</p>
@@ -1112,6 +1173,20 @@ const ACT = {
   },
   lists() { S.sheet = { type: 'lists' }; render(true); },
   giftsSeg(d) { S.giftsSeg = d.id; render(true); },
+  rmAsk(d) { S.rmKeep = new Set(); S.sheet = { type: 'remove', itemId: d.id, from: d.p || '', back: S.sheet, keepScroll: true }; render(true); },
+  rmKeep(d) { const k = S.rmKeep || (S.rmKeep = new Set()); if (k.has(d.p)) k.delete(d.p); else k.add(d.p); render(true); },
+  rmOnly() { const sh = S.sheet; removeItemFrom(sh.itemId, [sh.from]); toast('Убрано: ' + (rec(sh.from) || {}).name); ACT.close(); },
+  rmAll() {
+    const sh = S.sheet, it = rec(sh.itemId), n = holders(sh.itemId).length;
+    if (n > 1 && !confirm('Убрать «' + it.title + '» у всех (' + n + ')?')) return;
+    removeItemEverywhere(sh.itemId); toast('Убрано у всех'); ACT.close();
+  },
+  rmExcept() {
+    const sh = S.sheet, keep = S.rmKeep || new Set(), ids = holders(sh.itemId).map(h => h.p.id).filter(id => !keep.has(id));
+    if (!keep.size || !ids.length) return;
+    removeItemFrom(sh.itemId, ids); toast('Убрано у ' + ids.length + ', оставлено у ' + keep.size); ACT.close();
+  },
+  unskip(d) { const p = rec(d.p); if (p) upd(p.id, { skip: (p.skip || []).filter(x => x !== d.id) }); },
   rtGo(d) {
     const st = routeState(), i = Math.max(0, Math.min(st.length - 1, Number(d.i) || 0));
     if (S.route && S.route.i !== i && st[S.route.i] && st[S.route.i].id === 'split') markVisited('split');
@@ -1163,7 +1238,7 @@ const ACT = {
         if (!map[it.id]) { map[it.id] = uid('it'); put(Object.assign({}, it, sc, { id: map[it.id], status: 'idea', created: Date.now() })); }
         put(Object.assign({ id: uid('ln'), kind: 'line', owner: map[ln.owner], itemId: map[it.id], qty: ln.qty }, sc));
       });
-      src.filter(r => r.kind === 'person').forEach(p => put(Object.assign({}, p, sc, { id: uid('p'), age: p.age ? num(p.age) + 1 : '', setId: map[p.setId] || '', packed: false, given: false, prevId: p.id })));
+      src.filter(r => r.kind === 'person').forEach(p => put(Object.assign({}, p, sc, { id: uid('p'), age: p.age ? num(p.age) + 1 : '', setId: map[p.setId] || '', packed: false, given: false, skip: [], prevId: p.id })));
       const b = src.find(r => r.kind === 'season'); if (b) put(Object.assign({}, b, sc, { id: 'season_' + nl.id }));
     });
     S.list = nl.id; localStorage.setItem('podarki.list', nl.id); S.lf = null; S.sheet = null; invalidate(); render(true); toast('Начат: ' + nl.name);
@@ -1175,7 +1250,7 @@ const ACT = {
     const group = $('#np_group').value;
     const p = put({ id: uid('p'), kind: 'person', ...scope(), name, group, age: $('#np_age').value.trim() ? num($('#np_age').value) : '',
       place: $('#np_place').value.trim(), parent: $('#np_parent').value.trim(), gift: S.npGift || (GROUPS.find(g => g.id === group) || {}).gift || 'sweet',
-      setId: '', packed: false, given: false, note: '', created: Date.now() });
+      setId: '', packed: false, given: false, note: '', addedBy: S.me, created: Date.now() });
     S.sheet = { type: 'person', id: p.id }; S.npGift = ''; render(true); toast('Добавлен(а): ' + name);
   },
   saveBulk() {
@@ -1348,7 +1423,7 @@ function addPeopleFromText(text, group, gift) {
     const name = parts.shift() || line;
     const place = (parts.find(x => PLACES.some(pl => x.toLowerCase().includes(pl.toLowerCase()))) || '');
     const parent = parts.filter(x => x !== place).join(', ');
-    put(Object.assign({ id: uid('p') + i, kind: 'person', name, group, age, place, parent, gift, setId: '', packed: false, given: false, note: '', created: Date.now() + i }, scope()));
+    put(Object.assign({ id: uid('p') + i, kind: 'person', name, group, age, place, parent, gift, setId: '', packed: false, given: false, note: '', addedBy: S.me, created: Date.now() + i }, scope()));
   }));
   return lines.length;
 }

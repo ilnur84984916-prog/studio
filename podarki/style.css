@@ -363,3 +363,9 @@ details.more[open] summary::before { content: '▾ '; }
 .who-bubble.al-l { left: -2px; --bx: 0px; }
 .who-bubble.al-r::after { left: auto; right: 28px; }
 .who-bubble.al-l::after { left: 34px; }
+
+/* убрать позицию */
+.icon-btn.rm { width: 34px; height: 34px; font-size: 16px; color: #b42318; background: #FFF6F5; border: 1px solid #F3C9C4; border-radius: 10px; }
+.line.skipped { opacity: .65; }
+.line.skipped .thumb { display: grid; }
+button[disabled] { opacity: .55; }
