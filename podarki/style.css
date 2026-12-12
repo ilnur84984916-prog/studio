@@ -369,3 +369,9 @@ details.more[open] summary::before { content: '▾ '; }
 .line.skipped { opacity: .65; }
 .line.skipped .thumb { display: grid; }
 button[disabled] { opacity: .55; }
+
+/* разбор Claude */
+.parse-card h2 { margin: 0 0 4px; font-size: 19px; color: var(--ginger-d); }
+.parse-card textarea { margin-top: 6px; }
+.parse-chip { background: #ECEFFB; color: #3d4a8a; border-color: #d9def5; }
+.group-h small { text-transform: none; letter-spacing: 0; font-weight: 600; }
