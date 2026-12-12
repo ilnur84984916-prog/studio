@@ -2,7 +2,7 @@
 /* Новогодние подарки — сайт для троих: кто что дарит, кому, сколько купить.
    Данные: Google-таблица через Apps Script (config.js). Без адреса — демо на этом устройстве. */
 
-const VERSION = '2026.12.12-1015';
+const VERSION = '2026.12.12-1355';
 const API = (window.PODARKI_CONFIG && window.PODARKI_CONFIG.api) || '';
 const LS_KEY = API ? 'podarki.v1' : 'podarki.demo.v1';
 
@@ -37,7 +37,7 @@ const OCCASIONS = [
 ];
 const ADMIN = 'ilnur';
 // семьи (Ильнур 11.12): порядок показа; остальные — по алфавиту, люди без семьи — по старым группам
-const FAMILY_ORDER = ['Бабай', 'Ильнур и Гузель', 'Мансур и Айша', 'Джихад и Алина', 'Ибрагим и Инзира', 'Младшие дети Бабая', 'Дети сотрудников кафе'];
+const FAMILY_ORDER = ['Бабай и Гузалия', 'Ильнур и Гузель', 'Мансур и Айша', 'Джихад и Алина', 'Ибрагим и Инзира', 'Дети сотрудников кафе'];
 const PARSE_LIMIT = 5;   // разборов Claude в сутки на человека (Ильнуру — без ограничения)
 function groupKey(p) { return p.family ? 'f:' + p.family : 'g:' + (p.group || 'other'); }
 function groupsOf(ps) {
@@ -46,7 +46,7 @@ function groupsOf(ps) {
   const rank = k => { const i = FAMILY_ORDER.indexOf(k.slice(2)); return i < 0 ? 99 : i; };
   const fams = [...map.keys()].filter(k => k.startsWith('f:')).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'ru'));
   const gs = GROUPS.map(g => 'g:' + g.id).filter(k => map.has(k));
-  const adult = p => (!p.age || num(p.age) >= 18) ? 1 : 0;
+  const adult = p => (p.age ? num(p.age) >= 18 : !/^(сын|дочь|реб)/i.test(p.parent || '')) ? 1 : 0;   // без возраста: «сын/дочь …» — ребёнок
   return fams.concat(gs).map(k => {
     const people = map.get(k).slice().sort((a, b) => adult(b) - adult(a) || num(b.age) - num(a.age) || (a.name || '').localeCompare(b.name || '', 'ru'));
     const ad = people.filter(adult).length, kids = people.length - ad;
