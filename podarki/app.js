@@ -2,7 +2,7 @@
 /* Новогодние подарки — сайт для троих: кто что дарит, кому, сколько купить.
    Данные: Google-таблица через Apps Script (config.js). Без адреса — демо на этом устройстве. */
 
-const VERSION = '2026.12.12-1355';
+const VERSION = '2026.12.12-2149';
 const API = (window.PODARKI_CONFIG && window.PODARKI_CONFIG.api) || '';
 const LS_KEY = API ? 'podarki.v1' : 'podarki.demo.v1';
 
@@ -418,10 +418,17 @@ async function sync() {
 
 /* ---------- отрисовка ---------- */
 let pendingRender = false;
+const DRAFTS = ['cm_general', 'parse_text', 'ask_text', 'rt_bulk', 'bulk_text', 'newlink', 'picklink'];
 function render(force) {
   const ae = document.activeElement;
   if (!force && ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.type !== 'file' && $('#app').contains(ae)) { pendingRender = true; return; }
+  if (!force && S.rec) { pendingRender = true; return; }
   pendingRender = false;
+  const dr = S.drafts || (S.drafts = {});
+  DRAFTS.forEach(id => { const e = document.getElementById(id); if (e) dr[id] = e.value; });
+  try { renderInner(); } finally { DRAFTS.forEach(id => { const e = document.getElementById(id); if (e && !e.value && dr[id]) e.value = dr[id]; }); }
+}
+function renderInner() {
   const app = $('#app');
   if (!S.me || (API && !S.pin)) { app.innerHTML = loginView(); return; }
   const sb = $('.sheet-body'); const sheetScroll = sb ? sb.scrollTop : 0;
@@ -508,6 +515,7 @@ function askSheet() {
     <div class="seg"><button class="${q ? 'on' : ''}" data-act="askMode" data-m="q">❓ Вопрос по подаркам</button><button class="${q ? '' : 'on'}" data-act="askMode" data-m="w">🛠 Пожелание к сайту</button></div>
     <p class="muted small">${q ? 'Вопрос уйдёт в Чат — 🧠 Claude прочитает ' + nextCheck() + ' и ответит там.' : 'Что неудобно, не работает или чего не хватает. Уйдёт Ильнуру в кабинет. Даст добро — Claude доделает, и сайт обновится сам.'}</p>
     <textarea id="ask_text" rows="5" placeholder="${q ? 'Например: как добавить ребёнка сразу в набор?' : 'Например: хочу видеть, у кого из детей аллергия'}"></textarea>
+    ${micBtn('ask_text')}
     <p class="muted small">Можно голосом — 🎤 на клавиатуре.</p>
     <button class="btn primary wide" data-act="askSend">Отправить</button>
     ${wishes().length ? `<h3>Пожелания к сайту</h3>${wishes().slice(0, 5).map(wishCard).join('')}` : ''}` };
@@ -739,6 +747,11 @@ function homeView() {
       ${budget ? `<div class="bar ${total > budget ? 'over' : ''}"><i style="width:${Math.min(100, Math.round(total / budget * 100))}%"></i></div>
       <div class="small ${total > budget ? 'red' : 'muted'}">${total > budget ? 'Больше бюджета на ' + rub(total - budget) : 'Остаётся ' + rub(budget - total)}</div>` : ''}</section>` : ''}`;
 }
+// 🎤 Голос → текст средствами телефона (Web Speech API). Нет поддержки — подсказка про 🎤 на клавиатуре.
+function micBtn(target) {
+  const on = S.rec && S.recTarget === target;
+  return `<button class="btn mic ${on ? 'on' : ''}" data-act="mic" data-target="${target}">${on ? '⏹ Готово — остановить' : '🎤 Сказать голосом'}</button>`;
+}
 function parsesLeft() {
   if (S.me === ADMIN) return Infinity;
   const day = new Date().toDateString();
@@ -751,6 +764,7 @@ function parseCard() {
     <h2>🧠 Claude разберёт за вас</h2>
     <p class="muted small">Вставьте всё, что собрали — хоть из ChatGPT: кому, сколько лет, что подарить, ссылки, цены, бюджет. Claude заведёт людей, подарки и наборы, а что неясно — спросит в Чате.</p>
     <textarea id="parse_text" rows="6" placeholder="Например:&#10;Мансур и Айша: Амир 9 — конструктор ~2000 ₽, Сафия 6 — книга про космос&#10;Детям сотрудников (20) — сладкий набор: 2 коробки конфет, мандарины&#10;Бюджет на всё — 60 000 ₽"></textarea>
+    ${micBtn('parse_text')}
     <button class="btn primary wide" data-act="parseSend" ${left > 0 ? '' : 'disabled'}>📥 Отправить Claude на разбор</button>
     <p class="muted small center">${left === Infinity ? 'Ответ — в Чате через несколько минут.' : left > 0 ? `Не чаще ${PARSE_LIMIT} раз в сутки — сегодня осталось ${left}. Ответ — в Чате через несколько минут.` : `На сегодня разборы закончились (${PARSE_LIMIT} в сутки). Можно написать в Чат.`}</p>
   </section>`;
@@ -793,6 +807,7 @@ function rtPeople() {
   const ps = X().people;
   return `<p class="rt-lead">Впишите всех, кому дарим. Удобнее сразу списком — каждый с новой строки, возраст числом: «Амир 7».</p>
     <textarea id="rt_bulk" rows="5" placeholder="Амир 7, сын Айдара (Сады)&#10;Алия 10&#10;Гузель Маратовна"></textarea>
+    ${micBtn('rt_bulk')}
     <div class="grid2">
       <div class="field"><label>Кто они</label><select id="rt_group">${GROUPS.map(g => opt(g.id, S.rtGroup || 'emp_kid', g.name)).join('')}</select></div>
       <div class="field"><label>Семья</label><input id="rt_family" list="families" value="${esc(S.rtFamily || '')}" placeholder="Мансур и Айша"></div>
@@ -924,7 +939,8 @@ function chatView() {
       const long = c.text && c.text.length > 400 && !(S.expanded || {})[c.id];
       return `<div class="cm ${c.member === S.me ? 'mine' : ''} ${c.member === 'claude' ? 'claude' : ''}"><div class="cm-who">${esc(m.emoji)} ${esc(m.name)} <span class="muted">${fmtWhen(c.at || t)}</span>${c.parse ? ' <span class="chip sm parse-chip">📥 на разбор</span>' : ''}</div><div class="cm-text">${linkify(long ? c.text.slice(0, 400) + '…' : c.text)}</div>${long ? `<button class="linkbtn small" data-act="showAll" data-id="${c.id}">показать всё</button>` : ''}${tick}</div>`;
     }).join('') || '<div class="muted small">Пока пусто. Напишите первое сообщение — например, список детей.</div>'}</div></section>
-    <div class="composer"><textarea id="cm_general" rows="3" placeholder="Например: Амиру конструктор, Сафие книгу про космос. В сладкий набор по 2 коробки конфет. Можно голосом — 🎤 на клавиатуре."></textarea>
+    <div class="composer"><textarea id="cm_general" rows="3" placeholder="Например: Амиру конструктор, Сафие книгу про космос. В сладкий набор по 2 коробки конфет."></textarea>
+      ${micBtn('cm_general')}
       <button class="btn primary wide" data-act="comment" data-target="general">Отправить</button></div>`;
 }
 function commentsBlock(target, list) {
@@ -1011,6 +1027,7 @@ function bulkSheet() {
   return { title: 'Добавить списком', body: `
     <p class="muted small">Каждый человек — с новой строки. Можно с возрастом и пояснением:<br><i>Амир 7, сын Айдара (Сады)</i></p>
     <textarea id="bulk_text" rows="8" placeholder="Амир 7&#10;Алия 10, дочь Рустама&#10;Гузель Маратовна"></textarea>
+    ${micBtn('bulk_text')}
     <div class="grid2">
       <div class="field"><label>Кто они</label><select id="bulk_group">${GROUPS.map(g => opt(g.id, 'emp_kid', g.name)).join('')}</select></div>
       <div class="field"><label>Семья</label><input id="bulk_family" list="families" placeholder="необязательно"></div>
@@ -1263,7 +1280,27 @@ const ACT = {
   },
   lists() { S.sheet = { type: 'lists' }; render(true); },
   giftsSeg(d) { S.giftsSeg = d.id; render(true); },
+  mic(d) {
+    if (S.rec) { const same = S.recTarget === d.target; try { S.rec.stop(); } catch (e) {} if (same) return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const ta = $('#' + d.target); if (!ta) return;
+    if (!SR) { toast('На этом телефоне кнопка не работает — нажмите в поле и 🎤 на клавиатуре'); ta.focus(); return; }
+    const r = new SR();
+    r.lang = 'ru-RU'; r.interimResults = true; r.continuous = true;
+    const base = ta.value ? ta.value.replace(/\s*$/, ' ') : '';
+    let fin = '';
+    r.onresult = e => {
+      let inter = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin += t + ' '; else inter += t; }
+      const el = $('#' + d.target); if (el) el.value = base + fin + inter;
+    };
+    r.onerror = e => { toast(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Разрешите сайту микрофон — или 🎤 на клавиатуре' : e.error === 'no-speech' ? 'Не расслышал — попробуйте ещё раз' : 'Голос не включился — нажмите в поле и 🎤 на клавиатуре'); };
+    r.onend = () => { S.rec = null; S.recTarget = ''; render(true); const el = $('#' + d.target); if (el && fin) el.value = (base + fin).trim(); };
+    try { r.start(); S.rec = r; S.recTarget = d.target; render(true); toast('Говорите… Нажмите «Готово», когда закончите'); }
+    catch (e) { S.rec = null; toast('Голос не включился — нажмите в поле и 🎤 на клавиатуре'); }
+  },
   parseSend() {
+    if (S.rec) { try { S.rec.stop(); } catch (e) {} S.rec = null; }
     const ta = $('#parse_text'), text = (ta && ta.value || '').trim();
     if (text.length < 5) { toast('Вставьте текст для разбора'); return; }
     if (parsesLeft() <= 0) { toast('На сегодня разборы закончились — напишите в Чат'); return; }
@@ -1357,6 +1394,7 @@ const ACT = {
   saveBulk() {
     const n = addPeopleFromText($('#bulk_text').value, $('#bulk_group').value, S.npGift, ($('#bulk_family').value || '').trim());
     if (!n) { toast('Список пустой'); return; }
+    $('#bulk_text').value = '';
     S.sheet = null; S.npGift = ''; render(true); toast('Добавлено: ' + n);
   },
   delPerson(d) { const p = rec(d.id); if (!p || !confirm('Удалить «' + p.name + '» из списка?')) return; batch(() => { linesOf(p.id).forEach(l => remove(l.id)); remove(p.id); }); S.sheet = null; render(true); },
@@ -1367,7 +1405,7 @@ const ACT = {
     const ta = $('#' + d.target); const owner = rec(S.sheet.owner);
     const r = itemFromText(ta.value, { cat: owner && owner.kind === 'person' && owner.gift === 'useful' ? 'useful' : 'sweet' });
     if (!r) { toast('Вставьте ссылку или строку: «Мандарины 2 кг 350»'); return; }
-    addLine(S.sheet.owner, r.it.id, r.qty); toast(addedMsg(r)); ACT.close();
+    ta.value = ''; addLine(S.sheet.owner, r.it.id, r.qty); toast(addedMsg(r)); ACT.close();
   },
   addLink(d) {
     const ta = $('#' + d.target);
@@ -1454,6 +1492,7 @@ const ACT = {
   askMode(d) { const t = ($('#ask_text') || {}).value || ''; S.askMode = d.m; render(true); const ta = $('#ask_text'); if (ta) ta.value = t; },
   askSend() {
     const ta = $('#ask_text'); const text = (ta && ta.value || '').trim(); if (!text) { toast('Напишите текст'); return; }
+    ta.value = '';
     if ((S.askMode || 'q') === 'q') { addComment('general', text); toast('Отправлено в Чат. Claude прочитает ' + nextCheck()); }
     else {
       put({ id: uid('w'), kind: 'wish', text, member: S.me, at: Date.now(), status: S.me === 'ilnur' ? 'approved' : 'new', reply: '' });

@@ -375,3 +375,8 @@ button[disabled] { opacity: .55; }
 .parse-card textarea { margin-top: 6px; }
 .parse-chip { background: #ECEFFB; color: #3d4a8a; border-color: #d9def5; }
 .group-h small { text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+/* 🎤 голосом */
+.btn.mic { width: 100%; margin-top: 8px; background: #ECEFFB; border-color: #d9def5; color: #3d4a8a; }
+.btn.mic.on { background: #D63B3B; border-color: #D63B3B; color: #fff; animation: pulse 1.2s infinite; }
+.composer .btn.mic { margin-top: 8px; }
