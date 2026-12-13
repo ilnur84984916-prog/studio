@@ -2,7 +2,7 @@
 /* Новогодние подарки — сайт для троих: кто что дарит, кому, сколько купить.
    Данные: Google-таблица через Apps Script (config.js). Без адреса — демо на этом устройстве. */
 
-const VERSION = '2026.12.12-2149';
+const VERSION = '2026.12.13-0811';
 const API = (window.PODARKI_CONFIG && window.PODARKI_CONFIG.api) || '';
 const LS_KEY = API ? 'podarki.v1' : 'podarki.demo.v1';
 
@@ -38,7 +38,7 @@ const OCCASIONS = [
 const ADMIN = 'ilnur';
 // семьи (Ильнур 11.12): порядок показа; остальные — по алфавиту, люди без семьи — по старым группам
 const FAMILY_ORDER = ['Бабай и Гузалия', 'Ильнур и Гузель', 'Мансур и Айша', 'Джихад и Алина', 'Ибрагим и Инзира', 'Дети сотрудников кафе'];
-const PARSE_LIMIT = 5;   // разборов Claude в сутки на человека (Ильнуру — без ограничения)
+const PARSE_LIMIT = 20;  // разборов Claude в сутки на человека (Ильнур 13.12: 20; Ильнуру — без ограничения)
 function groupKey(p) { return p.family ? 'f:' + p.family : 'g:' + (p.group || 'other'); }
 function groupsOf(ps) {
   const map = new Map();
@@ -418,7 +418,7 @@ async function sync() {
 
 /* ---------- отрисовка ---------- */
 let pendingRender = false;
-const DRAFTS = ['cm_general', 'parse_text', 'ask_text', 'rt_bulk', 'bulk_text', 'newlink', 'picklink'];
+const DRAFTS = ['cm_general', 'parse_text', 'ask_text', 'rt_bulk', 'bulk_text', 'newlink', 'picklink', 'note_text'];
 function render(force) {
   const ae = document.activeElement;
   if (!force && ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.type !== 'file' && $('#app').contains(ae)) { pendingRender = true; return; }
@@ -436,7 +436,7 @@ function renderInner() {
   if (!ensureList()) { app.innerHTML = topbar() + '<main id="view">' + noListView() + '</main>' + (S.sheet ? sheetView() : ''); return; }
   maybeStartRoute();
   const rb = $('#rtbody'); const rtScroll = rb ? rb.scrollTop : 0;
-  app.innerHTML = topbar() + '<main id="view">' + (views[S.tab] || homeView)() + '</main>' + tabbar() + (S.route ? routeView() : '') + (S.sheet ? sheetView() : '');
+  app.innerHTML = topbar() + '<main id="view">' + (views[S.tab] || homeView)() + '</main>' + tabbar() + (S.route ? routeView() : '') + notesPill() + (S.sheet ? sheetView() : '');
   const nb = $('.sheet-body'); if (nb && S.sheet && S.sheet.keepScroll) nb.scrollTop = sheetScroll;
   const nrb = $('#rtbody'); if (nrb && S.route && S.route.i === S.route.lastI) nrb.scrollTop = rtScroll;
   if (S.route) S.route.lastI = S.route.i;
@@ -747,6 +747,49 @@ function homeView() {
       ${budget ? `<div class="bar ${total > budget ? 'over' : ''}"><i style="width:${Math.min(100, Math.round(total / budget * 100))}%"></i></div>
       <div class="small ${total > budget ? 'red' : 'muted'}">${total > budget ? 'Больше бюджета на ' + rub(total - budget) : 'Остаётся ' + rub(budget - total)}</div>` : ''}</section>` : ''}`;
 }
+/* --- Блокнот для Claude (Ильнур 13.12): голос, текст, фото копятся, потом «Отправить» одним разбором --- */
+function notesKey() { return 'podarki.notes.' + (S.me || '') + '.' + (S.list || ''); }
+function notes() { if (!S.notesArr || S.notesFor !== notesKey()) { S.notesFor = notesKey(); try { S.notesArr = JSON.parse(localStorage.getItem(notesKey()) || '[]'); } catch (e) { S.notesArr = []; } } return S.notesArr; }
+function saveNotes() { try { localStorage.setItem(notesKey(), JSON.stringify(notes())); } catch (e) { toast('Память телефона переполнена — отправьте заметки'); } }
+function notesPill() {
+  const n = notes().length, on = S.rec && S.recTarget === 'note';
+  return `<div class="pill ${S.route ? 'up' : ''}">
+      <button class="pill-b mic ${on ? 'on' : ''}" data-act="noteMic" aria-label="Сказать">${on ? '⏹' : '🎤'}</button>
+      <label class="pill-b" aria-label="Фото">📷<input type="file" accept="image/*" data-chg="notePhoto" hidden></label>
+      <button class="pill-b send" data-act="notesOpen" aria-label="Для Claude">✉️${n ? `<i class="badge">${n}</i>` : ''}</button>
+    </div>
+    ${on ? `<div class="rec-live ${S.route ? 'up' : ''}" data-act="noteMic">🔴 Слушаю… можно листать сайт. <b>Нажмите ⏹, когда закончите.</b><div id="reclive">${esc(S.recLive || '')}</div></div>` : ''}`;
+}
+function notesSheet() {
+  const ns = notes(), left = parsesLeft();
+  return { title: '✉️ Для Claude', body: `
+    <p class="muted small">Накидывайте голосом, текстом или фото: кого добавить или убрать, кому что подарить, сколько штук, цены, кто чей ребёнок. Можно параллельно листать сайт. Потом — «Отправить»: Claude всё разнесёт и спросит в Чате, если что-то неясно.</p>
+    ${ns.length ? ns.map((x, i) => `<div class="note">
+        ${x.type === 'photo' ? `<img class="note-photo" src="${x.photo}" alt="">` : `<textarea data-chg="noteEdit" data-i="${i}" rows="2">${esc(x.text)}</textarea>`}
+        <button class="icon-btn rm" data-act="noteDel" data-i="${i}" aria-label="Убрать">✕</button></div>`).join('') : '<div class="muted small pad-s">Пока пусто — нажмите 🎤 или 📷.</div>'}
+    <div class="row gap"><button class="btn grow" data-act="noteMic">🎤 Сказать</button><label class="btn grow">📷 Фото<input type="file" accept="image/*" data-chg="notePhoto" hidden></label></div>
+    <textarea id="note_text" rows="2" placeholder="Или написать текстом…"></textarea>
+    <button class="btn wide" data-act="noteAddText">+ Добавить текст</button>
+    <button class="btn primary wide" data-act="notesSend" ${ns.length && left > 0 ? '' : 'disabled'}>📥 Отправить Claude${ns.length ? ' (' + ns.length + ')' : ''}</button>
+    <p class="muted small center">${left === Infinity ? 'Ответ — в Чате через несколько минут.' : left > 0 ? `Отправок сегодня осталось: ${left} из ${PARSE_LIMIT}.` : 'На сегодня отправки закончились — можно написать в Чат.'}</p>` };
+}
+function compressPhoto(file, maxLen, cb) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    let size = 1100, q = 0.7, data = '';
+    for (let k = 0; k < 8; k++) {
+      const sc = Math.min(1, size / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      data = c.toDataURL('image/jpeg', q);
+      if (data.length < maxLen) break;
+      size = Math.round(size * 0.82); q = Math.max(0.45, q - 0.07);
+    }
+    URL.revokeObjectURL(url); cb(data);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('Не получилось открыть фото'); };
+  img.src = url;
+}
 // 🎤 Голос → текст средствами телефона (Web Speech API). Нет поддержки — подсказка про 🎤 на клавиатуре.
 function micBtn(target) {
   const on = S.rec && S.recTarget === target;
@@ -762,6 +805,7 @@ function parseCard() {
   const left = parsesLeft();
   return `<section class="card pad parse-card">
     <h2>🧠 Claude разберёт за вас</h2>
+    <p class="small"><b>Проще всего — кнопка 🎤 внизу справа:</b> говорите, сколько хочется, листайте сайт, добавляйте 📷 фото — потом ✉️ «Отправить».</p>
     <p class="muted small">Вставьте всё, что собрали — хоть из ChatGPT: кому, сколько лет, что подарить, ссылки, цены, бюджет. Claude заведёт людей, подарки и наборы, а что неясно — спросит в Чате.</p>
     <textarea id="parse_text" rows="6" placeholder="Например:&#10;Мансур и Айша: Амир 9 — конструктор ~2000 ₽, Сафия 6 — книга про космос&#10;Детям сотрудников (20) — сладкий набор: 2 коробки конфет, мандарины&#10;Бюджет на всё — 60 000 ₽"></textarea>
     ${micBtn('parse_text')}
@@ -937,7 +981,7 @@ function chatView() {
       const m = member(c.member), t = c._u || c.at || 0;
       const tick = c.member === 'claude' ? '' : `<div class="cm-st">${t <= seen ? '✓ Claude прочитал' : '⏳ Claude прочитает ' + nc}</div>`;
       const long = c.text && c.text.length > 400 && !(S.expanded || {})[c.id];
-      return `<div class="cm ${c.member === S.me ? 'mine' : ''} ${c.member === 'claude' ? 'claude' : ''}"><div class="cm-who">${esc(m.emoji)} ${esc(m.name)} <span class="muted">${fmtWhen(c.at || t)}</span>${c.parse ? ' <span class="chip sm parse-chip">📥 на разбор</span>' : ''}</div><div class="cm-text">${linkify(long ? c.text.slice(0, 400) + '…' : c.text)}</div>${long ? `<button class="linkbtn small" data-act="showAll" data-id="${c.id}">показать всё</button>` : ''}${tick}</div>`;
+      return `<div class="cm ${c.member === S.me ? 'mine' : ''} ${c.member === 'claude' ? 'claude' : ''}"><div class="cm-who">${esc(m.emoji)} ${esc(m.name)} <span class="muted">${fmtWhen(c.at || t)}</span>${c.parse ? ' <span class="chip sm parse-chip">📥 на разбор</span>' : ''}</div><div class="cm-text">${linkify(long ? c.text.slice(0, 400) + '…' : c.text)}</div>${(c.photos || []).map(ph => `<img class="cm-photo" src="${ph}" alt="">`).join('')}${long ? `<button class="linkbtn small" data-act="showAll" data-id="${c.id}">показать всё</button>` : ''}${tick}</div>`;
     }).join('') || '<div class="muted small">Пока пусто. Напишите первое сообщение — например, список детей.</div>'}</div></section>
     <div class="composer"><textarea id="cm_general" rows="3" placeholder="Например: Амиру конструктор, Сафие книгу про космос. В сладкий набор по 2 коробки конфет."></textarea>
       ${micBtn('cm_general')}
@@ -953,7 +997,7 @@ function commentsBlock(target, list) {
 function sheetView() {
   const sh = S.sheet;
   const f = { person: personSheet, newPerson: newPersonSheet, bulk: bulkSheet, item: itemSheet, set: setSheet, pick: pickSheet,
-    pickPerson: pickPersonSheet, assign: assignSheet, settings: settingsSheet, ask: askSheet, lists: listsSheet, listForm: listFormSheet, remove: removeSheet }[sh.type];
+    pickPerson: pickPersonSheet, assign: assignSheet, settings: settingsSheet, ask: askSheet, lists: listsSheet, listForm: listFormSheet, remove: removeSheet, notes: notesSheet }[sh.type];
   if (!f) return '';
   const out = f(sh);
   if (!out) { S.sheet = null; return ''; }
@@ -1280,6 +1324,51 @@ const ACT = {
   },
   lists() { S.sheet = { type: 'lists' }; render(true); },
   giftsSeg(d) { S.giftsSeg = d.id; render(true); },
+  noteMic() {
+    if (S.rec) { const same = S.recTarget === 'note'; try { S.rec.stop(); } catch (e) {} if (same) return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { S.sheet = { type: 'notes' }; render(true); toast('Кнопка 🎤 здесь не работает — нажмите в поле и 🎤 на клавиатуре'); setTimeout(() => { const t = $('#note_text'); if (t) t.focus(); }, 80); return; }
+    const r = new SR();
+    r.lang = 'ru-RU'; r.interimResults = true; r.continuous = true;
+    let fin = '';
+    S.recLive = '';
+    r.onresult = e => {
+      let inter = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin += t + ' '; else inter += t; }
+      S.recLive = fin + inter;
+      const el = $('#reclive'); if (el) el.textContent = S.recLive;
+    };
+    r.onerror = e => { toast(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Разрешите сайту микрофон — или 🎤 на клавиатуре' : e.error === 'no-speech' ? 'Не расслышал — попробуйте ещё раз' : 'Голос не включился — попробуйте 🎤 на клавиатуре'); };
+    r.onend = () => {
+      const t = (fin || S.recLive || '').trim();
+      S.rec = null; S.recTarget = ''; S.recLive = '';
+      if (t) { notes().push({ type: 'voice', text: t, at: Date.now() }); saveNotes(); toast('Записал. Заметок для Claude: ' + notes().length + ' — можно ещё или ✉️ Отправить'); }
+      render(true);
+    };
+    try { r.start(); S.rec = r; S.recTarget = 'note'; render(true); }
+    catch (e) { S.rec = null; toast('Голос не включился — попробуйте 🎤 на клавиатуре'); }
+  },
+  notesOpen() { S.sheet = { type: 'notes', keepScroll: true }; render(true); },
+  noteDel(d) { notes().splice(Number(d.i), 1); saveNotes(); render(true); },
+  noteAddText() {
+    const t = ($('#note_text') || {}).value || ''; if (!t.trim()) { toast('Напишите текст'); return; }
+    notes().push({ type: 'text', text: t.trim(), at: Date.now() }); saveNotes(); $('#note_text').value = ''; render(true);
+  },
+  notesSend() {
+    if (S.rec) { try { S.rec.stop(); } catch (e) {} }
+    const ns = notes(); if (!ns.length) return;
+    if (parsesLeft() <= 0) { toast('На сегодня отправки закончились — напишите в Чат'); return; }
+    const texts = ns.filter(x => x.type !== 'photo').map(x => x.text.trim()).filter(Boolean);
+    let photos = ns.filter(x => x.type === 'photo').map(x => x.photo);
+    while (photos.join('').length > 240000 && photos.length) photos.pop();   // предел записи в хранилище
+    const dropped = ns.filter(x => x.type === 'photo').length - photos.length;
+    const text = (texts.length ? texts.map((t, i) => (texts.length > 1 ? (i + 1) + ') ' : '') + t).join('\n') : '(только фото)');
+    put(Object.assign({ id: uid('cm'), kind: 'comment', target: 'general', parse: true, text: text.slice(0, 60000), photos, member: S.me, at: Date.now() }, scope()));
+    S.notesArr = []; saveNotes();
+    S.sheet = null; S.tab = 'chat'; localStorage.setItem('podarki.tab', 'chat'); render(true);
+    window.scrollTo(0, document.body.scrollHeight);
+    toast('Отправлено Claude' + (dropped ? ` (фото не влезли: ${dropped} — отправьте отдельно)` : '') + ' — ответ в Чате через несколько минут');
+  },
   mic(d) {
     if (S.rec) { const same = S.recTarget === d.target; try { S.rec.stop(); } catch (e) {} if (same) return; }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1513,6 +1602,11 @@ const CHG = {
   lfYear(el) { lfKeepName(); S.lf.year = Number(el.value) || S.lf.year; render(true); },
   memberName(el) { const list = members().map(m => Object.assign({}, m)); list[el.dataset.i].name = el.value.trim() || list[el.dataset.i].name; put({ id: 'members', kind: 'members', list }); },
   memberEmoji(el) { const list = members().map(m => Object.assign({}, m)); list[el.dataset.i].emoji = el.value.trim() || '🙂'; put({ id: 'members', kind: 'members', list }); },
+  notePhoto(el) {
+    const f = el.files && el.files[0]; if (!f) return;
+    compressPhoto(f, 110000, data => { notes().push({ type: 'photo', photo: data, at: Date.now() }); saveNotes(); render(true); toast('Фото добавлено. Заметок для Claude: ' + notes().length); });
+  },
+  noteEdit(el) { const x = notes()[Number(el.dataset.i)]; if (x) { x.text = el.value; saveNotes(); } },
   photo(el) {
     const f = el.files && el.files[0]; if (!f) return;
     const img = new Image(), url = URL.createObjectURL(f);

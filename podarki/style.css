@@ -380,3 +380,22 @@ button[disabled] { opacity: .55; }
 .btn.mic { width: 100%; margin-top: 8px; background: #ECEFFB; border-color: #d9def5; color: #3d4a8a; }
 .btn.mic.on { background: #D63B3B; border-color: #D63B3B; color: #fff; animation: pulse 1.2s infinite; }
 .composer .btn.mic { margin-top: 8px; }
+
+/* плавающая кнопка «для Claude» */
+.pill { position: fixed; right: 10px; bottom: calc(70px + var(--safe-b)); z-index: 45; display: flex; gap: 6px; padding: 5px;
+  background: rgba(255,255,255,.96); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 6px 20px rgba(74,44,23,.18); }
+.pill.up { bottom: calc(78px + var(--safe-b)); }
+.pill-b { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: var(--cream2); cursor: pointer; }
+.pill-b.mic { background: #D63B3B; color: #fff; }
+.pill-b.mic.on { animation: pulse 1s infinite; }
+.pill-b.send { background: #ECEFFB; }
+.pill-b .badge { top: -4px; right: -4px; }
+.rec-live { position: fixed; left: 10px; right: 10px; bottom: calc(128px + var(--safe-b)); z-index: 46; background: #4A2C17; color: #fff;
+  border-radius: 14px; padding: 9px 12px; font-size: 13.5px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.rec-live.up { bottom: calc(136px + var(--safe-b)); }
+.rec-live #reclive { margin-top: 4px; color: #FFE9C2; font-size: 14px; max-height: 66px; overflow: hidden; }
+.note { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; }
+.note textarea { flex: 1; }
+.note-photo { max-width: 70%; max-height: 160px; border-radius: 12px; border: 1px solid var(--line); }
+.cm-photo { display: block; max-width: 100%; max-height: 220px; border-radius: 10px; margin-top: 6px; }
+body { padding-bottom: calc(140px + var(--safe-b)); }
