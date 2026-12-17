@@ -1,0 +1,103 @@
+[hidden] {display:none!important}
+#studio {
+  position:absolute; inset:0; z-index:2; color:#f8ecd0; overflow:auto;
+  background:radial-gradient(ellipse at 50% 80%,#366263 0,transparent 71%),linear-gradient(160deg,#142f40,#1e464e 68%,#355854);
+  --cream:#f6e8cd; --brass:#e6bc7e; --dark:#25494b;
+}
+#studio::before {
+  content:""; position:absolute;inset:0;pointer-events:none; opacity:.2;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cpath fill='none' stroke='%23759997' stroke-width='0.8' d='m60 3 12 16 20-1 1 20 16 12-10 18 2 20-20 5-15 15-15-13-21-2 2-21-12-17 16-13 3-20 20 1z'/%3E%3C/svg%3E");
+  background-size:102px; mask-image:linear-gradient(130deg,#000,transparent 42%,transparent 75%,#000);
+}
+.horizon {position:absolute;bottom:0;left:0;width:100%;height:21%;pointer-events:none}
+.study-top {height:112px;display:flex;align-items:center;gap:18px;padding:12px clamp(20px,4vw,70px);position:relative;z-index:2}
+.study-top span {font:22px Georgia,serif;color:#f1dfbf}
+.study-top>svg {margin-left:auto;width:33px;height:33px;color:#c6a978}
+#studio button {cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit}
+#studio button:focus-visible {outline:3px solid #ffc96e;outline-offset:4px}
+.home-button {width:80px;height:80px;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;position:relative;color:#f1d6a5}
+.home-button::before {content:"";position:absolute;inset:12px;border:1px solid #75908b;border-radius:50%;background:#264650}
+.home-button svg {position:relative;width:28px;height:28px}
+#studio h2 {font:normal clamp(38px,4.2vw,64px)/1.15 Georgia,'Times New Roman',serif;margin:0;text-wrap:balance}
+#picker {position:relative;margin:clamp(20px,6vh,70px) auto 0;text-align:center;max-width:1450px;padding:0 3vw}
+#trail {position:relative;margin:clamp(48px,10vh,98px) auto 0;max-width:1200px}
+#thread {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#thread path {fill:none;stroke:#b19669;stroke-width:2;stroke-dasharray:3 6;stroke-linecap:round}
+#lanterns {position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:24px;align-items:start}
+.pick {width:100%;min-width:80px;min-height:80px;border:0;background:transparent;color:inherit;position:relative;display:grid;justify-items:center;gap:6px;border-radius:22px;padding:0 0 7px}
+.pick:nth-child(even){margin-top:42px}
+.choice-lamp {width:min(100%,108px);height:auto;overflow:visible;transition:transform .25s,filter .25s}
+.pick span {font:500 clamp(15px,1.4vw,20px)/1.3 Georgia,serif;text-shadow:0 1px 5px #16353c}
+.pick[data-kind="next"] .choice-lamp {filter:drop-shadow(0 0 13px #ffd782a6)}
+.pick[data-kind="next"]::before {content:"";position:absolute;inset:-18px -8px 18px;background:radial-gradient(ellipse,#f4c57850,transparent 68%);pointer-events:none}
+.pick[data-kind="learned"] .choice-lamp {filter:drop-shadow(0 0 4px #ffdb86)}
+.pick:hover .choice-lamp,.pick:focus-visible .choice-lamp {transform:translateY(-4px)}
+.nur-note {min-height:24px;font:18px/1.4 Georgia,serif;margin:clamp(25px,6vh,65px) auto 0;color:#ffe4ae;max-width:450px}
+#lesson {position:relative;max-width:1080px;margin:clamp(12px,4vh,58px) auto 16vh;padding:0 30px}
+.lesson-sheet {position:relative;display:grid;grid-template-columns:37% 63%;border-radius:26px;border:1px solid #bba175;overflow:hidden;box-shadow:0 20px 55px #122e346e}
+.illustration {position:relative;padding:28px 20px 30px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:radial-gradient(ellipse at 55% 40%,#4c736a,#294e4d 80%);border-right:1px solid #ac9369}
+.picture {width:100%;display:block}
+#portrait {width:min(90%,235px)}
+#studio #lesson-title {font-size:clamp(30px,3vw,44px);margin:10px 0 6px}
+#verse-number {font-size:14px;letter-spacing:.04em;margin:0;color:#e5d7b6}
+.practice {background:#f6e9cf;color:#294a49;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px clamp(22px,3.8vw,60px) 36px;min-height:410px}
+.guide-line {display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:75px}
+.guide {display:block;width:76px;height:84px;overflow:visible}
+#cue {font:normal clamp(20px,2.1vw,30px)/1.2 Georgia,serif;margin:0;text-align:left;max-width:320px}
+.verse-wrap {display:grid;align-items:center;min-height:100px;margin:5px 0 14px;width:100%}
+#verse {font:normal clamp(36px,3.5vw,56px)/1.95 "Amiri Quran",serif;margin:0;overflow-wrap:break-word}
+#beads {display:flex;position:relative;gap:12px;align-items:center;justify-content:center;height:20px;margin:0 0 22px}
+#beads::before {content:"";position:absolute;left:3px;right:3px;top:50%;border-top:2px solid #c0aa80}
+#beads i {position:relative;width:12px;height:12px;border:1.5px solid #a68e60;border-radius:50%;background:#ece0bf}
+#beads i.on {background:#c78d36;border-color:#976b32;box-shadow:inset 1px 1px 1px #fff0ae}
+.controls {display:flex;gap:24px;align-items:center;justify-content:center}
+#studio #main-action {width:96px;height:88px;border-radius:28px;display:grid;place-items:center;background:linear-gradient(145deg,#467c70,#285953);color:#fff2d6;border:2px solid #315d52;box-shadow:inset 0 0 0 4px #78a193,0 4px 0 #b9a886}
+#main-action svg {width:37px;height:37px}
+#main-action:disabled {cursor:default}
+#studio #main-action:disabled {background:#d9d3b6;color:#4b6a60;border-color:#c5b791;box-shadow:inset 0 0 0 3px #eee0be}
+#studio #lesson[data-step="yourTurn"] #main-action {animation:turn-glow 1.5s ease-in-out infinite alternate}
+#lesson[data-step="yourTurn"] .guide,#lesson[data-speaking] .guide {filter:drop-shadow(0 0 9px #e9b653)}
+@keyframes turn-glow {to{box-shadow:0 0 0 8px #caa35f45,inset 0 0 0 3px #f4d18c}}
+#reward {position:absolute;inset:110px 0 0;text-align:center}
+.reward-caption {position:absolute;top:41%;width:100%;padding:0 20px}
+.reward-caption .guide {margin:auto;width:96px;height:108px}
+#studio #reward-title {font-size:clamp(32px,4vw,53px)}
+#reward-note {font:20px/1.4 Georgia,serif;color:#f5d6a6;min-height:28px;margin:12px auto}
+#flying-star {position:absolute;width:72px;height:72px;left:62%;top:12%;filter:drop-shadow(0 0 17px #eaca7f);animation:star-flight 1.28s cubic-bezier(.22,.7,.35,1) both}
+@keyframes star-flight {from{transform:translate(-17vw,38vh) scale(.5) rotate(-35deg)}55%{transform:translate(-6vw,12vh) scale(1.3) rotate(8deg)}to{transform:translate(0,0) scale(.72)}}
+@media(min-width:701px) and (max-height:650px){.study-top{height:86px}#lesson{margin:0 auto 30px}.practice{min-height:340px;padding:8px 20px 18px}#portrait{max-width:160px}#trail{margin-top:25px}}
+@media(max-width:700px){
+ .study-top {height:92px;padding:6px 12px;gap:3px}.study-top span{font-size:20px}.study-top>svg{margin-right:12px;width:28px}
+ #picker {margin:1vh auto 0;padding:0 18px}#studio h2{font-size:36px}
+ #trail {margin:25px auto 0;max-width:440px}
+ #lanterns {grid-template-columns:repeat(3,minmax(80px,1fr));gap:24px}
+ .pick:nth-child(even){margin-top:0}.pick:last-child{grid-column:2}
+ .choice-lamp{width:74px}.pick span{font-size:15px}.pick{gap:2px}
+ .nur-note{margin-top:16px;font-size:16px}
+ #lesson {margin:3px auto 15vh;padding:0 16px;max-width:480px}
+ .lesson-sheet {display:block;border-radius:21px}
+ .illustration{padding:10px 14px 14px;border:0;border-bottom:1px solid #ae946e}
+ #portrait{width:clamp(96px,16vh,160px)}#studio #lesson-title{font-size:29px;margin:1px 0 4px}
+ #verse-number{font-size:13px}.practice{padding:10px 14px 18px;min-height:0}
+ .guide-line{min-height:45px}.guide{width:53px;height:59px}#cue{font-size:22px}
+ .verse-wrap{min-height:66px;margin:0 0 6px}#verse{font-size:38px;line-height:1.85}
+ #beads{margin-bottom:13px}#studio #main-action{height:80px;width:88px;border-radius:24px}
+ #reward{inset:95px 0 0}.reward-caption{top:38%}.horizon{height:14%}
+}
+@media(max-width:370px),(max-height:750px) and (orientation:portrait){
+ #trail{margin-top:14px}.choice-lamp{width:62px}#portrait{width:90px}
+ .study-top{height:84px}.pick span{font-size:14px}#studio #lesson-title{font-size:25px}
+}
+.pick[data-kind="available"] .choice-lamp {filter:saturate(.70) brightness(.88)}
+@media(max-width:700px){
+ .pick:nth-child(4){grid-column:3;grid-row:2}.pick:nth-child(5){grid-column:2;grid-row:2}
+ .pick:nth-child(6){grid-column:1;grid-row:2}
+}
+#studio #lesson[data-step="yourTurn"] #main-action {
+  background:#f6d596;color:#644b31;border-color:#c49c5c;
+  box-shadow:inset 0 0 0 3px #ffe7b5,0 0 0 3px #ecd2a2;
+}
+@media(max-height:750px) and (orientation:portrait){
+ #verse{font-size:36px;line-height:1.75}.practice{padding-top:6px;padding-bottom:12px}
+ #portrait{width:82px}.guide{height:52px}
+}

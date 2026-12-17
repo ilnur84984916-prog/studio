@@ -1,0 +1,79 @@
+@font-face {
+  font-family: "Amiri Quran";
+  src: url("../шрифты/AmiriQuran-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+* { box-sizing: border-box }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden }
+body { background: #19374e; font-family: system-ui, sans-serif }
+#world {
+  --zenith: #10233e; --sky-mid: #214766; --haze: #75979b; --horizon: #c1afa0;
+  --cloud: #98aeb4; --hill-far: #5d7b87; --hill-facet: #748d94; --hill-mid: #476e78;
+  --hill-close: #335b62; --land-hi: #778f83; --land-lo: #294f52;
+  --bank: #587a71; --bank-edge: #a5a68b; --grass: #41685f; --grass-hi: #b7b08a;
+  --stone: #749083; --botanical: #264f51; --path: #ba9d7c; --path-edge: #d3b88e;
+  --ink: #f3e7c7; --metal: #cdb781; --moon: #f5dfb1;
+  width: 100%; height: 100%; height: 100dvh; position: relative; overflow: hidden;
+  isolation: isolate; color: var(--ink); background: var(--zenith);
+}
+#world.day {
+  --zenith: #7cbcca; --sky-mid: #aed5ce; --haze: #f0d7ae; --horizon: #f5d9ae;
+  --cloud: #fff3d4; --hill-far: #b8ba9d; --hill-facet: #cfccb1; --hill-mid: #93aa96;
+  --hill-close: #759887; --land-hi: #bdc59a; --land-lo: #849e81; --bank: #97ad87;
+  --bank-edge: #e4d7a8; --grass: #718e6a; --grass-hi: #e0cc91; --stone: #97a186;
+  --botanical: #507a67; --path: #ddbd91; --path-edge: #f4d9a8;
+  --ink: #224e53; --metal: #3c6563; --moon: #fff2c7;
+}
+#scene { display: block; width: 100%; height: 100% }
+.identity, .parent-mark { position: absolute; pointer-events: none; top: max(28px, env(safe-area-inset-top)); }
+.identity { left: 3.9%; display: flex; align-items: center; gap: 12px }
+.identity svg { width: 32px; height: 32px; color: var(--metal) }
+h1 { margin: 0; font: 500 24px/1.1 Georgia, "Times New Roman", serif; letter-spacing: .01em }
+.parent-mark { right: 3.9%; display: grid; place-items: center; width: 34px; height: 34px; color: var(--metal); opacity: .78; border: 1px solid color-mix(in srgb, currentColor 50%, transparent); border-radius: 50% }
+.parent-mark svg { width: 21px; height: 21px }
+#actions { position: absolute; inset: 0; pointer-events: none }
+#actions button { position: absolute; pointer-events: auto; min-width: 80px; min-height: 80px; padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: 16px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#actions button:focus-visible { outline: 3px dashed var(--ink); outline-offset: 3px }
+.scene-object { transition: filter .18s ease-out }
+.scene-object.lit, .scene-object.responding { filter: drop-shadow(0 0 5px #ffe2a5) }
+.responding .touch-art { transform-box: fill-box; transform-origin: center; animation: hello .28s ease-out }
+@keyframes hello { 55% { transform: translateY(-3px) rotate(2deg) } }
+.sway { transform-origin: 0 0; animation: sway 4.8s ease-in-out infinite alternate; animation-delay: var(--delay, -2.4s) }
+.nur-swing { transform-origin: 0 -60px; animation: sway 3.3s ease-in-out infinite alternate }
+.nur-light { animation: shimmer 3.4s ease-in-out infinite alternate }
+@keyframes sway { from { transform: rotate(-2.2deg) } to { transform: rotate(2.2deg) } }
+@keyframes shimmer { from { opacity: .6 } to { opacity: 1 } }
+.new-part { animation: appear .28s ease-out both }
+@keyframes appear { from { opacity: 0 } to { opacity: 1 } }
+.nur-b .nur-face { display: none }
+dialog { width: min(320px, 88vw); padding: 20px; border: 1px solid #9a936e; border-radius: 15px; color: #233e42; background: #fbf2de; box-shadow: 0 12px 50px #19313c44 }
+dialog::backdrop { background: #132d3930 }
+dialog form, dialog label { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+dialog h2 { margin: 0; font: 600 19px/1.2 system-ui }
+dialog form button { background: transparent; border: 0; cursor: pointer; font-size: 24px; color: inherit }
+dialog label { margin-top: 16px; font-size: 14px }
+dialog select { min-width: 145px; padding: 6px; border: 1px solid #aeb1a1; border-radius: 5px; background: #fffaf0; color: inherit }
+@media (orientation: portrait) {
+  .identity, .parent-mark { top: max(24px, env(safe-area-inset-top)) }
+  .identity { left: 6%; gap: 9px }
+  .identity svg { width: 28px; height: 28px }
+  h1 { font-size: 22px }
+  .parent-mark { right: 6%; width: 30px; height: 30px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important }
+}
+#garland {
+  position:absolute; left:50%; transform:translateX(-50%); max-width:94%; width:max-content;
+  display:grid; grid-auto-flow:column; grid-auto-columns:68px; gap:0 6px; overflow-x:auto;
+  overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#a78a57 transparent;
+  background:linear-gradient(to bottom,transparent 1px,#826944 2px,#e6c691 4px,transparent 5px);
+}
+#garland[hidden] {display:none}
+#garland.two-rows {grid-template-rows:repeat(2,80px); background-size:100% 80px}
+#garland svg {width:68px;height:80px;color:#946d48}
+#garland .new-lamp {animation:lamp-arrive 1s ease-out both}
+@keyframes lamp-arrive {from{opacity:0;transform:translateY(-13px)}}
+#garland.full-mobile {bottom:10px;width:min(96%,380px);max-width:96%;grid:auto-flow 68px / repeat(6,minmax(0,1fr));grid-auto-flow:row;gap:0;justify-items:center;overflow:visible;background-size:100% 68px}
+#garland.full-mobile svg {width:100%;height:68px}
+#garland.full-mobile .lamp-picture {transform:translateY(45px) scale(2.84)}
