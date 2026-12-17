@@ -85,5 +85,21 @@ const Progress = (() => {
     const p = read();
     return {...p, ayahs:Object.keys(p.learned).length, todayDone:p.lessonDay===today()};
   }
-  return {limits,read,count,start,award,scene,openDay,checkpoint,finished};
+  function gameTurn(source, kind, signal) {
+    return change(signal, p => {
+      p.games ??= {};
+      p.games[source] = kind;
+      save(p);
+    });
+  }
+  function gameAnswer(correct, signal) {
+    return change(signal, p => {
+      p.games ??= {};
+      const run = p.games.run || 0;
+      if (run >= 3) return;
+      p.games.run = correct ? run + 1 : 0;
+      save(p);
+    });
+  }
+  return {limits,read,count,start,award,scene,openDay,checkpoint,finished,gameTurn,gameAnswer};
 })();

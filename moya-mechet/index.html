@@ -9,6 +9,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/scene.css">
   <link rel="stylesheet" href="css/lesson.css">
+  <link rel="stylesheet" href="css/games.css">
   <script defer src="js/art.js"></script>
   <script defer src="js/landscape.js"></script>
   <script defer src="js/content.js"></script>
@@ -16,6 +17,7 @@
   <script defer src="js/scene.js"></script>
   <script defer src="js/lesson-art.js"></script>
   <script defer src="js/media.js"></script>
+  <script defer src="js/games.js"></script>
   <script defer src="js/lesson.js"></script>
 </head>
 <body>
@@ -81,6 +83,7 @@
   <header class="identity"><svg viewBox="-21 -21 42 42" aria-hidden="true"><use href="#flower"/></svg><h1>Моя мечеть</h1></header>
   <div class="parent-mark" role="img" aria-label="Родительский уголок"><svg viewBox="-15 -15 30 30" aria-hidden="true"><use href="#parentMark"/></svg></div>
   <div id="actions"><button type="button" data-place="tower" aria-label="Минарет — азан и икамат"></button><button type="button" data-place="book" aria-label="Подставка с книгой — суры"></button><button type="button" data-place="nur" aria-label="Фонарик Нур — игры"></button></div>
+  <p id="scene-message" role="status" hidden></p>
   <section id="studio" hidden aria-label="Занятие">
     <svg class="horizon" viewBox="0 0 1400 230" preserveAspectRatio="none" aria-hidden="true">
       <path d="M0 74Q135 5 228 64T498 84Q565 108 633 84T824 100Q940 167 1050 94T1220 56Q1300 40 1400 75V230H0Z" fill="#335b62"/>
@@ -103,6 +106,14 @@
           <div class="controls"><button id="main-action" type="button"></button><button id="review-next" class="home-button" type="button" aria-label="Следующий выученный аят" hidden></button></div>
         </div>
       </div>
+    </section>
+    <section id="game" hidden aria-labelledby="game-title">
+      <div id="game-guide"></div>
+      <h2 id="game-title"></h2>
+      <p id="game-note" role="status"></p>
+      <div id="game-cards" role="group" aria-label="Звучащие карточки"></div>
+      <div id="game-sequence" hidden aria-hidden="true"></div>
+      <button id="game-replay" class="home-button" type="button" aria-label="Послушать ещё раз"></button>
     </section>
     <section id="reward" hidden aria-label="Новая звезда"><div id="flying-star"></div><div class="reward-caption"><div id="reward-nur"></div><h2 id="reward-title"></h2><p id="reward-note" role="status"></p></div></section>
   </section>

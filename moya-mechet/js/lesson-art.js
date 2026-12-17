@@ -14,7 +14,7 @@ const LessonArt = (() => {
   const lamp = id => '<svg class="choice-lamp" viewBox="-35 -1 70 84" aria-hidden="true">'+Art.displayLamp(id)+'</svg>';
   const nur = '<svg class="guide" viewBox="-75 -82 150 164" aria-hidden="true"><use href="#nurArt"/></svg>';
   const reward = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><path d="m0-45 13 29 32 4-24 22 6 32L0 26l-27 16 6-32-24-22 32-4Z" fill="#ffda83" stroke="#fff0bd" stroke-width="3"/><path d="M0-35 4-4 32-9 9 6l12 24L0 16l-20 13L-8 5-31-8l28 3Z" fill="#ebb05a"/></svg>';
-  function picture(id) {
+  function picture(id, scope='lesson') {
     // Layered paper hills seen through a brass-edged arch. The same emblem is used on the lantern.
     const arch='M16 258V112Q16 65 64 41 93 27 120 6q28 21 56 35 48 24 48 71v146Z';
     const palette={1:'#ab765d',112:'#387e78',113:'#b87a50',114:'#577e93',108:'#4b8990',103:'#aa8259',110:'#658368'};
@@ -27,8 +27,8 @@ const LessonArt = (() => {
       path('M0 250q70-31 137-19 68 10 105-5v40H0Z','#35665f')+
       group(24,266,.28,use('sprig'),'style="--botanical:#254f4b"')+
       group(205,272,.26,use('sprig'),'style="--botanical:#254f4b"');
-    return `<svg class="picture" viewBox="0 0 240 274" aria-hidden="true"><defs><clipPath id="window-clip-${id}"><path d="${arch}"/></clipPath></defs>
-      <g clip-path="url(#window-clip-${id})">${body}</g><path d="${arch}" fill="none" stroke="#c6a575" stroke-width="3"/>
+    return `<svg class="picture" viewBox="0 0 240 274" aria-hidden="true"><defs><clipPath id="window-clip-${scope}-${id}"><path d="${arch}"/></clipPath></defs>
+      <g clip-path="url(#window-clip-${scope}-${id})">${body}</g><path d="${arch}" fill="none" stroke="#c6a575" stroke-width="3"/>
       <path d="${arch}" fill="none" stroke="#f0d7a2" stroke-width=".8" transform="translate(5 6) scale(.958 .957)"/>
       ${line('M11 259h218m-212 4h206','#ccab78',2)}</svg>`;
   }

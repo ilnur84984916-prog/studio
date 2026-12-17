@@ -4,6 +4,8 @@
   const art=LessonArt, media=LessonMedia, world=$('world');
   const surahs=new Map(Content.surahs.map(s=>[s.n,s]));
   const book=document.querySelector('[data-place="book"]');
+  const nurButton=document.querySelector('[data-place="nur"]');
+  let entryButton=book;
   let session, introduction, selected, ayah, rounds, mic, review, reviewIndex, learned, step, busy;
   let timer, opening, underway, allowNew, closing;
   $('home').innerHTML=art.icon('home');
@@ -11,7 +13,7 @@
   $('guide-art').innerHTML=$('reward-nur').innerHTML=art.nur;
   $('flying-star').innerHTML=art.reward;
   function show(id){
-    for(const name of ['picker','lesson','reward'])$(name).hidden=name!==id;
+    for(const name of ['picker','lesson','reward','game'])$(name).hidden=name!==id;
     $('studio').scrollTop=0;
   }
   function home(){
@@ -21,7 +23,9 @@
     $('actions').inert=false;
     world.classList.remove('studying');
     window.dispatchEvent(new Event('scene-return'));
-    book.focus({preventScroll:true});
+    $('scene-message').hidden=true;
+    world.classList.remove('nur-speaking');
+    entryButton.focus({preventScroll:true});
   }
   $('home').onclick=home;
   window.addEventListener('pagehide',()=>{clearInterval(timer);Progress.checkpoint(false);session?.abort()});
@@ -39,6 +43,7 @@
     if(!$('picker').hidden)$('pick-note').textContent=text;
     if(!$('lesson').hidden){$('cue').textContent=text;$('lesson').setAttribute('data-speaking','')}
     if(!$('reward').hidden)$('reward-note').textContent=text;
+    if(!$('game').hidden)$('game-note').textContent=text;
     try{await media.say(id,signal)}finally{if(!signal.aborted)$('lesson').removeAttribute('data-speaking')}
   }
   function trailLine(){
@@ -101,10 +106,12 @@
     home();
   }
   function checkTime(){
-    if(!allowNew || !Progress.finished() || closing || opening || busy || !$('reward').hidden)return;
+    if(!allowNew || !Progress.finished() || closing || opening || busy || !$('reward').hidden || !$('game').hidden)return;
     if(!$('picker').hidden || (['ready','review','error'].includes(step) && !underway))launch(finishDay);
   }
   function openBook(){
+    entryButton=book;
+    $('scene-message').hidden=true;world.classList.remove('nur-speaking');
     media.prime(); busy=false;closing=false;opening=true;underway=false;
     session?.abort();session=new AbortController();
     const signal=session.signal;
@@ -142,6 +149,27 @@
     introduction.catch(error=>{if(!signal.aborted)console.error(error)});
   }
   book.addEventListener('click',openBook);
+  nurButton.addEventListener('click',()=>{
+    if(world.classList.contains('nur-speaking'))return;
+    media.prime();session?.abort();session=new AbortController();
+    entryButton=nurButton;allowNew=false;
+    const available=HearingGames.available();
+    const id=available?'gameHelp':'gameLater';
+    world.classList.add('nur-speaking');
+    $('scene-message').textContent=media.phrases[id].ru;$('scene-message').hidden=false;
+    launch(async signal=>{
+      await Promise.all([media.say(id,signal),media.wait(available?750:1800,signal)]);
+      signal.throwIfAborted();
+      world.classList.remove('nur-speaking');$('scene-message').hidden=true;
+      if(!available){session=null;return}
+      world.classList.add('studying');$('actions').inert=true;$('studio').hidden=false;
+      show(null);$('home').focus({preventScroll:true});
+      allowNew=true;Progress.checkpoint(!document.hidden);
+      clearInterval(timer);timer=setInterval(()=>Progress.checkpoint(!document.hidden),10000);
+      await HearingGames.run('scene',2,signal,show);
+      signal.throwIfAborted();home();
+    });
+  });
   function fillBeads(){
     $('beads').innerHTML=Array.from({length:3},(_,i)=>'<i'+(i<rounds?' class="on"':'')+'></i>').join('');
     $('beads').setAttribute('aria-label','Завершено кругов: '+rounds+' из 3');
@@ -233,6 +261,8 @@
     const praise=['effort','mashallah','glad'][(Object.keys(p.learned).length-1)%3];
     await Promise.all([media.wait(1300,signal),phrase(praise,signal)]);
     await phrase('star',signal);
+    await HearingGames.run('lesson',1,signal,show);
+    signal.throwIfAborted();
     if(Progress.finished()){await finishDay(signal);return}
     if(full){
       await phrase('show',signal);home();return;
