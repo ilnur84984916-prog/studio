@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f1">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <title>Проверка звука · Моя мечеть</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="sound.js" defer></script>
+</head>
+<body>
+  <header class="mast"><div class="wrap mast-inner">
+    <div class="brand"><span class="arch" aria-hidden="true"></span>Моя мечеть</div>
+    <span class="parent">Для родителей</span>
+  </div></header>
+  <main class="wrap">
+    <div class="intro"><div>
+      <h1>Проверка звука</h1>
+      <p>Послушайте записи и проверьте микрофон на этом устройстве.</p>
+    </div><button class="primary" id="all"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Проверить все</button></div>
+    <div class="grid">
+      <section class="sources card" aria-labelledby="sources-title">
+        <div class="section-title"><h2 id="sources-title">Источники звука</h2><output id="summary" aria-live="polite">Проверено 0 из 5</output></div>
+        <div class="list" id="sources"></div>
+        <noscript>Для проверки включите JavaScript в браузере.</noscript>
+      </section>
+      <div class="aside">
+        <section class="verse" aria-labelledby="verse-title">
+          <div class="ornament" aria-hidden="true">✧</div>
+          <div class="verse-inner"><h2 id="verse-title">Аль-Ихлас</h2>
+          <p class="verse-ref">Сура 112 · Аят 1</p>
+          <p class="arabic" lang="ar" dir="rtl" id="ayah">قُلْ هُوَ ٱللَّهُ أَحَدٌ</p></div>
+        </section>
+        <section class="card mic" aria-labelledby="mic-title">
+          <h2 id="mic-title">Микрофон</h2><p id="mic-info" role="status">Запись останется на вашем устройстве.</p>
+          <div class="mic-actions">
+            <button id="record"><span class="record-dot" aria-hidden="true"></span>Записать 3 секунды</button>
+            <button id="listen" disabled><span aria-hidden="true">▷</span> Послушать себя</button>
+          </div>
+        </section>
+      </div>
+    </div>
+    <footer><span class="camera" aria-hidden="true"></span>Сделайте снимок экрана с итогом и пришлите в тему.</footer>
+  </main>
+</body>
+</html>
