@@ -1,7 +1,7 @@
 'use strict';
 const Progress = (() => {
   const key = 'moya-mechet';
-  const dailyLimit = 2;
+  const limits = Object.freeze({newAyahs:2, minutes:10});
   const empty = () => ({v:1, learned:{}, surahs:[], lessonDay:'', daily:{date:'', count:0}});
   function today() {
     const d = new Date();
@@ -37,7 +37,7 @@ const Progress = (() => {
   function award(surah,ayah,signal) {
     return change(signal,(p,date)=>{
       const id=surah.n+':'+ayah.n;
-      if(p.learned[id] || count(p,date)>=dailyLimit)return false;
+      if(p.learned[id] || count(p,date)>=limits.newAyahs)return false;
       p.learned[id]=date;
       if(surah.ayahs.every(a=>p.learned[surah.n+':'+a.n]) && !p.surahs.includes(surah.n))p.surahs.push(surah.n);
       p.lessonDay=date;
@@ -46,9 +46,44 @@ const Progress = (() => {
       return true;
     });
   }
+  function openDay(signal) {
+    return change(signal,(p,date)=>{
+      if(p.bookDay===date)return null;
+      const entries=Object.entries(p.learned).filter(([,day])=>day<date);
+      const previous=[p.bookDay,p.lessonDay,...entries.map(([,day])=>day)]
+        .filter(day=>day && day<date).sort().pop();
+      p.bookDay=date;
+      save(p);
+      // v1 stores dates. Insertion order preserves the award order within each day.
+      return entries.reverse().find(([,day])=>day===previous)?.[0] || null;
+    });
+  }
+
+  // Keep time checkpoints separate so a closing tab cannot overwrite an award.
+  const timeKey=key+'-time';
+  let since=null, clock={date:'',ms:0,through:0};
+  function usage(now) {
+    try{clock=JSON.parse(localStorage.getItem(timeKey)) || clock}catch{}
+    if(clock.date!==today())clock={date:today(),ms:0,through:0};
+    const midnight=new Date(now).setHours(0,0,0,0);
+    const extra=since===null?0:Math.max(0,now-Math.max(since,clock.through,midnight));
+    return clock.ms+extra;
+  }
+  function checkpoint(active) {
+    const now=Date.now();
+    if(since!==null){
+      const ms=Math.min(usage(now),limits.minutes*60000);
+      clock={date:today(),ms,through:now};
+      try{localStorage.setItem(timeKey,JSON.stringify(clock))}catch{}
+    }
+    since=active?now:null;
+  }
+  function finished(p=read()) {
+    return count(p)>=limits.newAyahs || usage(Date.now())>=limits.minutes*60000;
+  }
   function scene() {
     const p = read();
     return {...p, ayahs:Object.keys(p.learned).length, todayDone:p.lessonDay===today()};
   }
-  return {dailyLimit,read,count,start,award,scene};
+  return {limits,read,count,start,award,scene,openDay,checkpoint,finished};
 })();

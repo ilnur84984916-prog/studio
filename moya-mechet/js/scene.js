@@ -1,7 +1,7 @@
 'use strict';
 
-const firstSurahs = [1,112,113,114,108,103,110];
-const allSurahs = [...firstSurahs, ...Array.from({length:22}, (_,i)=>93+i).filter(n=>!firstSurahs.includes(n))];
+const allSurahs = Content.order;
+const firstSurahs = allSurahs.slice(0,7);
 const examples = [
   {ayahs:0, surahs:[], azan:false, iqama:false, todayDone:false, gift:false},
   {ayahs:40, surahs:firstSurahs, azan:false, iqama:false, todayDone:false, gift:false},
@@ -25,7 +25,7 @@ function sceneFromProgress(progress) {
   const params = new URLSearchParams(location.search);
   level.value = ['0','1','2'].includes(params.get('demo')) ? params.get('demo') : '0';
   light.value = params.get('night')==='0' ? '0' : '1';
-  variant.value = params.get('nur')==='b' ? 'b' : 'a';
+  variant.value = params.has('demo') && params.get('nur')==='b' ? 'b' : 'a';
   let lastState;
   function layout(lamps) {
     const bounds=world.getBoundingClientRect(), mobile=bounds.height>bounds.width;
@@ -33,7 +33,7 @@ function sceneFromProgress(progress) {
     const w=bounds.width/scale, h=bounds.height/scale;
     const twoRows=lamps>(mobile?5:14);
     const fullGallery=mobile && lamps>12;
-    const galleryTop=h-(4*68+10)/scale;
+    const galleryTop=h*.85-4*Math.min(62,bounds.height*.071)/scale;
     const baseY=fullGallery ? Math.min(h*.46,galleryTop-184) : h*(twoRows ? (mobile?.413:.50) : lamps ? (mobile?.50:.573) : (mobile?.583:.637));
     return {mobile,w,h,scale,baseY, mx:w*(mobile?.615:.527), ms:mobile?.615:1.04,
       tx:mobile?47:w*.527-285, ty:baseY-(mobile?0:4), ts:mobile?.76:1.08,
@@ -157,5 +157,7 @@ function sceneFromProgress(progress) {
   render();
   window.addEventListener('resize',render);
   window.addEventListener('scene-return',render);
-  window.addEventListener('storage',()=>{if(!world.classList.contains('studying'))render()});
+  window.addEventListener('storage',event=>{
+    if((event.key===null || event.key==='moya-mechet') && !world.classList.contains('studying'))render();
+  });
 })();

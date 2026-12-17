@@ -45,10 +45,15 @@ const Landscape = (() => {
       const j=Math.floor(rand()*(i+1));
       [candidates[i],candidates[j]]=[candidates[j],candidates[i]];
     }
-    return candidates.slice(0,count).map(({x,y,size,opacity},i)=>
-      `<g data-star="${i+1}" opacity="${day?.93:opacity}">${day ?
-        group(x,y,i<2?1.8:Math.max(.62,size/3.3),path('M0-4Q1-1 3 0 1 1 0 4-1 1-3 0-1-1 0-4Z','#ffd574','stroke="#b78137" stroke-width=".8"')) : i<2 || size>2.25 ?
-        use('spark',x,y,i<2?1.6:size/4.2) : ellipse(x,y,size*.69,size*.69,'currentColor')}</g>`).join('');
+    return candidates.slice(0,count).map(({x,y,size,opacity},i)=>{
+      const newest=i===count-1;
+      const scale=newest? (count<4?4.7:3.3) : i<2?3.1:Math.max(.52,size/3.2);
+      const ink=day?'#ffcd63':'#ffe6a3';
+      const sparkle=path('m0-4.8 1.4 3.2 3.5.4-2.6 2.3.8 3.4L0 2.7l-3.1 1.8.8-3.4-2.6-2.3 3.5-.4Z',ink,
+        day?'stroke="#a56c2e" stroke-width=".45"':'');
+      return group(x,y,scale,(newest?ellipse(0,0,9,9,'url(#halo)'):'')+sparkle,
+        `data-star="${i+1}" class="${newest?'latest-star':''}" opacity="${newest||i<2?1:Math.max(.73,opacity)}"`);
+    }).join('');
   }
   function hills(l) {
     const {w,h,baseY,mobile}=l;

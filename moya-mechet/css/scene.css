@@ -74,6 +74,10 @@ dialog select { min-width: 145px; padding: 6px; border: 1px solid #aeb1a1; borde
 #garland svg {width:68px;height:80px;color:#946d48}
 #garland .new-lamp {animation:lamp-arrive 1s ease-out both}
 @keyframes lamp-arrive {from{opacity:0;transform:translateY(-13px)}}
-#garland.full-mobile {bottom:10px;width:min(96%,380px);max-width:96%;grid:auto-flow 68px / repeat(6,minmax(0,1fr));grid-auto-flow:row;gap:0;justify-items:center;overflow:visible;background-size:100% 68px}
-#garland.full-mobile svg {width:100%;height:68px}
+#garland.full-mobile {--lamp-row:min(62px,7.1dvh);bottom:15%;width:min(96%,380px);max-width:96%;grid:auto-flow var(--lamp-row) / repeat(6,minmax(0,1fr));grid-auto-flow:row;gap:0;justify-items:center;overflow:visible;background-size:100% var(--lamp-row)}
+#garland.full-mobile svg {width:100%;height:var(--lamp-row)}
 #garland.full-mobile .lamp-picture {transform:translateY(45px) scale(2.84)}
+
+.latest-star.new-part {animation:welcome-star 1.45s ease-in-out 3 alternate}
+@keyframes welcome-star {from{opacity:.64} to{opacity:1;filter:drop-shadow(0 0 1.8px #f4c975)}}
+@media(prefers-reduced-motion:reduce){.latest-star.new-part{animation:none}}

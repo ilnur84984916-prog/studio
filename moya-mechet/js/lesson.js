@@ -5,6 +5,7 @@
   const surahs=new Map(Content.surahs.map(s=>[s.n,s]));
   const book=document.querySelector('[data-place="book"]');
   let session, introduction, selected, ayah, rounds, mic, review, reviewIndex, learned, step, busy;
+  let timer, opening, underway, allowNew, closing;
   $('home').innerHTML=art.icon('home');
   $('review-next').innerHTML=art.icon('next');
   $('guide-art').innerHTML=$('reward-nur').innerHTML=art.nur;
@@ -14,6 +15,7 @@
     $('studio').scrollTop=0;
   }
   function home(){
+    clearInterval(timer); Progress.checkpoint(false);
     session?.abort(); session=null;
     $('studio').hidden=true;
     $('actions').inert=false;
@@ -22,7 +24,10 @@
     book.focus({preventScroll:true});
   }
   $('home').onclick=home;
-  window.addEventListener('pagehide',()=>session?.abort());
+  window.addEventListener('pagehide',()=>{clearInterval(timer);Progress.checkpoint(false);session?.abort()});
+  document.addEventListener('visibilitychange',()=>{
+    if(session && !session.signal.aborted)Progress.checkpoint(!document.hidden && allowNew);
+  });
   window.addEventListener('pageshow',e=>{if(e.persisted && session?.signal.aborted)home()});
   function launch(fn){
     const signal=session.signal;
@@ -42,44 +47,99 @@
     const points=[...$('lanterns').querySelectorAll('svg')].map(el=>{
       const r=el.getBoundingClientRect();return [r.left-rect.left+r.width/2,r.top-rect.top+5];
     });
-    let d='';
-    points.forEach(([x,y],i)=>{
-      if(!i){d='M'+x+' '+y;return}
-      const [px,py]=points[i-1];
-      if(Math.abs(x-px)<3 && y-py>50) {
-        const bend=px<rect.width/2?-36:36;
-        d+=` C${px+bend} ${py+25},${x+bend} ${y-22},${x} ${y}`;
-      } else d+=` Q${(px+x)/2} ${(py+y)/2+26} ${x} ${y}`;
-    });
-    $('thread').querySelector('path').setAttribute('d',d);
+    const rows=new Map();
+    for(const [x,y] of points){
+      const row=Math.round(y);
+      if(!rows.has(row))rows.set(row,[]);
+      rows.get(row).push(x);
+    }
+    const paths=[];
+    for(const [y,xs] of rows){
+      xs.sort((a,b)=>a-b);
+      let d=`M${xs[0]-22} ${y-4} Q${xs[0]-8} ${y+2} ${xs[0]} ${y}`;
+      for(let i=1;i<xs.length;i++)d+=` Q${(xs[i-1]+xs[i])/2} ${y+16} ${xs[i]} ${y}`;
+      paths.push(d+` q12 3 22 -4`);
+    }
+    $('thread').querySelector('path').setAttribute('d',paths.join(' '));
   }
   window.addEventListener('resize',trailLine);
-  function openBook(){
-    media.prime();
-    busy=false;
-    session?.abort();session=new AbortController();
-    const signal=session.signal,p=Progress.read(),next=firstSurahs.find(id=>!p.surahs.includes(id));
-    world.classList.add('studying');$('actions').inert=true;$('studio').hidden=false;
+  function picker(){
+    const p=Progress.read(),next=Content.order.find(id=>!p.surahs.includes(id));
     show('picker');
-    $('lanterns').replaceChildren(...firstSurahs.map(id=>{
-      const b=document.createElement('button'),name=surahs.get(id).name_ru;
+    $('lanterns').replaceChildren(...Content.order.map(id=>{
+      const station=document.createElement('div'), b=document.createElement('button');
+      const name=surahs.get(id).name_ru, label=document.createElement('span');
+      station.className='station'; label.textContent=name;
       b.type='button'; b.className='pick'; b.dataset.surah=id;
       b.dataset.kind=p.surahs.includes(id)?'learned':id===next?'next':'available';
-      b.innerHTML=art.lamp(id)+'<span></span>';b.querySelector('span').textContent=name;
-      b.setAttribute('aria-label',name);b.onclick=()=>choose(id);
-      return b;
+      b.innerHTML=art.lamp(id); b.setAttribute('aria-label',name);b.onclick=()=>choose(id);
+      station.append(b,label);return station;
     }));
     $('pick-note').textContent='';trailLine();
+  }
+  function displaySurah(s){
+    selected=s;
+    show('lesson');
+    $('portrait').innerHTML=art.picture(s.n);$('lesson-title').textContent=s.name_ru;
+  }
+  async function recall(signal){
+    state('recall',media.phrases.recall.ru,'together');
+    try{await media.recite(selected.n,ayah,signal)}
+    catch(error){
+      signal.throwIfAborted();await phrase('network',signal);
+      state('recallRetry','Попробуем ещё раз?','retry',true);return;
+    }
+    picker();
+  }
+  async function finishDay(signal){
+    if(closing)return;
+    closing=true;
+    $('lanterns').inert=true;
+    if(!$('lesson').hidden)state('farewell',media.phrases.enough.ru,'done');
+    await phrase('enough',signal);
+    if(Object.keys(Progress.read().learned).length)await phrase('show',signal);
+    home();
+  }
+  function checkTime(){
+    if(!allowNew || !Progress.finished() || closing || opening || busy || !$('reward').hidden)return;
+    if(!$('picker').hidden || (['ready','review','error'].includes(step) && !underway))launch(finishDay);
+  }
+  function openBook(){
+    media.prime(); busy=false;closing=false;opening=true;underway=false;
+    session?.abort();session=new AbortController();
+    const signal=session.signal;
+    allowNew=!Progress.finished(); Progress.checkpoint(allowNew && !document.hidden);
+    let ticks=0;
+    clearInterval(timer);
+    timer=setInterval(()=>{
+      if(++ticks%10===0)Progress.checkpoint(allowNew && !document.hidden);
+      checkTime();
+    },1000);
+    world.classList.add('studying');$('actions').inert=true;$('studio').hidden=false;
+    $('lanterns').inert=false;
+    show(null);
     $('home').focus({preventScroll:true});
     introduction=(async()=>{
-      if(Progress.count(p)>=Progress.dailyLimit){
+      const previous=await Progress.openDay(signal);
+      signal.throwIfAborted();
+      if(previous){
+        const [id,n]=previous.split(':').map(Number),s=surahs.get(id);
+        const a=s?.ayahs.find(item=>item.n===n);
+        if(a){
+          review=true;displaySurah(s);setAyah(a);
+          await phrase('greeting',signal);await media.wait(2500,signal);await phrase('bismillah',signal);
+          await phrase('recall',signal);await recall(signal);return;
+        }
+      }
+      picker();
+      if(!allowNew){
         await phrase('enough',signal);await phrase('tomorrow',signal);
       }else{
         await phrase('greeting',signal);await media.wait(2500,signal);await phrase('bismillah',signal);
+        if(!$('picker').hidden)$('pick-note').textContent='';
       }
-      if(!$('picker').hidden && Progress.count(Progress.read())<Progress.dailyLimit)$('pick-note').textContent='';
-    })();
-    introduction.catch(()=>{}); // Home can be pressed during the greeting.
+    })().finally(()=>{if(!signal.aborted)opening=false});
+    introduction.catch(error=>{if(!signal.aborted)console.error(error)});
   }
   book.addEventListener('click',openBook);
   function fillBeads(){
@@ -99,16 +159,18 @@
     if(review && learned.length>1)$('review-next').hidden=false;
   }
   function setAyah(a) {
-    ayah=a;rounds=0;
+    ayah=a;rounds=0;underway=false;
+    $('lesson').classList.toggle('long-verse',a.text.length>95);
     $('verse-number').textContent='Аят '+a.n+' из '+selected.count;
     $('verse').textContent=a.text;fillBeads();
     state('intro','Слушай','listen');
   }
   function choose(id){
-    if($('picker').hidden)return;
+    if($('picker').hidden || closing)return;
     const p=Progress.read(),s=surahs.get(id);
+    if(allowNew && Progress.finished(p)){if(!opening)launch(finishDay);return}
     const known=s.ayahs.filter(a=>p.learned[id+':'+a.n]);
-    review=Progress.count(p)>=Progress.dailyLimit || known.length===s.count;
+    review=Progress.finished(p) || known.length===s.count;
     if(review && !known.length){
       if(!busy)launch(async signal=>{
         busy=true;
@@ -119,9 +181,7 @@
     }
     // Complete the current farewell before learned-verse playback, even after repeated taps.
     if(busy)return;
-    selected=s;learned=known;reviewIndex=0;
-    show('lesson');
-    $('portrait').innerHTML=art.picture(id);$('lesson-title').textContent=s.name_ru;
+    displaySurah(s);learned=known;reviewIndex=0;
     mic=media.microphone(session.signal);
     setAyah(review?known[0]:s.ayahs.find(a=>!p.learned[id+':'+a.n]));
     launch(async signal=>{
@@ -140,7 +200,7 @@
       await read(signal);
       await Progress.start(signal);
       signal.throwIfAborted();
-      if(review){ready();return}
+      if(review){underway=false;ready();checkTime();return}
       state('together','Теперь вместе','together');
       await phrase('together',signal);
       const duration=await read(signal);
@@ -166,24 +226,27 @@
   }
   async function award(signal){
     if(!await Progress.award(selected,ayah,signal)){home();return}
-    const p=Progress.read(), done=Progress.count(p)>=Progress.dailyLimit, full=p.surahs.includes(selected.n);
+    const p=Progress.read(), full=p.surahs.includes(selected.n);
     show('reward');
     $('reward-title').textContent=media.phrases.star.ru;
     $('reward-note').textContent='';
     const praise=['effort','mashallah','glad'][(Object.keys(p.learned).length-1)%3];
     await Promise.all([media.wait(1300,signal),phrase(praise,signal)]);
     await phrase('star',signal);
-    if(done || full) {
-      if(done)await phrase('enough',signal);
+    if(Progress.finished()){await finishDay(signal);return}
+    if(full){
       await phrase('show',signal);home();return;
     }
     show('lesson');setAyah(selected.ayahs.find(a=>!p.learned[selected.n+':'+a.n]));
     await phrase('listen',signal);ready();
   }
   $('main-action').onclick=()=>{
+    if(closing)return;
+    if(step==='recallRetry'){media.prime();launch(recall);return}
     if(step==='done'){state('award','Твоя звезда','done');launch(award);return}
     if(!['ready','review','error'].includes(step))return;
-    media.prime();
+    if(!underway && allowNew && Progress.finished()){launch(finishDay);return}
+    underway=true;media.prime();
     if(!review)mic.request();
     launch(round);
   };

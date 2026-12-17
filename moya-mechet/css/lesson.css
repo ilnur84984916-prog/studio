@@ -19,20 +19,23 @@
 .home-button::before {content:"";position:absolute;inset:12px;border:1px solid #75908b;border-radius:50%;background:#264650}
 .home-button svg {position:relative;width:28px;height:28px}
 #studio h2 {font:normal clamp(38px,4.2vw,64px)/1.15 Georgia,'Times New Roman',serif;margin:0;text-wrap:balance}
-#picker {position:relative;margin:clamp(20px,6vh,70px) auto 0;text-align:center;max-width:1450px;padding:0 3vw}
-#trail {position:relative;margin:clamp(48px,10vh,98px) auto 0;max-width:1200px}
+#picker {position:relative;text-align:center;padding:0 24px;margin:0 auto}
+#studio #pick-title {font-size:clamp(34px,3.8vw,56px)}
+#trail {position:relative;margin:clamp(18px,3.5vh,48px) auto 0;max-width:1320px}
 #thread {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-#thread path {fill:none;stroke:#b19669;stroke-width:2;stroke-dasharray:3 6;stroke-linecap:round}
-#lanterns {position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:24px;align-items:start}
-.pick {width:100%;min-width:80px;min-height:80px;border:0;background:transparent;color:inherit;position:relative;display:grid;justify-items:center;gap:6px;border-radius:22px;padding:0 0 7px}
-.pick:nth-child(even){margin-top:42px}
-.choice-lamp {width:min(100%,108px);height:auto;overflow:visible;transition:transform .25s,filter .25s}
-.pick span {font:500 clamp(15px,1.4vw,20px)/1.3 Georgia,serif;text-shadow:0 1px 5px #16353c}
-.pick[data-kind="next"] .choice-lamp {filter:drop-shadow(0 0 13px #ffd782a6)}
-.pick[data-kind="next"]::before {content:"";position:absolute;inset:-18px -8px 18px;background:radial-gradient(ellipse,#f4c57850,transparent 68%);pointer-events:none}
-.pick[data-kind="learned"] .choice-lamp {filter:drop-shadow(0 0 4px #ffdb86)}
-.pick:hover .choice-lamp,.pick:focus-visible .choice-lamp {transform:translateY(-4px)}
-.nur-note {min-height:24px;font:18px/1.4 Georgia,serif;margin:clamp(25px,6vh,65px) auto 0;color:#ffe4ae;max-width:450px}
+#thread path {fill:none;stroke:#bea575;stroke-width:1.6;opacity:.76}
+#lanterns {position:relative;display:grid;grid-template-columns:repeat(8,1fr);row-gap:clamp(24px,4vh,52px);justify-items:center}
+.station {display:flex;align-items:center;flex-direction:column;position:relative;min-width:0}
+.pick {position:relative;display:grid;place-items:center;width:clamp(80px,11.8vh,132px);height:clamp(80px,11.8vh,132px);border:0;border-radius:50%;background:transparent;color:inherit;padding:0}
+.choice-lamp {height:95%;width:82%;overflow:visible;transition:transform .25s,filter .25s}
+.station span {font:500 clamp(14px,1.25vw,19px)/1.25 Georgia,serif;color:#f4e8d0;pointer-events:none;white-space:nowrap}
+.pick[data-kind="available"] .choice-lamp {filter:saturate(.67) brightness(.86)}
+.pick[data-kind="learned"] .choice-lamp {filter:drop-shadow(0 0 6px #ffdb86)}
+.pick[data-kind="next"] {background:radial-gradient(ellipse,#f4c57892,transparent 71%)}
+.pick[data-kind="next"] .choice-lamp {filter:drop-shadow(0 0 7px #ffd782);animation:lamp-breathe 2.4s ease-in-out infinite alternate}
+@keyframes lamp-breathe {to{filter:drop-shadow(0 0 12px #fff0a1) brightness(1.13)}}
+@media(hover:hover){.pick:hover .choice-lamp {transform:translateY(-3px)}}
+.nur-note {min-height:22px;font:18px/1.3 Georgia,serif;margin:20px auto 0;color:#ffe4ae;max-width:480px}
 #lesson {position:relative;max-width:1080px;margin:clamp(12px,4vh,58px) auto 16vh;padding:0 30px}
 .lesson-sheet {position:relative;display:grid;grid-template-columns:37% 63%;border-radius:26px;border:1px solid #bba175;overflow:hidden;box-shadow:0 20px 55px #122e346e}
 .illustration {position:relative;padding:28px 20px 30px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:radial-gradient(ellipse at 55% 40%,#4c736a,#294e4d 80%);border-right:1px solid #ac9369}
@@ -46,10 +49,10 @@
 #cue {font:normal clamp(20px,2.1vw,30px)/1.2 Georgia,serif;margin:0;text-align:left;max-width:320px}
 .verse-wrap {display:grid;align-items:center;min-height:100px;margin:5px 0 14px;width:100%}
 #verse {font:normal clamp(36px,3.5vw,56px)/1.95 "Amiri Quran",serif;margin:0;overflow-wrap:break-word}
-#beads {display:flex;position:relative;gap:12px;align-items:center;justify-content:center;height:20px;margin:0 0 22px}
+#beads {display:flex;position:relative;gap:12px;align-items:center;justify-content:center;height:28px;margin:0 0 22px}
 #beads::before {content:"";position:absolute;left:3px;right:3px;top:50%;border-top:2px solid #c0aa80}
-#beads i {position:relative;width:12px;height:12px;border:1.5px solid #a68e60;border-radius:50%;background:#ece0bf}
-#beads i.on {background:#c78d36;border-color:#976b32;box-shadow:inset 1px 1px 1px #fff0ae}
+#beads i {position:relative;width:26px;height:26px;border:1.5px solid #a68e60;border-radius:50%;background:#ece0bf}
+#beads i.on {background:radial-gradient(circle at 35% 30%,#fff5b0,#f8cf69 38%,#d89333 78%);border-color:#906226;box-shadow:0 0 9px #e6b24e,inset 0 0 0 2px #f4cb76}
 .controls {display:flex;gap:24px;align-items:center;justify-content:center}
 #studio #main-action {width:96px;height:88px;border-radius:28px;display:grid;place-items:center;background:linear-gradient(145deg,#467c70,#285953);color:#fff2d6;border:2px solid #315d52;box-shadow:inset 0 0 0 4px #78a193,0 4px 0 #b9a886}
 #main-action svg {width:37px;height:37px}
@@ -68,12 +71,6 @@
 @media(min-width:701px) and (max-height:650px){.study-top{height:86px}#lesson{margin:0 auto 30px}.practice{min-height:340px;padding:8px 20px 18px}#portrait{max-width:160px}#trail{margin-top:25px}}
 @media(max-width:700px){
  .study-top {height:92px;padding:6px 12px;gap:3px}.study-top span{font-size:20px}.study-top>svg{margin-right:12px;width:28px}
- #picker {margin:1vh auto 0;padding:0 18px}#studio h2{font-size:36px}
- #trail {margin:25px auto 0;max-width:440px}
- #lanterns {grid-template-columns:repeat(3,minmax(80px,1fr));gap:24px}
- .pick:nth-child(even){margin-top:0}.pick:last-child{grid-column:2}
- .choice-lamp{width:74px}.pick span{font-size:15px}.pick{gap:2px}
- .nur-note{margin-top:16px;font-size:16px}
  #lesson {margin:3px auto 15vh;padding:0 16px;max-width:480px}
  .lesson-sheet {display:block;border-radius:21px}
  .illustration{padding:10px 14px 14px;border:0;border-bottom:1px solid #ae946e}
@@ -85,13 +82,8 @@
  #reward{inset:95px 0 0}.reward-caption{top:38%}.horizon{height:14%}
 }
 @media(max-width:370px),(max-height:750px) and (orientation:portrait){
- #trail{margin-top:14px}.choice-lamp{width:62px}#portrait{width:90px}
- .study-top{height:84px}.pick span{font-size:14px}#studio #lesson-title{font-size:25px}
-}
-.pick[data-kind="available"] .choice-lamp {filter:saturate(.70) brightness(.88)}
-@media(max-width:700px){
- .pick:nth-child(4){grid-column:3;grid-row:2}.pick:nth-child(5){grid-column:2;grid-row:2}
- .pick:nth-child(6){grid-column:1;grid-row:2}
+ #portrait{width:90px}
+ .study-top{height:84px}#studio #lesson-title{font-size:25px}
 }
 #studio #lesson[data-step="yourTurn"] #main-action {
   background:#f6d596;color:#644b31;border-color:#c49c5c;
@@ -100,4 +92,36 @@
 @media(max-height:750px) and (orientation:portrait){
  #verse{font-size:36px;line-height:1.75}.practice{padding-top:6px;padding-bottom:12px}
  #portrait{width:82px}.guide{height:52px}
+}
+
+.guide-line .guide {height:128px;width:117px}
+#lesson.long-verse {margin-top:0;margin-bottom:0}
+.long-verse #verse {font-size:36px;line-height:1.65}
+@media(max-width:700px){
+ .guide-line .guide {height:104px;width:95px}
+ .long-verse .illustration {display:grid;grid-template-columns:55px 1fr;align-content:center;padding:4px 12px}
+ .long-verse #portrait {width:50px;grid-row:span 2}
+ .long-verse .practice {padding:2px 10px 8px}
+ .long-verse #verse {line-height:1.55}
+ #studio:has(#picker:not([hidden])) {--pitch:104px;--shelf:clamp(104px,12.3dvh,126px);--head:clamp(65px,9dvh,92px);--board:min(100%,404px)}
+ #studio:has(#picker:not([hidden])) .study-top {height:0;padding:0}
+ #studio:has(#picker:not([hidden])) .study-top>span,#studio:has(#picker:not([hidden])) .study-top>svg {display:none}
+ #studio:has(#picker:not([hidden])) #home {position:absolute;top:var(--head);left:calc(50% - 1.5 * var(--pitch) - 40px);width:80px;height:80px}
+ #picker {width:var(--board);padding:0;margin:0 auto}
+ #studio #pick-title {height:var(--head);display:grid;place-items:center;font-size:30px}
+ #trail {margin:0 auto;max-width:none}
+ #lanterns {grid-template-columns:repeat(4,80px);grid-auto-rows:var(--shelf);column-gap:calc(var(--pitch) - 80px);row-gap:0;justify-content:center}
+ .station:first-child {grid-column:2}
+ .pick {height:80px;width:80px;clip-path:circle(50%);flex:none}
+ #studio .pick:focus-visible {outline-offset:-3px}
+ .choice-lamp {width:64px;height:75px}
+ .station span {font-size:13px;line-height:17px}
+ .nur-note {position:absolute;inset:0 4px auto;min-height:var(--head);margin:0;display:grid;align-content:center;font-size:17px;background:#1a3b46;pointer-events:none}
+ .nur-note:empty {display:none}
+}
+@media(max-width:391px){
+ #studio:has(#picker:not([hidden])) {--pitch:91px;--shelf:104px;--head:clamp(40px,6dvh,56px)}
+ .station:nth-child(4n),.station:nth-child(4n+2){transform:translateY(52px)}
+ #studio:has(#picker:not([hidden])) #home{top:calc(var(--head) + 52px)}
+ #studio #pick-title {font-size:26px}
 }
