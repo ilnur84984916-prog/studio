@@ -154,18 +154,23 @@ const HearingGames = (() => {
       b.setAttribute('aria-label', mode === 'whose' ? byId.get(v.s).name_ru : 'Фонарик с '+names[symbols.get(v)]);
       b.innerHTML = mode === 'whose' ? LessonArt.picture(v.s, 'game') : gameLamp(symbols.get(v));
     }
-    deck.replaceChildren(...buttons);
+    const confirm=document.createElement('button');
+    confirm.type='button';confirm.className='game-confirm';confirm.hidden=true;
+    confirm.innerHTML='<strong>✓</strong> Это он';
+    let selected=-1;
+    const holders=buttons.map(b=>{const box=document.createElement('div');box.className='game-option';box.append(b);return box});
+    deck.replaceChildren(...holders);
     slots.forEach((v,i) => draw(i));
     let playAll = true;
     function lock() {
-      replay.disabled = true;
+      replay.disabled = true;confirm.disabled=true;
       buttons.forEach(b => {b.disabled = true});
     }
     while (index < q.answers.length) {
       signal.throwIfAborted();
       lock();
       if (playAll) {
-        panel.dataset.phase = 'listen';
+        selected=-1;confirm.hidden=true;panel.dataset.phase = 'listen';
         buttons.forEach(b => b.classList.remove('hint'));
         try {
           if (q.cue) {
@@ -175,8 +180,9 @@ const HearingGames = (() => {
           }
           for (let i = 0; i < slots.length; i++) {
             if (!slots[i]) continue;
+            if(i || q.cue)await LessonMedia.wait(1500*(Progress.read().settings?.longWait?TurnTiming.longWait:1),signal);
             buttons[i].classList.add('sounding');
-            try { await LessonMedia.recite(slots[i].s, slots[i].a, signal) }
+            try { await speak(['first','second','third'][i],signal);await LessonMedia.recite(slots[i].s, slots[i].a, signal) }
             finally {buttons[i].classList.remove('sounding')}
           }
         } catch (error) {
@@ -190,18 +196,32 @@ const HearingGames = (() => {
         }
       }
       const correct = slots.indexOf(q.answers[index]);
-      if (mistakes >= 2) {
+      if (mistakes >= 2 && !buttons[correct].classList.contains('hint')) {
+        Journal.log('game.answer',{mode,result:'hint',verse:key(slots[correct])});
         buttons[correct].classList.add('hint');
         await speak('gameHint', signal);
       }
+      if(playAll && mistakes<2)await speak('confirmGame',signal);
       signal.throwIfAborted();
-      panel.dataset.phase = 'choose';
+      confirm.disabled=false;panel.dataset.phase = 'choose';
       replay.disabled = false;
       buttons.forEach((b,i) => {b.disabled = !slots[i] || (mistakes >= 2 && i !== correct)});
-      const tap = await waitForTap(signal);
+      let tap = await waitForTap(signal);
       lock();
       playAll = tap === replay;
       if (playAll) {note.textContent = LessonMedia.phrases[requests[mode]].ru; continue}
+      if(tap!==confirm){
+        selected=buttons.indexOf(tap);confirm.hidden=true;tap.classList.add('sounding');
+        panel.dataset.phase='preview';
+        try{
+          const v=slots[selected];await LessonMedia.recite(v.s,v.a,signal);
+          holders[selected].append(confirm);confirm.hidden=false;note.textContent='Это он?';
+        }catch{signal.throwIfAborted();await speak('network',signal)}
+        finally{tap.classList.remove('sounding')}
+        continue;
+      }
+      tap=buttons[selected];confirm.hidden=true;selected=-1;
+      Journal.log('game.answer',{mode,verse:tap.dataset.verse,result:tap===buttons[correct]?'correct':'error'});
       if (tap !== buttons[correct]) {
         clean = false; mistakes++;
         panel.dataset.phase = 'feedback';

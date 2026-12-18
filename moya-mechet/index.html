@@ -13,10 +13,14 @@
   <script defer src="js/art.js"></script>
   <script defer src="js/landscape.js"></script>
   <script defer src="js/content.js"></script>
+  <link rel="stylesheet" href="css/lesson2.css">
+  <script defer src="js/journal.js"></script>
   <script defer src="js/progress.js"></script>
   <script defer src="js/scene.js"></script>
   <script defer src="js/lesson-art.js"></script>
   <script defer src="js/media.js"></script>
+  <script defer src="js/turn.js"></script>
+  <script defer src="js/parent.js"></script>
   <script defer src="js/games.js"></script>
   <script defer src="js/lesson.js"></script>
 </head>
@@ -81,7 +85,7 @@
   </svg>
   <div id="garland" aria-label="Фонарики выученных сур" hidden></div>
   <header class="identity"><svg viewBox="-21 -21 42 42" aria-hidden="true"><use href="#flower"/></svg><h1>Моя мечеть</h1></header>
-  <div class="parent-mark" role="img" aria-label="Родительский уголок"><svg viewBox="-15 -15 30 30" aria-hidden="true"><use href="#parentMark"/></svg></div>
+  <button class="parent-mark" type="button" aria-label="Родительский уголок — удерживайте две секунды" title="Родительский уголок · удерживайте 2 секунды"><svg viewBox="-15 -15 30 30" aria-hidden="true"><use href="#parentMark"/></svg></button>
   <div id="actions"><button type="button" data-place="tower" aria-label="Минарет — азан и икамат"></button><button type="button" data-place="book" aria-label="Подставка с книгой — суры"></button><button type="button" data-place="nur" aria-label="Фонарик Нур — игры"></button></div>
   <p id="scene-message" role="status" hidden></p>
   <section id="studio" hidden aria-label="Занятие">
@@ -91,6 +95,7 @@
       <path d="M0 162q170-52 331 2t312 3q184-49 344-7t413-17v87H0Z" fill="#22464a"/>
     </svg>
     <header class="study-top"><button id="home" class="home-button" type="button" aria-label="Домой"></button><span>Моя мечеть</span><svg viewBox="-20 -20 40 40" aria-hidden="true"><use href="#flower"/></svg></header>
+    <button id="resume-lesson" hidden>▶ Продолжить</button>
     <section id="picker" hidden aria-labelledby="pick-title">
       <h2 id="pick-title">Выбери суру</h2>
       <div id="trail"><svg id="thread" aria-hidden="true"><path/></svg><div id="lanterns"></div></div>
@@ -100,10 +105,11 @@
       <div class="lesson-sheet">
         <div class="illustration"><div id="portrait"></div><h2 id="lesson-title"></h2><p id="verse-number"></p></div>
         <div class="practice">
-          <div class="guide-line"><span id="guide-art"></span><p id="cue" role="status"></p></div>
+          <div class="guide-line"><button type="button" id="guide-art" aria-label="Нур — послушать часть ещё раз"></button><p id="cue" role="status"></p><span id="child-lamp" role="img" aria-label="Твой фонарик"></span></div>
           <div class="verse-wrap"><p id="verse" dir="rtl" lang="ar"></p></div>
+          <div id="stones" role="group" aria-label="Части аята"></div>
           <div id="beads" role="img"></div>
-          <div class="controls"><button id="main-action" type="button"></button><button id="review-next" class="home-button" type="button" aria-label="Следующий выученный аят" hidden></button></div>
+          <div class="controls"><button id="main-action" type="button"></button><button id="exam-lock" hidden>🔒 Удерживать 2 с</button><button id="exam-practice" hidden>Повторить аят</button><button id="review-next" class="home-button" type="button" aria-label="Следующий выученный аят" hidden></button></div>
         </div>
       </div>
     </section>
@@ -117,6 +123,12 @@
     </section>
     <section id="reward" hidden aria-label="Новая звезда"><div id="flying-star"></div><div class="reward-caption"><div id="reward-nur"></div><h2 id="reward-title"></h2><p id="reward-note" role="status"></p></div></section>
   </section>
+  <dialog id="parent-dialog" aria-labelledby="parent-title">
+    <button id="parent-close" aria-label="Закрыть">×</button>
+    <h2 id="parent-title">Родительский уголок</h2>
+    <p id="parent-note" role="status"></p>
+    <div id="parent-buttons"></div>
+  </dialog>
   <dialog id="demoPanel" aria-labelledby="demoTitle">
     <form method="dialog"><h2 id="demoTitle">Просмотр сцены</h2><button aria-label="Закрыть панель">×</button></form>
     <label>Мечеть<select id="level"><option value="0">Начало</option><option value="1">Семь сур</option><option value="2">Всё построено</option></select></label>

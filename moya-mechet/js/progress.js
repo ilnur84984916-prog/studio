@@ -34,12 +34,14 @@ const Progress = (() => {
       save(p);
     });
   }
-  function award(surah,ayah,signal) {
+  function award(surah,ayah,signal,startedOnBonus=atLimit()) {
     return change(signal,(p,date)=>{
       const id=surah.n+':'+ayah.n;
-      if(p.learned[id] || count(p,date)>=limits.newAyahs)return false;
+      if(p.learned[id] || current(p)!==surah.n || (count(p,date)>=limits.newAyahs && !bonus(p)))return false;
+      if (startedOnBonus && !bonus(p))return false;
+      if (bonus(p) && (count(p,date)>=limits.newAyahs || startedOnBonus)) p.bonusUsed=date;
+      p.active=surah.n;
       p.learned[id]=date;
-      if(surah.ayahs.every(a=>p.learned[surah.n+':'+a.n]) && !p.surahs.includes(surah.n))p.surahs.push(surah.n);
       p.lessonDay=date;
       p.daily={date,count:count(p,date)};
       save(p);
@@ -78,12 +80,15 @@ const Progress = (() => {
     }
     since=active?now:null;
   }
-  function finished(p=read()) {
-    return count(p)>=limits.newAyahs || usage(Date.now())>=limits.minutes*60000;
+  function limitInfo(){
+    const newAyahs=count(read()),activeMs=usage(Date.now());
+    return {newAyahs,activeMs,countLimit:newAyahs>=limits.newAyahs,timeLimit:activeMs>=limits.minutes*60000};
   }
+  function atLimit(p=read()){return count(p)>=limits.newAyahs || usage(Date.now())>=limits.minutes*60000}
+  function finished(p=read()){return atLimit(p) && !bonus(p)}
   function scene() {
     const p = read();
-    return {...p, ayahs:Object.keys(p.learned).length, todayDone:p.lessonDay===today()};
+    return {...p, surahs:Object.keys(p.exams || {}).filter(id=>p.exams[id]==='passed').map(Number), ayahs:Object.keys(p.learned).length, todayDone:p.lessonDay===today()};
   }
   function gameTurn(source, kind, signal) {
     return change(signal, p => {
@@ -101,5 +106,38 @@ const Progress = (() => {
       save(p);
     });
   }
-  return {limits,read,count,start,award,scene,openDay,checkpoint,finished,gameTurn,gameAnswer};
+  function current(p=read()) {
+    const open=id=>p.exams?.[id]!=='passed';
+    if (p.active && open(p.active) && Content.order.includes(p.active)) return p.active;
+    const known=Object.entries(p.learned).sort((a,b)=>a[1].localeCompare(b[1])).reverse();
+    return known.map(([key])=>Number(key.split(':')[0])).find(open) || Content.order.find(open);
+  }
+  function bonus(p=read()) {return p.bonusDay===today() && p.bonusUsed!==today()}
+  function grant(signal) {
+    return change(signal,(p,date)=>{
+      if(p.bonusDay===date)return;
+      p.bonusDay=date;save(p);Journal.log('bonus',{date});
+    });
+  }
+  function setting(key,value,signal) {
+    return change(signal,p=>{p.settings??={};p.settings[key]=value;save(p)});
+  }
+  function submitExam(id,blob,signal) {
+    return change(signal,async p=>{
+      if(current(p)!==id || !Content.surahs.find(s=>s.n===id).ayahs.every(a=>p.learned[id+':'+a.n]))return false;
+      const attempt=crypto.randomUUID();
+      await LessonMedia.saveVoice('exam:'+id,{attempt,blob});
+      p.examTakes??={};p.examTakes[id]=attempt;p.exams??={};p.exams[id]='pending';p.active=id;
+      save(p);Journal.log('exam',{surah:id,result:'pending'});return true;
+    });
+  }
+  function gradeExam(id,result,attempt,signal) {
+    return change(signal,p=>{
+      if(current(p)!==id || p.exams?.[id]!=='pending' || p.examTakes?.[id]!==attempt)return false;
+      p.exams[id]=result;
+      if(result==='passed' && !p.surahs.includes(id))p.surahs.push(id);
+      p.active=result==='passed'?null:id;save(p);Journal.log('exam',{surah:id,result});return true;
+    });
+  }
+  return {current,limitInfo,atLimit,bonus,grant,setting,submitExam,gradeExam,today,limits,read,count,start,award,scene,openDay,checkpoint,finished,gameTurn,gameAnswer};
 })();

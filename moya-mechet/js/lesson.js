@@ -7,7 +7,18 @@
   const nurButton=document.querySelector('[data-place="nur"]');
   let entryButton=book;
   let session, introduction, selected, ayah, rounds, mic, review, reviewIndex, learned, step, busy;
-  let timer, opening, underway, allowNew, closing;
+  let timer, opening, underway, allowNew, closing, sessionKind;
+  let rehearsal=false,startedOnBonus=false;
+  let pieces=[], partIndex=0, completed=0, stonePage=0, stoneSlots=4, preview, pausedByDad=false, examMode=false;
+  const lesson=$('lesson'), main=$('main-action'), child=$('child-lamp');
+  child.innerHTML='<svg viewBox="5 2 54 81" aria-hidden="true"><path d="M25 17v-5a7 7 0 0 1 14 0v5" fill="none" stroke="#28616b" stroke-width="3"/><path d="m8 26 15-8 9-6 10 7 14 7-2 5H10Z" fill="#397f88" stroke="#285d68" stroke-width="2"/><path class="lamp-glass" d="m12 31 5 31 15 9 15-9 5-31Z" fill="#79d8d1" stroke="#2f7882" stroke-width="3"/><path d="m18 33 4 25 6 5-2-29Z" fill="#c7f5e1"/><path d="m37 39 2 6 6 1-5 4 1 6-5-4-5 3 2-6-4-4 6-1Z" fill="#fff3ba"/><path d="m15 61 17 7 17-7-2 7-15 9-15-9Z" fill="#327583"/><circle cx="32" cy="79" r="2" fill="#d5aa62"/></svg>';
+  function closeSession(reason){
+    clearInterval(timer);Progress.checkpoint(false);
+    if(sessionKind)Journal.log('session.end',{kind:sessionKind,reason});
+    sessionKind=null;session?.abort();session=null;preview?.abort();preview=null;
+    pausedByDad=false;media.pause(false);$('resume-lesson').hidden=true;
+    $('studio').classList.remove('paused');
+  }
   $('home').innerHTML=art.icon('home');
   $('review-next').innerHTML=art.icon('next');
   $('guide-art').innerHTML=$('reward-nur').innerHTML=art.nur;
@@ -17,8 +28,7 @@
     $('studio').scrollTop=0;
   }
   function home(){
-    clearInterval(timer); Progress.checkpoint(false);
-    session?.abort(); session=null;
+    closeSession('home');
     $('studio').hidden=true;
     $('actions').inert=false;
     world.classList.remove('studying');
@@ -28,11 +38,11 @@
     entryButton.focus({preventScroll:true});
   }
   $('home').onclick=home;
-  window.addEventListener('pagehide',()=>{clearInterval(timer);Progress.checkpoint(false);session?.abort()});
+  window.addEventListener('pagehide',()=>closeSession('pagehide'));
   document.addEventListener('visibilitychange',()=>{
-    if(session && !session.signal.aborted)Progress.checkpoint(!document.hidden && allowNew);
+    if(session && !session.signal.aborted)Progress.checkpoint(!document.hidden && allowNew && !media.paused);
   });
-  window.addEventListener('pageshow',e=>{if(e.persisted && session?.signal.aborted)home()});
+  window.addEventListener('pageshow',e=>{if(e.persisted && !$('studio').hidden)home()});
   function launch(fn){
     const signal=session.signal;
     fn(signal).catch(error=>{if(!signal.aborted)console.error(error)});
@@ -69,15 +79,16 @@
   }
   window.addEventListener('resize',trailLine);
   function picker(){
-    const p=Progress.read(),next=Content.order.find(id=>!p.surahs.includes(id));
+    const p=Progress.read(),next=Progress.current(p);
     show('picker');
     $('lanterns').replaceChildren(...Content.order.map(id=>{
       const station=document.createElement('div'), b=document.createElement('button');
       const name=surahs.get(id).name_ru, label=document.createElement('span');
       station.className='station'; label.textContent=name;
       b.type='button'; b.className='pick'; b.dataset.surah=id;
-      b.dataset.kind=p.surahs.includes(id)?'learned':id===next?'next':'available';
-      b.innerHTML=art.lamp(id); b.setAttribute('aria-label',name);b.onclick=()=>choose(id);
+      b.dataset.kind=p.exams?.[id]==='passed'?'learned':id===next?'next':'sleeping';
+      if(id===next && surahs.get(id).ayahs.every(a=>p.learned[id+':'+a.n]))b.dataset.exam='true';
+      b.innerHTML=art.lamp(id); b.setAttribute('aria-label',name+(b.dataset.exam?' — экзамен':b.dataset.kind==='sleeping'?' — спит':''));b.onclick=()=>choose(id);
       station.append(b,label);return station;
     }));
     $('pick-note').textContent='';trailLine();
@@ -98,7 +109,7 @@
   }
   async function finishDay(signal){
     if(closing)return;
-    closing=true;
+    closing=true;Journal.log('limit',Progress.limitInfo());
     $('lanterns').inert=true;
     if(!$('lesson').hidden)state('farewell',media.phrases.enough.ru,'done');
     await phrase('enough',signal);
@@ -106,20 +117,22 @@
     home();
   }
   function checkTime(){
-    if(!allowNew || !Progress.finished() || closing || opening || busy || !$('reward').hidden || !$('game').hidden)return;
+    if(media.paused || rehearsal || examMode || !allowNew || !Progress.finished() || closing || opening || busy || !$('reward').hidden || !$('game').hidden)return;
     if(!$('picker').hidden || (['ready','review','error'].includes(step) && !underway))launch(finishDay);
   }
   function openBook(){
     entryButton=book;
     $('scene-message').hidden=true;world.classList.remove('nur-speaking');
-    media.prime(); busy=false;closing=false;opening=true;underway=false;
+    closeSession('change');sessionKind='lesson';Journal.log('session.start',{kind:sessionKind});
+    media.prime(); busy=false;examMode=false;rehearsal=false;closing=false;opening=true;underway=false;
     session?.abort();session=new AbortController();
     const signal=session.signal;
-    allowNew=!Progress.finished(); Progress.checkpoint(allowNew && !document.hidden);
+    mic=childMicrophone(signal);mic.request();
+    allowNew=!Progress.finished(); Progress.checkpoint(allowNew && !document.hidden && !media.paused);
     let ticks=0;
     clearInterval(timer);
     timer=setInterval(()=>{
-      if(++ticks%10===0)Progress.checkpoint(allowNew && !document.hidden);
+      if(++ticks%10===0)Progress.checkpoint(allowNew && !document.hidden && !media.paused);
       checkTime();
     },1000);
     world.classList.add('studying');$('actions').inert=true;$('studio').hidden=false;
@@ -129,22 +142,26 @@
     introduction=(async()=>{
       const previous=await Progress.openDay(signal);
       signal.throwIfAborted();
+      review=false;selected=null;ayah=null;pieces=[];show('lesson');
+      lesson.classList.add('warmup');lesson.classList.remove('long-verse');
+      $('lesson-title').textContent='Встреча с Нуром';$('portrait').innerHTML=art.nur;
+      $('verse-number').textContent='';$('verse').replaceChildren();$('stones').replaceChildren();
+      $('beads').hidden=true;
+      state('welcome','','listen');await phrase('greeting',signal);
+      const greeting=await takeTurn('greeting',2,{record:false});
+      await phrase(greeting.heard?'heard':'begin',signal);
+      if(!Progress.read().settings?.introduced){
+        await phrase('firstLamp',signal);await takeTurn('intro',2,{record:false});
+        await phrase('mashallah',signal);await Progress.setting('introduced',true,signal);
+      }
+      lesson.classList.remove('warmup');
       if(previous){
         const [id,n]=previous.split(':').map(Number),s=surahs.get(id);
         const a=s?.ayahs.find(item=>item.n===n);
-        if(a){
-          review=true;displaySurah(s);setAyah(a);
-          await phrase('greeting',signal);await media.wait(2500,signal);await phrase('bismillah',signal);
-          await phrase('recall',signal);await recall(signal);return;
-        }
+        if(a){review=true;displaySurah(s);setAyah(a);await phrase('recall',signal);await recall(signal);return}
       }
       picker();
-      if(!allowNew){
-        await phrase('enough',signal);await phrase('tomorrow',signal);
-      }else{
-        await phrase('greeting',signal);await media.wait(2500,signal);await phrase('bismillah',signal);
-        if(!$('picker').hidden)$('pick-note').textContent='';
-      }
+      if(!allowNew){Journal.log('limit',Progress.limitInfo());await phrase('enough',signal);await phrase('tomorrow',signal)}
     })().finally(()=>{if(!signal.aborted)opening=false});
     introduction.catch(error=>{if(!signal.aborted)console.error(error)});
   }
@@ -162,10 +179,11 @@
       signal.throwIfAborted();
       world.classList.remove('nur-speaking');$('scene-message').hidden=true;
       if(!available){session=null;return}
+      sessionKind='game';Journal.log('session.start',{kind:sessionKind});
       world.classList.add('studying');$('actions').inert=true;$('studio').hidden=false;
       show(null);$('home').focus({preventScroll:true});
-      allowNew=true;Progress.checkpoint(!document.hidden);
-      clearInterval(timer);timer=setInterval(()=>Progress.checkpoint(!document.hidden),10000);
+      allowNew=true;Progress.checkpoint(!document.hidden && !media.paused);
+      clearInterval(timer);timer=setInterval(()=>Progress.checkpoint(!document.hidden && !media.paused),10000);
       await HearingGames.run('scene',2,signal,show);
       signal.throwIfAborted();home();
     });
@@ -176,10 +194,16 @@
     $('beads').hidden=review;
   }
   function state(name,cue,icon,enabled=false){
-    step=name;$('lesson').dataset.step=name;
+    step=name;lesson.dataset.step=name;
+    Journal.log('lesson.step',{step:name,surah:selected?.n,ayah:ayah?.n,round:rounds+1||1,part:partIndex+1});
+    $('exam-lock').hidden=name!=='examParent';$('exam-practice').hidden=name!=='examReady';
+    $('guide-art').disabled=!pieces.length || examMode || ['yourTurn','calibrate','award'].includes(name);
+    for(const stone of $('stones').children)stone.disabled=$('guide-art').disabled;
     $('cue').textContent=cue;
     const b=$('main-action');b.disabled=!enabled;b.innerHTML=art.icon(icon);
     b.setAttribute('aria-label',({ready:'Слушать',done:'Я сказал',error:'Повторить',review:'Слушать'})[name]||cue);
+    if(name==='yourTurn'){b.innerHTML=art.icon('done')+'<span>Я сказал</span>';b.setAttribute('aria-label','Я сказал')}
+    b.hidden=name==='examParent';
     $('review-next').hidden=true;
   }
   function ready(){
@@ -190,72 +214,206 @@
     ayah=a;rounds=0;underway=false;
     $('lesson').classList.toggle('long-verse',a.text.length>95);
     $('verse-number').textContent='Аят '+a.n+' из '+selected.count;
-    $('verse').textContent=a.text;fillBeads();
-    state('intro','Слушай','listen');
+    pieces=Content.parts[selected.n+':'+a.n];partIndex=0;completed=0;stonePage=0;
+    $('verse').replaceChildren();
+    a.text.split(' ').forEach((word,i)=>{
+      const span=document.createElement('span');span.textContent=word;
+      if(i)$('verse').append(' ');$('verse').append(span);
+    });
+    highlight(null);drawStones();fillBeads();state('intro','Слушай','listen');
   }
+  const stones=$('stones');
+  function pageSize(){
+    return pieces.length>stoneSlots ? stoneSlots-1 : stoneSlots;
+  }
+  function followPart(){
+    const size=pageSize();
+    stonePage=Math.floor(partIndex/size)*size;
+  }
+  new ResizeObserver(([entry])=>{
+    const width=entry.contentRect.width;
+    if(!width)return;
+    const style=getComputedStyle(stones), gap=parseFloat(style.columnGap);
+    const slots=Math.max(2,Math.min(4,Math.floor((width+gap)/(parseFloat(style.getPropertyValue('--stone-size'))+gap))));
+    if(slots!==stoneSlots){stoneSlots=slots;followPart();drawStones()}
+  }).observe(stones);
+  function drawStones(){
+    stones.replaceChildren();
+    if(examMode || review)return;
+    const size=pageSize(), disabled=$('guide-art').disabled;
+    pieces.slice(stonePage,stonePage+size).forEach((_,i)=>{
+      const n=i+stonePage,b=document.createElement('button');b.type='button';
+      b.className='pebble';b.classList.toggle('lit',n<completed);
+      b.classList.toggle('current',lesson.dataset.highlight===String(n));
+      b.setAttribute('aria-label','Послушать часть '+(n+1));b.dataset.part=n;
+      b.disabled=disabled;b.onclick=()=>replayPart(n);stones.append(b);
+    });
+    if(pieces.length>size){
+      const b=document.createElement('button');b.type='button';b.className='stone-next';
+      b.setAttribute('aria-label','Другие части');b.innerHTML=art.icon('next');b.disabled=disabled;
+      b.onclick=()=>{
+        stonePage=stonePage+size>=pieces.length?0:stonePage+size;
+        drawStones();stones.lastElementChild.focus({preventScroll:true});
+      };
+      stones.append(b);
+    }
+  }
+  function highlight(index){
+    const words=index==null?null:pieces[index]?.words;
+    [...$('verse').children].forEach((el,i)=>el.classList.toggle('muted',!!words && !words.includes(i)));
+    [...$('stones').children].forEach(el=>el.classList.toggle('current',index!=null && +el.dataset.part===index));
+  }
+  function syncPause(){
+    media.pause(pausedByDad||!!preview);
+    $('studio').classList.toggle('paused',pausedByDad);
+    $('resume-lesson').hidden=!pausedByDad;
+    Progress.checkpoint(allowNew && !document.hidden && !media.paused);
+  }
+  function togglePause(){
+    pausedByDad=!pausedByDad;
+    if(preview)preview.abort();
+    syncPause();Journal.log('lesson.pause',{paused:pausedByDad});
+  }
+  $('resume-lesson').onclick=togglePause;
+  async function replayPart(n){
+    if(!session || !pieces[n] || $('guide-art').disabled || pausedByDad)return;
+    preview?.abort();const controller=new AbortController();preview=controller;
+    const restore=lesson.dataset.highlight;
+    syncPause();highlight(n);
+    Journal.log('part.replay',{surah:selected.n,ayah:ayah.n,part:n+1});
+    try{await media.part(selected.n,ayah,pieces[n],controller.signal,true)}
+    catch{if(!controller.signal.aborted)$('cue').textContent=media.phrases.network.ru}
+    finally{if(preview===controller){preview=null;highlight(restore===''?null:Number(restore));syncPause()}}
+  }
+  $('guide-art').onclick=()=>replayPart(Math.min(partIndex,pieces.length-1));
   function choose(id){
-    if($('picker').hidden || closing)return;
-    const p=Progress.read(),s=surahs.get(id);
-    if(allowNew && Progress.finished(p)){if(!opening)launch(finishDay);return}
-    const known=s.ayahs.filter(a=>p.learned[id+':'+a.n]);
-    review=Progress.finished(p) || known.length===s.count;
-    if(review && !known.length){
-      if(!busy)launch(async signal=>{
-        busy=true;
-        try{await introduction;await phrase('enough',signal);await phrase('tomorrow',signal)}
-        finally{if(!signal.aborted)busy=false}
-      });
+    if($('picker').hidden || closing || busy)return;
+    const p=Progress.read(),s=surahs.get(id),current=Progress.current(p);
+    if(id!==current && p.exams?.[id]!=='passed'){
+      const active=$('lanterns').querySelector('[data-kind=next]');
+      active?.animate([{transform:'scale(1)'},{transform:'scale(1.17)'},{transform:'scale(1)'}],{duration:900});
+      busy=true;launch(async signal=>{try{await introduction;await phrase('finishThis',signal)}finally{if(!signal.aborted)busy=false}});
       return;
     }
-    // Complete the current farewell before learned-verse playback, even after repeated taps.
-    if(busy)return;
+    const known=s.ayahs.filter(a=>p.learned[id+':'+a.n]);
+    examMode=id===current && known.length===s.count;
+    rehearsal=false;review=!examMode && (Progress.finished(p)||id!==current);
+    if(review && !known.length){launch(async signal=>{await introduction;await phrase('tomorrow',signal)});return}
     displaySurah(s);learned=known;reviewIndex=0;
-    mic=media.microphone(session.signal);
-    setAyah(review?known[0]:s.ayahs.find(a=>!p.learned[id+':'+a.n]));
+    setAyah(review||examMode?known[0]:s.ayahs.find(a=>!p.learned[id+':'+a.n]));
     launch(async signal=>{
       await introduction;signal.throwIfAborted();
+      if(examMode){examReady();return}
       await phrase('listen',signal);ready();
     });
   }
-  async function read(signal) {
-    const duration=await media.recite(selected.n,ayah,signal);
+  function examReady(){
+    $('verse').replaceChildren();$('beads').hidden=true;$('verse-number').textContent='Экзамен';
+    state('examReady','Прочитаем всю суру','listen',true);
+  }
+  $('exam-practice').onclick=()=>{examMode=false;review=false;rehearsal=true;setAyah(learned[0]);ready()};
+  async function read(signal,index=null) {
+    lesson.dataset.highlight=index??'';
+    highlight(index);
+    const duration=index===null?await media.recite(selected.n,ayah,signal):await media.part(selected.n,ayah,pieces[index],signal);
+    highlight(null);lesson.dataset.highlight='';
     media.preload(selected.n,selected.ayahs[ayah.n]);
     return duration;
   }
+  async function takeTurn(kind,seconds,{surah=null,ayah=null,part=null,record=true}={}){
+    lesson.dataset.turn=kind;
+    if(part!==null){
+      followPart();lesson.dataset.highlight=String(part-1);drawStones();highlight(part-1);
+    }
+    state('calibrate','Твой фонарик скоро загорится','mic');
+    const result=await mic.turn({seconds,kind,record,surah,ayah,part,
+      onReady:()=>state('yourTurn','Твоя очередь','done',true),
+      onLevel:value=>child.style.setProperty('--level',value)});
+    lesson.dataset.highlight='';highlight(null);state('guide','','listen');return result;
+  }
+  async function repeatAfter(index,seconds,kind,signal){
+    const context={surah:selected.n,ayah:ayah.n,part:index===null?null:index+1};
+    let result=await takeTurn(kind,seconds,context);
+    if(result.reason==='silent'){
+      state('together','','together');await phrase('helpTogether',signal);await read(signal,index);
+      result=await takeTurn(kind,seconds,context);
+      if(result.reason==='silent'){state('guide','','listen');await phrase('listenAgain',signal)}
+    }
+    return result;
+  }
   async function round(signal){
-    state('reading','Слушай','listen');
     try{
-      await read(signal);
-      await Progress.start(signal);
+      if(review){state('reading','Слушай','listen');await read(signal);underway=false;ready();return}
+      if(!rehearsal)await Progress.start(signal);
       signal.throwIfAborted();
-      if(review){underway=false;ready();checkTime();return}
-      state('together','Теперь вместе','together');
-      await phrase('together',signal);
-      const duration=await read(signal);
-      state('guide','Теперь ты','mic');
-      await phrase('yourTurn',signal);
-      state('yourTurn','Теперь ты','mic');
-      const recording=await mic.take(Math.max(2000,duration*1300));
-      signal.throwIfAborted();
-      if(recording)media.saveVoice(selected.n+':'+ayah.n,recording);
-      state('compare','Слушай','listen');await read(signal);
-      if(recording){
-        state('echo','Послушай себя','mic');await phrase('hearYou',signal);await media.echo(recording,signal);
+      if(rounds===0){
+        while(completed<pieces.length){
+          partIndex=completed;followPart();drawStones();
+          state('reading','Слушай','listen');
+          const seconds=await read(signal,partIndex);
+          await repeatAfter(partIndex,seconds,'part',signal);completed++;drawStones();
+        }
+        state('reading','','listen');await phrase('whole',signal);
+        const seconds=await read(signal);await repeatAfter(null,seconds,'whole',signal);
+      }else{
+        state('reading','Слушай','listen');await read(signal);
+        state('together','','together');await phrase('together',signal);
+        const seconds=await read(signal);
+        const result=await repeatAfter(null,seconds,'whole',signal);
+        if(result.blob)await media.saveVoice(selected.n+':'+ayah.n,result.blob).catch(()=>{});
+        signal.throwIfAborted();state('compare','Слушай','listen');await read(signal);
+        if(result.blob){state('echo','','mic');await phrase('hearYou',signal);await media.echo(result.blob,signal)}
       }
       rounds++;fillBeads();
-      if(rounds===3)state('done','Я сказал','done',true);
-      else {await phrase('listen',signal);ready()}
-    }catch(err){
-      signal.throwIfAborted();
-      state('unavailable',media.phrases.network.ru,'retry');
-      await phrase('network',signal);
-      state('error','Попробуем ещё раз?','retry',true);
+      if(rounds===3 && rehearsal){
+        reviewIndex=(reviewIndex+1)%learned.length;
+        if(!reviewIndex){examMode=true;rehearsal=false;examReady()}
+        else {setAyah(learned[reviewIndex]);ready()}
+        return;
+      }
+      if(rounds===3)state('done','Зажги звезду','done',true);
+      else {state('guide','Слушай','listen');await phrase('listen',signal);ready()}
+    }catch(error){
+      signal.throwIfAborted();await phrase('network',signal);state('error','Попробуем ещё раз?','retry',true);
     }
   }
+  async function exam(signal){
+    Journal.log('exam',{surah:selected.n,result:'start'});
+    try{
+      let result;
+      for(let attempt=0;attempt<2;attempt++){
+        let total=0;
+        state('examTogether','','together');await phrase(attempt?'helpTogether':'examTogether',signal);
+        for(const a of selected.ayahs){$('verse').textContent=a.text;total+=await media.recite(selected.n,a,signal)}
+        $('verse').replaceChildren();await phrase('examSolo',signal);
+        result=await takeTurn('exam',total,{surah:selected.n});
+        if(result.reason!=='silent')break;
+      }
+      if(!result.blob){
+        Journal.log('exam',{surah:selected.n,result:'noVoice'});
+        await phrase('listenAgain',signal);examReady();
+        if(!mic.available)$('cue').textContent='Для записи папа может включить микрофон и снова открыть книгу.';
+        return;
+      }
+      if(!await Progress.submitExam(selected.n,result.blob,signal)){home();return}
+      signal.throwIfAborted();
+      state('examParent','','done');await phrase('callDad',signal);
+    }catch(e){signal.throwIfAborted();examReady();$('cue').textContent='Проверим звук и попробуем ещё раз.'}
+  }
+  ParentCorner.attachHold($('exam-lock'),true);
+  window.addEventListener('exam-result',event=>{
+    if(!$('studio').hidden)home();
+    session=new AbortController();entryButton=book;allowNew=false;
+    world.classList.add('studying');$('actions').inert=true;$('studio').hidden=false;
+    show('reward');const id=event.detail.result==='passed'?'passed':'practiceMore';
+    $('reward-title').textContent=surahs.get(event.detail.id).name_ru;
+    $('flying-star').hidden=id!=='passed';
+    launch(async signal=>{await Promise.all([phrase(id,signal),media.wait(2200,signal)]);home()});
+  });
   async function award(signal){
-    if(!await Progress.award(selected,ayah,signal)){home();return}
-    const p=Progress.read(), full=p.surahs.includes(selected.n);
-    show('reward');
+    if(!await Progress.award(selected,ayah,signal,startedOnBonus)){home();return}
+    const p=Progress.read(), full=selected.ayahs.every(a=>p.learned[selected.n+':'+a.n]);
+    show('reward');$('flying-star').hidden=false;
     $('reward-title').textContent=media.phrases.star.ru;
     $('reward-note').textContent='';
     const praise=['effort','mashallah','glad'][(Object.keys(p.learned).length-1)%3];
@@ -271,17 +429,26 @@
     await phrase('listen',signal);ready();
   }
   $('main-action').onclick=()=>{
-    if(closing)return;
+    if(closing || media.paused)return;
+    if(step==='yourTurn'){mic.finish('button');return}
+    if(step==='examReady'){launch(exam);return}
     if(step==='recallRetry'){media.prime();launch(recall);return}
     if(step==='done'){state('award','Твоя звезда','done');launch(award);return}
     if(!['ready','review','error'].includes(step))return;
-    if(!underway && allowNew && Progress.finished()){launch(finishDay);return}
+    if(!review && !rehearsal && !underway && allowNew && Progress.finished()){launch(finishDay);return}
+    if(!underway)startedOnBonus=Progress.atLimit();
     underway=true;media.prime();
-    if(!review)mic.request();
+
     launch(round);
   };
   $('review-next').onclick=()=>{
     reviewIndex=(reviewIndex+1)%learned.length;setAyah(learned[reviewIndex]);ready();
   };
-  document.addEventListener('keydown',e=>{if(e.key==='Escape' && !$('studio').hidden && !$('demoPanel').open)home()});
+  document.addEventListener('keydown',e=>{
+    if(e.code!=='Space' || !session || $('studio').hidden || document.querySelector('dialog[open]') || document.activeElement===$('exam-lock'))return;
+    e.preventDefault();if(e.repeat)return;
+    if(!media.paused && step==='yourTurn' && !lesson.hidden && Progress.read().settings?.withDad && mic.finish('space'))return;
+    togglePause();
+  });
+  document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.key==='Escape' && !$('studio').hidden && !$('demoPanel').open)home()});
 })();

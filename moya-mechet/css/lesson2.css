@@ -1,0 +1,92 @@
+.parent-mark {pointer-events:auto;cursor:pointer;background:transparent;z-index:1;width:80px;height:80px;top:8px;right:2%;border:0;touch-action:none;user-select:none}
+.parent-mark svg {border:1px solid currentColor;border-radius:50%;width:36px;height:36px;padding:5px}
+.holding {outline:3px solid #e8c17b;outline-offset:-5px}
+.studying .parent-mark {visibility:hidden}
+.pick[data-kind=sleeping] .choice-lamp {filter:grayscale(.85) brightness(.53);opacity:.74}
+.pick[data-exam]::after {content:'✦';position:absolute;right:4%;top:10%;color:#214f48;background:#ffe19b;border-radius:50%;padding:2px 6px}
+#studio #lesson {margin:0 auto;padding-bottom:0}
+.practice {padding:10px 24px 18px}
+#guide-art {border:0;background:transparent;padding:0;min-width:80px;min-height:80px}
+#child-lamp {display:grid;place-items:center;flex:none;width:80px;height:88px;opacity:.42;filter:saturate(.6)}
+#child-lamp svg {width:60px;height:76px}
+#lesson[data-step=yourTurn] .guide-line {display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
+#lesson[data-step=yourTurn] #child-lamp {
+  grid-area:1 / 2;width:128px;height:192px;position:relative;isolation:isolate;opacity:1;filter:none;
+}
+#lesson[data-step=yourTurn] #child-lamp::before {
+  content:"";position:absolute;inset:-8% -36%;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse,#fff9bd 8%,#90e4d7 38%,transparent 71%);
+  opacity:calc(.48 + .52 * var(--level,0));transform:scale(calc(.80 + .25 * var(--level,0)));
+}
+#lesson[data-step=yourTurn] #child-lamp svg {width:100%;height:100%;filter:drop-shadow(0 3px 4px #297c7944)}
+#lesson[data-step=yourTurn] .lamp-glass {fill:color-mix(in srgb,#64cfcb, #fff8ac calc(100% * var(--level,0)))}
+#lesson[data-step=yourTurn] #cue {grid-area:1 / 3;max-width:7em;z-index:1}
+#lesson[data-step=yourTurn] #guide-art {grid-area:1 / 1;justify-self:end;display:grid;place-items:center;opacity:.5}
+#lesson[data-step=yourTurn] #guide-art .guide {width:55px;height:64px;filter:none;animation:none}
+#lesson.warmup[data-step=yourTurn] #guide-art {display:none}
+#lesson[data-step=yourTurn] #portrait {opacity:.55}
+#studio #lesson[data-step=yourTurn] #main-action {animation:none;background:#276e71;color:#fff4d8;border-color:#235654;box-shadow:inset 0 0 0 3px #8ac6bd;width:auto;min-width:136px;padding:5px 16px}
+#main-action span {font:600 16px system-ui}
+#stones {--stone-size:80px;width:100%;gap:24px;display:flex;justify-content:center;align-items:center;max-width:100%}
+#stones:empty {display:none}
+#stones button {width:var(--stone-size);height:var(--stone-size);flex:none;border:0;background:none;color:#295955;position:relative}
+.pebble::after {content:'';position:absolute;inset:20px 10px;border-radius:58% 47% 40% 42%;background:linear-gradient(145deg,#b2b59b,#858f7e);border:1px solid #728575;box-shadow:inset 0 3px 3px #ffffff66,0 3px 0 #ad9f80}
+.pebble.current::after {outline:3px solid #477f77;outline-offset:3px}
+.pebble.lit::after {background:linear-gradient(145deg,#ffdf81,#d8a34c);border-color:#b38849}
+.stone-next svg {width:25px}
+.verse-wrap {min-height:66px;margin:0}#verse .muted {color:#998e79}
+#beads {margin:4px 0 12px}
+#lesson.warmup .verse-wrap,#lesson.warmup #guide-art {display:none}
+#lesson.warmup #portrait .guide {width:100%;height:auto}
+#lesson.warmup #cue {max-width:20em}
+#exam-lock,#exam-practice,#resume-lesson,#parent-dialog button,.game-confirm {border:1px solid #a48b61;border-radius:20px;background:#325e56;color:#fff2d6;min-width:80px;min-height:80px;padding:8px 14px}
+#exam-lock {touch-action:none;user-select:none}
+#resume-lesson {position:absolute;z-index:5;left:50%;top:40%;transform:translateX(-50%);font-size:22px}
+#studio.paused::after {content:'';position:absolute;inset:0;background:#14383de3;z-index:4}
+#parent-dialog {color:#264c47;background:#fff0d6;border:1px solid #ac9167;border-radius:24px;width:min(92vw,540px);padding:24px;overflow:auto;max-height:80dvh}
+#parent-dialog::backdrop {background:#133237c9}
+#parent-title {font:normal clamp(23px,3vw,34px)/1.2 Georgia,serif;padding-right:60px;margin:8px 0 12px}
+#parent-note {min-height:30px;font:20px/1.35 Georgia,serif;margin:12px 0}
+#parent-dialog button {font:17px/1.2 system-ui;cursor:pointer}
+#parent-dialog button:disabled {background:#dfd7bf;color:#625f53;cursor:default}
+#parent-dialog #parent-close {position:absolute;right:1px;top:0;background:none;color:#48685f;border:0;font-size:30px}
+#parent-buttons {display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+#parent-buttons:has(button:nth-child(3):last-child) {grid-template-columns:repeat(3,1fr)}
+.game-option {position:relative;display:grid;justify-items:center}
+.game-card.sounding {transform:scale(1.08);z-index:1}
+#game-cards:has(.sounding) .game-card:not(.sounding) {opacity:.38}
+.game-confirm {display:grid;align-content:center;justify-items:center;position:absolute;top:calc(100% + 6px);z-index:2;background:#377360;padding:4px 8px;white-space:nowrap;box-shadow:0 3px 10px #18383555}
+.game-confirm strong {font:32px/1 system-ui}
+#game-cards:has(.game-confirm:not([hidden])) {margin-bottom:92px}
+#studio:has(#game:not([hidden])) #game-replay {position:fixed;right:4vw;top:16px;margin:0}
+#studio:has(#game:not([hidden])) .study-top>svg {visibility:hidden}
+#game-replay {z-index:3}
+#studio:has(#game:not([hidden])) .study-top {pointer-events:none}
+#studio .study-top button {pointer-events:auto}
+@media(max-width:700px){
+ #studio #lesson {padding:0 8px}
+ .lesson-sheet {border-radius:16px}
+ #lesson .illustration {display:grid;grid-template-columns:76px 1fr;grid-template-rows:auto auto;align-content:center;padding:4px 16px;text-align:left}
+ #lesson #portrait {width:65px;grid-row:span 2}
+ #lesson #lesson-title {align-self:end;font-size:25px}
+ #lesson #verse-number {align-self:start}
+ #lesson .practice {padding:4px 4px 10px}
+ #lesson .guide-line {min-height:82px}
+ #lesson[data-step=yourTurn] #child-lamp {width:104px;height:156px}
+ #lesson[data-step=yourTurn] .guide-line {gap:5px}
+ #guide-art .guide {width:94px;height:104px}
+ #cue {font-size:19px}
+ #verse {font-size:32px;line-height:1.55}
+ .long-verse #verse {font-size:clamp(20px,5.9vw,29px);line-height:1.55}
+ .verse-wrap {min-height:50px}
+ #lesson.warmup .practice {min-height:205px}
+ #studio:has(#game:not([hidden])) #game-replay {right:10px;top:3px}
+ #parent-dialog {margin:8dvh auto auto;padding:16px}
+ #parent-buttons {grid-template-columns:1fr 1fr}
+}
+
+@media (min-width:701px){#studio #lesson.long-verse .practice{padding-top:0}#lesson.long-verse .guide-line .guide{height:104px;width:95px}}
+
+@media (max-width:700px) and (max-height:780px){
+  #lesson.long-verse[data-step=yourTurn] #beads {margin:0 0 4px}
+}
