@@ -66,6 +66,14 @@ const ParentCorner=(()=>{
       await Progress.setting('madhab',shafii?'ханафитский':'шафиитский',signal);settings();
     });
     button('Записать голос',voiceMenu);
+    // Лимиты занятия (Ильнур 19.12): время 10/15/20 мин, новых аятов в день 1 или 2.
+    const L=Progress.lim(p), times=[10,15,20];
+    button('Время занятия · '+L.minutes+' мин',async()=>{
+      await Progress.setting('minutes',times[(times.indexOf(L.minutes)+1)%times.length],signal);settings();
+    });
+    button('Новых аятов в день · '+L.newAyahs,async()=>{
+      await Progress.setting('newAyahs',L.newAyahs===1?2:1,signal);settings();
+    });
     const used=p.bonusDay===Progress.today();
     button(used?'Ещё один аят разрешён сегодня':'Разрешить ещё один аят сегодня',async()=>{
       await Progress.grant(signal);settings();

@@ -1,7 +1,9 @@
 'use strict';
 const Progress = (() => {
   const key = 'moya-mechet';
-  const limits = Object.freeze({newAyahs:2, minutes:10, azanSteps:1});
+  // Лимиты — из настроек родителя: время 10/15/20 мин (по умолчанию 20), новых аятов 1 или 2 (по умолчанию 1).
+  const limits = Object.freeze({azanSteps:1});
+  function lim(p=read()){const s=p.settings||{};return {newAyahs:s.newAyahs===2?2:1,minutes:[10,15,20].includes(s.minutes)?s.minutes:20,azanSteps:1}}
   const empty = () => ({v:1, learned:{}, surahs:[], lessonDay:'', daily:{date:'', count:0}});
   function today() {
     const d = new Date();
@@ -86,6 +88,9 @@ const Progress = (() => {
   const iqamaId=(p=read())=>Content.azan.iqamaIds[p.settings?.madhab==='шафиитский'?'шафиитский':'ханафитский'];
   const azanToday=(p,date=today())=>Object.entries(p.learned).filter(([k,d])=>d===date && isAzan(Number(k.split(':')[0]))).length;
   function azanDone(p=read()){return azanToday(p)>=limits.azanSteps && !bonus(p)}
+  const countAyahs=(p,date=today())=>Object.entries(p.learned).filter(([k,d])=>d===date && !isAzan(Number(k.split(':')[0]))).length;
+  // Новые аяты на сегодня кончились (повторять можно до конца времени).
+  function newDone(p=read()){return countAyahs(p)>=lim(p).newAyahs && !bonus(p)}
   function trackCurrent(id,p=read()){
     if(!isAzan(id))return current(p);
     if(p.exams?.[id]==='passed')return null;
@@ -96,10 +101,10 @@ const Progress = (() => {
   function award(surah,ayah,signal,startedOnBonus=atLimit()) {
     return change(signal,(p,date)=>{
       const id=surah.n+':'+ayah.n, azan=isAzan(surah.n);
-      if(p.learned[id] || trackCurrent(surah.n,p)!==surah.n || (count(p,date)>=limits.newAyahs && !bonus(p)))return false;
-      if (azan && azanToday(p,date)>=limits.azanSteps && !bonus(p))return false;
+      const L=lim(p), over=azan?azanToday(p,date)>=L.azanSteps:countAyahs(p,date)>=L.newAyahs;
+      if(p.learned[id] || trackCurrent(surah.n,p)!==surah.n || (over && !bonus(p)))return false;
       if (startedOnBonus && !bonus(p))return false;
-      if (bonus(p) && (count(p,date)>=limits.newAyahs || startedOnBonus || azan && azanToday(p,date)>=limits.azanSteps)) p.bonusUsed=date;
+      if (bonus(p) && (over || startedOnBonus)) p.bonusUsed=date;
       if(!azan)p.active=surah.n;
       p.learned[id]=date;if(p.partial)delete p.partial[id];
       p.lessonDay=date;
@@ -134,18 +139,21 @@ const Progress = (() => {
   function checkpoint(active) {
     const now=Date.now();
     if(since!==null){
-      const ms=Math.min(usage(now),limits.minutes*60000);
+      const ms=Math.min(usage(now),lim().minutes*60000);
       clock={date:today(),ms,through:now};
       try{localStorage.setItem(timeKey,JSON.stringify(clock))}catch{}
     }
     since=active?now:null;
   }
   function limitInfo(){
-    const newAyahs=count(read()),activeMs=usage(Date.now());
-    return {newAyahs,activeMs,countLimit:newAyahs>=limits.newAyahs,timeLimit:activeMs>=limits.minutes*60000};
+    const newAyahs=countAyahs(read()),activeMs=usage(Date.now());
+    const L=lim();
+    return {newAyahs,activeMs,countLimit:newAyahs>=L.newAyahs,timeLimit:activeMs>=L.minutes*60000};
   }
-  function atLimit(p=read()){return count(p)>=limits.newAyahs || usage(Date.now())>=limits.minutes*60000}
-  function finished(p=read()){return atLimit(p) && !bonus(p)}
+  // atLimit — новые аяты на сегодня уже взяты (новый аят тогда идёт за счёт «ещё одного» от родителя).
+  function atLimit(p=read()){return countAyahs(p)>=lim(p).newAyahs}
+  // finished — время занятия вышло: «на сегодня хватит».
+  function finished(p=read()){return usage(Date.now())>=lim(p).minutes*60000 && !bonus(p)}
   function scene() {
     const p = read();
     const azanId=Content.azan?.id, keys=Object.keys(p.learned);
@@ -238,5 +246,5 @@ const Progress = (() => {
       return true;
     });
   }
-  return {snapshot,mergeRemote,isAzan,iqamaId,azanDone,trackCurrent,setGift,partial,setPartial,fill,current,limitInfo,atLimit,bonus,grant,setting,markTranscription,coachLog,submitExam,gradeExam,today,limits,read,count,start,award,scene,openDay,checkpoint,finished,gameTurn,gameAnswer};
+  return {lim,newDone,snapshot,mergeRemote,isAzan,iqamaId,azanDone,trackCurrent,setGift,partial,setPartial,fill,current,limitInfo,atLimit,bonus,grant,setting,markTranscription,coachLog,submitExam,gradeExam,today,limits,read,count,start,award,scene,openDay,checkpoint,finished,gameTurn,gameAnswer};
 })();

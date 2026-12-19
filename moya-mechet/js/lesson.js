@@ -11,7 +11,8 @@
   let entryButton=book;
   let session, introduction, selected, ayah, rounds, mic, review, reviewIndex, learned, step, busy;
   let timer, opening, underway, allowNew, closing, sessionKind;
-  let rehearsal=false,startedOnBonus=false;
+  // practice — повторение выученного, когда новые аяты на сегодня кончились, а время ещё есть (19.12).
+  let rehearsal=false,startedOnBonus=false,practice=false;
   let pieces=[], partIndex=0, completed=0, stonePage=0, stoneSlots=4, preview, pausedByDad=false, examMode=false;
   const lesson=$('lesson'), main=$('main-action'), child=$('child-lamp');
   child.innerHTML='<svg viewBox="5 2 54 81" aria-hidden="true"><path d="M25 17v-5a7 7 0 0 1 14 0v5" fill="none" stroke="#28616b" stroke-width="3"/><path d="m8 26 15-8 9-6 10 7 14 7-2 5H10Z" fill="#397f88" stroke="#285d68" stroke-width="2"/><path class="lamp-glass" d="m12 31 5 31 15 9 15-9 5-31Z" fill="#79d8d1" stroke="#2f7882" stroke-width="3"/><path d="m18 33 4 25 6 5-2-29Z" fill="#c7f5e1"/><path d="m37 39 2 6 6 1-5 4 1 6-5-4-5 3 2-6-4-4 6-1Z" fill="#fff3ba"/><path d="m15 61 17 7 17-7-2 7-15 9-15-9Z" fill="#327583"/><circle cx="32" cy="79" r="2" fill="#d5aa62"/></svg>';
@@ -121,14 +122,14 @@
     home();
   }
   function checkTime(){
-    if(media.paused || rehearsal || examMode || !allowNew || !Progress.finished() || closing || opening || busy || !$('reward').hidden || !$('game').hidden)return;
+    if(media.paused || (rehearsal && !practice) || examMode || !allowNew || !Progress.finished() || closing || opening || busy || !$('reward').hidden || !$('game').hidden)return;
     if(!$('picker').hidden || !$('minaret').hidden || (['ready','review','error'].includes(step) && !underway))launch(finishDay);
   }
   function openBook(){
     entryButton=book;
     $('scene-message').hidden=true;world.classList.remove('nur-speaking');
     closeSession('change');sessionKind='lesson';Journal.log('session.start',{kind:sessionKind});
-    media.prime(); busy=false;examMode=false;rehearsal=false;closing=false;opening=true;underway=false;
+    media.prime(); busy=false;examMode=false;rehearsal=false;practice=false;closing=false;opening=true;underway=false;
     session?.abort();session=new AbortController();
     const signal=session.signal;
     mic=childMicrophone(signal);mic.request();
@@ -191,7 +192,7 @@
     entryButton=towerButton;
     $('scene-message').hidden=true;world.classList.remove('nur-speaking');
     closeSession('change');sessionKind='azan';Journal.log('session.start',{kind:sessionKind});
-    media.prime();busy=false;examMode=false;rehearsal=false;closing=false;opening=true;underway=false;
+    media.prime();busy=false;examMode=false;rehearsal=false;practice=false;closing=false;opening=true;underway=false;
     session=new AbortController();
     const signal=session.signal;
     mic=childMicrophone(signal);mic.request();
@@ -416,13 +417,16 @@
     }
     const known=s.ayahs.filter(a=>p.learned[id+':'+a.n]);
     examMode=id===current && known.length===s.count;
-    rehearsal=false;review=!examMode && (Progress.finished(p)||id!==current||azan && Progress.azanDone(p));
-    if(review && !known.length){launch(async signal=>{await introduction;await phrase(azan?'azanTomorrow':'tomorrow',signal)});return}
+    rehearsal=false;review=!examMode && (Progress.finished(p)||id!==current||Progress.isAzan(id) && Progress.azanDone(p));
+    practice=!examMode && !review && !Progress.isAzan(id) && Progress.newDone(p);
+    if((review||practice) && !known.length){launch(async signal=>{await introduction;await phrase(azan?'azanTomorrow':'tomorrow',signal)});return}
+    rehearsal=practice;
     displaySurah(s);learned=known;reviewIndex=0;
-    setAyah(review||examMode?known[0]:s.ayahs.find(a=>!p.learned[id+':'+a.n]));
+    setAyah(review||examMode||practice?known[0]:s.ayahs.find(a=>!p.learned[id+':'+a.n]));
     launch(async signal=>{
       await introduction;signal.throwIfAborted();
       if(examMode){examReady();return}
+      if(practice){await phrase('practiceToday',signal);await phrase('listen',signal);ready();return}
       // Первая часть новой суры (ничего ещё не выучено и не начато) — сценка «Новая сура».
       if(!Progress.isAzan(id) && !review && !rehearsal && !known.length && !Progress.partial(id+':1')){
         await phrase('newSurah',signal);await NewSurah.show(id,signal);
@@ -434,7 +438,7 @@
     renderVerse(null);$('beads').hidden=true;$('verse-number').textContent='Экзамен';
     state('examReady',selected?.n===AZAN?'Прочитаем весь азан':Progress.isAzan(selected?.n)?'Прочитаем весь икамат':'Прочитаем всю суру','listen',true);
   }
-  $('exam-practice').onclick=()=>{examMode=false;review=false;rehearsal=true;setAyah(learned[0]);ready()};
+  $('exam-practice').onclick=()=>{examMode=false;review=false;practice=false;rehearsal=true;setAyah(learned[0]);ready()};
   async function read(signal,index=null) {
     lesson.dataset.highlight=index??'';
     highlight(index);
@@ -555,7 +559,7 @@
       if(!review && !rehearsal && rounds<3){await Progress.setPartial(selected.n+':'+ayah.n,rounds,signal);refreshFill(selected.n)}
       if(rounds===3 && rehearsal){
         reviewIndex=(reviewIndex+1)%learned.length;
-        if(!reviewIndex){examMode=true;rehearsal=false;examReady()}
+        if(!reviewIndex && !practice){examMode=true;rehearsal=false;examReady()}
         else {setAyah(learned[reviewIndex]);ready()}
         return;
       }
@@ -619,6 +623,11 @@
       await phrase(iqama?'showParents':azan?'showMinaret':'show',signal);home();return;
     }
     if(azan && Progress.azanDone()){await phrase('azanTomorrow',signal);home();return}
+    if(!azan && Progress.newDone()){
+      learned=selected.ayahs.filter(a=>Progress.read().learned[selected.n+':'+a.n]);reviewIndex=0;
+      practice=true;rehearsal=true;review=false;show('lesson');setAyah(learned[0]);
+      await phrase('practiceToday',signal);await phrase('listen',signal);ready();return;
+    }
     show('lesson');setAyah(selected.ayahs.find(a=>!p.learned[selected.n+':'+a.n]));
     await phrase('listen',signal);ready();
   }
