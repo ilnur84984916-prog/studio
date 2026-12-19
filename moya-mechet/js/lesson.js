@@ -260,7 +260,7 @@
       const lights=document.createElement('span');lights.className='game-lights';lights.setAttribute('aria-label','Выучено '+have+' из 2');
       lights.textContent='●'.repeat(have)+'○'.repeat(2-have);
       lights.insertAdjacentHTML('beforeend',Array.from({length:2},(_,i)=>
-        '<svg aria-hidden="true" viewBox="-12 -14 24 28"'+(i<have?' class="lit"':'')+'><use href="#littleLight"/></svg>').join(''));
+        '<svg aria-hidden="true" viewBox="-8 -13 16 26"'+(i<have?' class="lit"':'')+'><use href="#littleLight"/></svg>').join(''));
       $('scene-message').append(' ',lights);
     }
     launch(async signal=>{
@@ -278,7 +278,10 @@
     });
   });
   function refreshFill(id){
-    if(selected?.n===id || id===undefined)$('portrait').innerHTML=art.picture(id??selected.n,'lesson',Progress.fill(id??selected.n));
+    if(selected?.n!==id && id!==undefined)return;
+    const current=id??selected.n, fill=Progress.fill(current);
+    $('portrait').innerHTML=art.picture(current,'lesson',fill);
+    lesson.style.setProperty('--surah-light',fill*100+'%');
   }
   // Игры открываются, когда выучены 2 аята подряд одной суры: сколько из двух уже есть.
   function gamesProgress(){
@@ -420,6 +423,10 @@
     launch(async signal=>{
       await introduction;signal.throwIfAborted();
       if(examMode){examReady();return}
+      // Первая часть новой суры (ничего ещё не выучено и не начато) — сценка «Новая сура».
+      if(!Progress.isAzan(id) && !review && !rehearsal && !known.length && !Progress.partial(id+':1')){
+        await phrase('newSurah',signal);await NewSurah.show(id,signal);
+      }
       await phrase('listen',signal);ready();
     });
   }
