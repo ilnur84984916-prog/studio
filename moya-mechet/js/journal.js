@@ -7,13 +7,16 @@ const Journal = (() => {
     device=localStorage.getItem('moya-mechet-device') || uuid();
     localStorage.setItem('moya-mechet-device',device);
   } catch {device=uuid()}
-  function log(type,data={},eventSession=sessionId) {
+  // urgent — при уходе со страницы: IndexedDB может не успеть, поэтому сразу синхронно в localStorage
+  // (sync.js отправляет и эти события, а потом удаляет).
+  function log(type,data={},eventSession=sessionId,{urgent=false}={}) {
     if(type==='session.start')eventSession=sessionId=uuid();
     const event={v:1,id:uuid(),time:new Date().toISOString(),device,sessionId:eventSession,type,data};
     if(type==='session.end')sessionId=null;
     function fallback(){
       try {localStorage.setItem('moya-mechet-event-'+event.id,JSON.stringify(event))}catch{}
     }
+    if(urgent){fallback();return}
     function append(conn){
       try{
         const tx=conn.transaction('events','readwrite');
@@ -33,5 +36,5 @@ const Journal = (() => {
     });
     db.then(append,fallback);
   }
-  return {log,get sessionId(){return sessionId}};
+  return {log,get sessionId(){return sessionId},get device(){return device}};
 })();

@@ -90,3 +90,149 @@
 @media (max-width:700px) and (max-height:780px){
   #lesson.long-verse[data-step=yourTurn] #beads {margin:0 0 4px}
 }
+
+.verse-wrap {padding:0 10px 6px;gap:4px;box-sizing:border-box}
+#lesson #verse {line-height:2.35;word-spacing:.16em}
+#verse span {white-space:nowrap}
+#transcription {margin:0 auto;width:100%;font:500 clamp(17px,1.4vw,21px)/1.45 system-ui;color:#264c47;text-wrap:pretty}
+#lesson .verse-wrap .muted {color:#766d5c}
+#transcription:has(.muted) span:not(.muted) {color:#174f4a;text-decoration:underline;text-underline-offset:.2em}
+.surah-field {grid-column:1/-1;display:grid;gap:6px;font:16px system-ui}
+.surah-field select {padding:10px;font:inherit;border:1px solid #a48b61;border-radius:10px;background:#fff9e9;color:#264c47}
+@media(max-width:700px){
+  .verse-wrap {padding:0 5px 5px}
+  #transcription {font-size:16px}
+  #lesson.long-verse #transcription {font-size:15px;line-height:1.4}
+}
+@media(max-width:700px) and (max-height:800px){
+  #studio:has(#lesson.long-verse:not([hidden])) .study-top {height:0;padding:0}
+  #studio:has(#lesson.long-verse:not([hidden])) .study-top>:not(#home) {display:none}
+  #studio:has(#lesson.long-verse:not([hidden])) #home {position:absolute;top:2px;left:8px}
+  #studio #lesson.long-verse {padding-top:3px}
+  #lesson.long-verse .illustration {padding-left:88px;min-height:80px;grid-template-columns:55px 1fr}
+  #lesson.long-verse #portrait {width:50px}
+}
+@media(max-width:700px){
+  #lesson.long-verse:has(#stones:not(:empty)) .practice {
+    display:grid;grid-template-columns:80px minmax(85px,1fr) minmax(126px,1fr);
+    justify-items:center;align-content:center;align-items:center;
+  }
+  #lesson.long-verse:has(#stones:not(:empty)) :is(.guide-line,.controls) {display:contents}
+  #lesson.long-verse:has(#stones:not(:empty)) #guide-art {grid-area:1 / 1 / 3 / 2}
+  #lesson.long-verse:has(#stones:not(:empty)) #child-lamp {grid-area:1 / 2 / 3 / 3}
+  #lesson.long-verse:has(#stones:not(:empty)) #cue {
+    grid-area:1 / 3;align-self:end;text-align:center;font-size:16px;margin:5px 0;
+  }
+  #studio #lesson.long-verse:has(#stones:not(:empty)) #main-action {
+    grid-area:2 / 3;align-self:start;min-width:80px;padding-inline:12px;
+  }
+  #lesson.long-verse :is(.verse-wrap,#stones,#beads) {grid-column:1/-1}
+}
+#parent-buttons:has(.surah-field) {grid-template-columns:1fr 1fr}
+.surah-field select {width:100%}
+
+@media(min-width:701px){
+  #studio #lesson.long-verse {max-width:1280px}
+  #lesson.long-verse .lesson-sheet {grid-template-columns:26% minmax(0,1fr)}
+  #lesson.long-verse:has(#stones:not(:empty)) .practice {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;
+    align-content:center;justify-items:center;
+  }
+  #lesson.long-verse :is(.guide-line,.verse-wrap) {grid-column:1/-1}
+  #lesson.long-verse #stones {grid-column:1;grid-row:3}
+  #lesson.long-verse #beads {grid-column:1;grid-row:4}
+  #lesson.long-verse .controls {grid-column:2;grid-row:3 / span 2}
+}
+
+/* Нур-тренер: ответ принят — фонарик сына вспыхивает золотом (без звука и без цифр для ребёнка). */
+#child-lamp.accepted {opacity:1;filter:none;animation:lamp-accepted .9s ease-out}
+@keyframes lamp-accepted {
+  0% {filter:drop-shadow(0 0 0 #ffd54a00);transform:scale(1)}
+  35% {filter:drop-shadow(0 0 16px #ffd54a) brightness(1.15);transform:scale(1.12)}
+  100% {filter:drop-shadow(0 0 0 #ffd54a00);transform:scale(1)}
+}
+@media (prefers-reduced-motion:reduce) {#child-lamp.accepted {animation:none;filter:drop-shadow(0 0 10px #ffd54a)}}
+/* Родительский уголок: список оценок тренера. */
+.coach-list {grid-column:1/-1;margin:0 0 8px;padding:0 0 0 1.4em;font:15px/1.45 system-ui;color:#264c47;max-height:46dvh;overflow:auto}
+.coach-list li {padding:2px 0;border-bottom:1px solid #e3d3b3}
+.coach-list.exam {max-height:30dvh}
+.coach-hint {margin:8px 0 4px;font:15px system-ui;color:#48685f}
+
+/* Зал минарета: подвесные фонари в нишах с песочной инкрустацией. */
+#minaret {position:relative;text-align:center;padding:0 12px;margin:clamp(0px,3vh,30px) auto 0}
+.hall-crest {width:136px;margin:0 auto 4px;line-height:0}
+#studio #minaret-title {color:#fff0d3;font:400 clamp(36px,6.6vh,60px)/1.12 Georgia,serif;margin:0 0 clamp(16px,4vh,46px)}
+.minaret-choices {display:flex;justify-content:center;align-items:start;gap:clamp(20px,3vw,48px)}
+.minaret-choice {position:relative;isolation:isolate;width:clamp(140px,24vh,225px);aspect-ratio:202/268;
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3%;
+  padding:0 6px 12px;border:0;border-radius:48% 48% 6px 6px;background:none;color:#f5e1b8}
+.hall-niche {position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.minaret-choice::before {content:"";position:absolute;inset:12% 5% 7%;z-index:-1;
+  background:radial-gradient(ellipse at 50% 53%,#ffd98036,transparent 65%)}
+.minaret-choice[data-kind=sleeping]::before {opacity:0}
+.minaret-choice :is(.choice-lamp,.listen-icon) {width:65%;height:58%;overflow:visible}
+.minaret-choice[data-kind=next] .choice-lamp {filter:drop-shadow(0 0 6px #efc16b80)}
+.minaret-choice[data-kind=sleeping] .choice-lamp {filter:grayscale(.72) brightness(.77)}
+.minaret-choice[data-kind=sleeping] .hall-niche {opacity:.72}
+.minaret-choice span {margin-bottom:8%;font:400 clamp(16px,2.9vh,25px)/1.18 Georgia,serif}
+.minaret-choice[data-kind=sleeping] span {color:#becdc1}
+@media (hover:hover) {.minaret-choice:hover :is(.choice-lamp,.listen-icon) {transform:translateY(-3px)}}
+@media(max-width:700px) {
+  #minaret {margin:clamp(16px,6dvh,60px) auto 0}
+  .minaret-choices {flex-wrap:wrap;gap:10px 18px;max-width:460px;margin:auto}
+  .minaret-choice {width:min(36vw,17.4dvh,150px)}
+  .minaret-choice span {font-size:clamp(17px,4.7vw,22px)}
+  #studio #minaret-title {margin-bottom:22px}
+}
+/* В азане камушки частей — бусины повторов (на «Аллаху акбар» в начале — четыре). */
+#lesson.azan .pebble::before {border-radius:50%}
+#lesson.azan .pebble {border-radius:50%}
+#lesson.azan .pebble.lit {filter:drop-shadow(0 0 8px #ffd56a) saturate(1.3)}
+
+/* На телефоне подсказка Нура на экране минарета — под выбором, а не поверх заголовка. */
+#minaret .nur-note {position:static;min-height:22px;margin:3vh auto 0;background:none;display:block}
+#minaret .nur-note:empty {display:none}
+
+
+/* Родительский уголок: запись голоса. */
+.rec-list {grid-column:1/-1;display:grid;gap:8px;max-height:52dvh;overflow:auto;padding-right:4px}
+.rec-row {display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;border-bottom:1px solid #e3d3b3;padding:4px 0}
+.rec-row p {margin:0;font:15px/1.35 system-ui;color:#264c47}
+.rec-row.done p::before {content:'✓ ';color:#2f7a5d}
+#parent-dialog .rec-row button {min-width:56px;min-height:56px;padding:6px 10px;font-size:15px}
+#parent-dialog .rec-row button.rec {min-width:132px}
+#parent-dialog .rec-row button.recording {background:#a1514a}
+@media (max-width:700px) {.rec-row {grid-template-columns:1fr auto auto} .rec-row p {grid-column:1/-1}}
+
+/* Строгий тренер (опыт): пропущенное слово ненадолго подчёркивается (для взрослого рядом; ребёнку без слов «ошибка»). */
+#verse span.missed {text-decoration:underline wavy #c0603d;text-underline-offset:10px;text-decoration-thickness:2px}
+
+/* У каждой звезды есть матовое гнездо и золотые грани. */
+#beads {gap:16px;height:44px}
+#beads::before {display:none}
+#beads i,#beads i.on {display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:0;background:none;box-shadow:none}
+#beads i svg {width:100%;height:100%;overflow:visible}
+#beads .star-body {fill:#e9ddc0;stroke:#c8b78f;stroke-width:1;stroke-linejoin:round}
+#beads .star-facet {fill:#fff4cf;opacity:.24}
+#beads .on .star-body {fill:url(#roundGold);stroke:#af762d;stroke-width:1.15}
+#beads .on .star-facet {fill:#fff1a7;opacity:.85}
+#beads .on svg {filter:drop-shadow(0 1px 1px #a0734180) drop-shadow(0 0 5px #ffcd69)}
+#beads .new svg {animation:star-kindle .95s ease-out}
+@keyframes star-kindle {
+  0% {transform:scale(.62) rotate(-18deg);filter:brightness(.88)}
+  48% {transform:scale(1.25) rotate(4deg);filter:brightness(1.15) drop-shadow(0 0 10px #ffc459)}
+  100% {transform:scale(1)}
+}
+@media(max-width:700px) {#beads {gap:13px;height:37px} #beads i,#beads i.on {width:35px;height:35px}}
+@media(prefers-reduced-motion:reduce) {#beads .new svg {animation:none}}
+
+/* В облачке остаётся доступное описание пары фонариков. */
+.game-lights {display:inline-flex;align-items:center;gap:1px;font-size:0;vertical-align:middle}
+.game-lights svg {width:23px;height:29px;color:#90aaa6}
+.game-lights svg.lit {color:#ffe59c;--pane:#bf823c;filter:drop-shadow(0 0 4px #f1bd61)}
+
+/* Видео-награда: на весь экран поверх всего, нажатие — пропустить. */
+.reward-video {position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#0e2433;cursor:pointer;animation:rv-in .25s ease-out}
+.reward-video video {width:100%;height:100%;object-fit:contain}
+.reward-video.out {opacity:0;transition:opacity .25s}
+@keyframes rv-in {from{opacity:0}to{opacity:1}}

@@ -1,18 +1,22 @@
 'use strict';
 let playing;
-for(const n of Content.order){
-  const s=Content.surahs.find(item=>item.n===n);
+// Азан — в конце списка: шаги, части — произнесения (нарезка открытой записи, её проверяет Ильнур на слух).
+for(const n of [...Content.order,Content.azan.id]){
+  const s=Content.surahs.find(item=>item.n===n), azan=n===Content.azan.id;
   const section=document.createElement('details'), summary=document.createElement('summary');
-  summary.textContent=n+' · '+s.name_ru;section.append(summary);
+  summary.textContent=azan?'Азан · нарезка записи':n+' · '+s.name_ru;section.append(summary);
   for(const a of s.ayahs){
     const row=document.createElement('article'),label=document.createElement('strong');
-    label.textContent='Аят '+a.n+' ';row.append(label);
+    const parts=Content.parts[n+':'+a.n];
+    label.textContent=(azan?'Шаг ':'Аят ')+a.n+' · '+(azan?'произнесений ':'частей ')+parts.length;row.append(label);
     const words=a.text.split(' ');
-    Content.parts[n+':'+a.n].forEach((part,index)=>{
+    parts.forEach((part,index)=>{
       const b=document.createElement('button'),arabic=document.createElement('bdi');
       arabic.lang='ar';arabic.dir='rtl';arabic.textContent=part.words.map(i=>words[i]).join(' ');
       b.append('▶ '+(index+1)+' · ',arabic);const key=[n,a.n,index+1].join(':');
-      b.title=key+' · '+part.from+'–'+part.to+' с';
+      const timing=document.createElement('small');
+      timing.textContent=part.from.toLocaleString('ru')+'–'+part.to.toLocaleString('ru')+' с';
+      b.append(timing);b.title=key+' · '+timing.textContent;
       b.onclick=async()=>{
         playing?.abort();const controller=new AbortController();playing=controller;
         document.querySelector('.active')?.classList.remove('active');b.classList.add('active');

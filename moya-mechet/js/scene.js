@@ -14,6 +14,7 @@ function sceneFromProgress(progress) {
   const n = lamps.length;
   return {stars:Math.min(164,Math.max(0,Math.floor(progress.ayahs)||0)), lamps,
     door:n>=3, windows:n>=7, dome:n>=12, garden:n>=23, minaret:!!progress.azan,
+    floors:Math.min(7,Math.max(0,progress.azanSteps||0)),
     carpets:!!progress.iqama, bright:!!progress.todayDone, gift:!!progress.gift};
 }
 
@@ -94,18 +95,20 @@ function sceneFromProgress(progress) {
     const changed = key => {
       if(!lastState) return false;
       if(key.startsWith('lamp-')) return !lastState.lamps.includes(Number(key.slice(5)));
+      if(key.startsWith('floors-')) return lastState.floors!==Number(key.slice(7));
       return !lastState[key];
     };
     const part=(key,markup)=>`<g data-part="${key}"${changed(key)?' class="new-part"':''}>${markup}</g>`;
     const object=(key,x,y,z,body)=>group(x,y,z,`<g class="touch-art">${body}</g>`,`id="art-${key}" class="scene-object"`);
     svg.setAttribute('viewBox',`0 0 ${l.w} ${l.h}`);
     const texture=`<svg width="${l.w}" height="${l.h}" opacity=".052" aria-hidden="true"><rect width="100%" height="100%" filter="url(#paper)"/></svg>`;
-    const gift = l.mobile ? [l.w*.516,l.by+18,.84] : [l.mx+70,s.lamps.length>14?l.by:l.baseY+102,.98];
+    // Свёрток-подарок крупный: появляется редко, сын должен его заметить.
+    const gift = l.mobile ? [l.w*.516,l.by+12,1.3] : [l.mx+70,s.lamps.length>14?l.by:l.baseY+102,1.5];
     document.querySelector('#drawing').innerHTML=Landscape.sky(l,s,light.value==="0")+Landscape.hills(l)+Landscape.ground(l)+
       (s.garden?part('garden',garden(l)):'')+courtyard(l)+
-      object('tower',l.tx,l.ty,l.ts,s.minaret?part('minaret',Art.tower(true)):Art.tower(false))+
+      object('tower',l.tx,l.ty,l.ts,s.minaret?part('minaret',Art.tower(true)):part('floors-'+s.floors,Art.tower(false,s.floors)))+
       group(l.mx,l.baseY,l.ms,Art.mosque(s,part))+
-      (s.gift?part('gift',group(...gift,use('giftArt'))):'')+plinth(l)+
+      (s.gift?part('gift',object('gift',...gift,use('giftArt'))):'')+plinth(l)+
       object('book',l.bx,l.by,l.bs,use('bookArt'))+
       ellipse(l.nx,l.ny+69*l.ns,33*l.ns,5*l.ns,'#45655d')+
       object('nur',l.nx,l.ny,l.ns,`<g class="nur-swing"><g class="nur-light">${ellipse(0,0,84,86,'url(#halo)')}</g>${use('nurArt')}</g>`)+
@@ -119,20 +122,25 @@ function sceneFromProgress(progress) {
       const width=Math.max(80,w*l.scale),height=Math.max(80,h*l.scale);
       Object.assign(button.style,{left:(x*l.scale-width/2)+'px',top:(y*l.scale-height/2)+'px',width:width+'px',height:height+'px'});
     }
-    hit('tower',l.tx,l.ty+(s.minaret?-130:-10)*l.ts,88*l.ts,(s.minaret?291:72)*l.ts);
+    const towerTop = s.minaret ? -285 : [-28,-74,-112,-147,-181,-201,-230,-285][s.floors];
+    hit('tower',l.tx,l.ty+(towerTop+12)*l.ts/2,88*l.ts,(12-towerTop)*l.ts);
     hit('book',l.bx,l.by-7*l.bs,167*l.bs,127*l.bs);
     hit('nur',l.nx,l.ny-4*l.ns,90*l.ns,135*l.ns);
+    const giftButton=document.querySelector('[data-place="gift"]');
+    if(giftButton){giftButton.hidden=!s.gift;if(s.gift)hit('gift',gift[0],gift[1],70*gift[2],70*gift[2])}
     lastState=s;
   }
 
   for(const button of document.querySelectorAll('[data-place]')) {
     const key=button.dataset.place;
     const art=()=>document.querySelector('#art-'+key);
-    button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse') art().classList.add('lit')});
-    button.addEventListener('pointerleave',()=>art().classList.remove('lit'));
+    // Предмет может исчезнуть со сцены (свёрток-подарок после прослушивания) — проверяем, что он есть.
+    button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse') art()?.classList.add('lit')});
+    button.addEventListener('pointerleave',()=>art()?.classList.remove('lit'));
     let timer;
     button.addEventListener('click',()=>{
       const node=art();
+      if(!node)return;
       node.classList.remove('responding');
       node.getBoundingClientRect();
       node.classList.add('responding');

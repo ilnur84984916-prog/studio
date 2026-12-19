@@ -5,7 +5,11 @@ const HearingGames = (() => {
   const requests = {next:'gameNext', order:'gameOrder', whose:'gameWhose'};
   const byId = new Map(Content.surahs.map(s => [s.n, s]));
   const key = item => item.s + ':' + item.a.n;
-  const seconds = item => Content.marks[key(item)].end_s;
+  // В играх у шага азана звучит только первое произнесение — иначе вопрос длится минуты («Собери азан»).
+  const azanItem = item => Progress.isAzan(item.s);
+  const firstPart = item => Content.parts[key(item)][0];
+  const seconds = item => azanItem(item) ? firstPart(item).to - firstPart(item).from : Content.marks[key(item)].end_s;
+  const sound = (item, signal) => azanItem(item) ? LessonMedia.part(item.s, item.a, firstPart(item), signal) : LessonMedia.recite(item.s, item.a, signal);
   const pick = list => list[Math.floor(Math.random() * list.length)];
   function shuffled(items) {
     const list = [...items];
@@ -107,7 +111,7 @@ const HearingGames = (() => {
   }
 
   async function speak(id, signal) {
-    note.textContent = LessonMedia.phrases[id].ru;
+    note.textContent = LessonMedia.text(id);
     await LessonMedia.say(id, signal);
   }
   function waitForTap(signal) {
@@ -175,14 +179,14 @@ const HearingGames = (() => {
         try {
           if (q.cue) {
             panel.classList.add('reading');
-            await LessonMedia.recite(q.cue.s, q.cue.a, signal);
+            await sound(q.cue, signal);
             panel.classList.remove('reading');
           }
           for (let i = 0; i < slots.length; i++) {
             if (!slots[i]) continue;
             if(i || q.cue)await LessonMedia.wait(1500*(Progress.read().settings?.longWait?TurnTiming.longWait:1),signal);
             buttons[i].classList.add('sounding');
-            try { await speak(['first','second','third'][i],signal);await LessonMedia.recite(slots[i].s, slots[i].a, signal) }
+            try { await speak(['first','second','third'][i],signal);await sound(slots[i], signal) }
             finally {buttons[i].classList.remove('sounding')}
           }
         } catch (error) {
@@ -214,7 +218,7 @@ const HearingGames = (() => {
         selected=buttons.indexOf(tap);confirm.hidden=true;tap.classList.add('sounding');
         panel.dataset.phase='preview';
         try{
-          const v=slots[selected];await LessonMedia.recite(v.s,v.a,signal);
+          const v=slots[selected];await sound(v,signal);
           holders[selected].append(confirm);confirm.hidden=false;note.textContent='Это он?';
         }catch{signal.throwIfAborted();await speak('network',signal)}
         finally{tap.classList.remove('sounding')}
@@ -275,7 +279,7 @@ const HearingGames = (() => {
     }
     panel.dataset.phase = 'thanks';
     deck.replaceChildren(); sequence.hidden = true; replay.hidden = true;
-    title.textContent = LessonMedia.phrases.gameThanks.ru;
+    title.textContent = LessonMedia.text('gameThanks');
     note.textContent = '';
     await Promise.all([LessonMedia.say('gameThanks',signal),LessonMedia.wait(1750,signal)]);
     return true;

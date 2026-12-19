@@ -33,8 +33,23 @@ const LessonMedia = (() => {
     return voices.sort((a,b)=>Number(b.default)-Number(a.default))[0];
   }
   synth?.getVoices();
+  // Язык Нура (решение Ильнура 17.12: оба языка, переключатель у родителя). Голос — записи родителя
+  // («nur:<язык>:<фраза>»); без записи — русский синтез браузера (татарского синтеза в браузерах нет).
+  const lang=()=>{try{return Progress.read().settings?.nurLang==='tt'?'tt':'ru'}catch{return 'ru'}};
+  function text(id){const p=phrases[id];return (lang()==='tt' && p.tt)?p.tt:p.ru}
+  async function recorded(id){
+    for(const key of lang()==='tt'?['nur:tt:'+id,'nur:ru:'+id]:['nur:ru:'+id]){
+      try{const v=await loadVoice(key);if(v)return v.blob||v}catch{}
+    }
+    return null;
+  }
   async function say(id,signal) {
     signal.throwIfAborted();
+    const own=await recorded(id);
+    if(own){
+      const url=URL.createObjectURL(own);
+      try{await play(url,0,signal,0,new Audio());return}catch(e){signal.throwIfAborted()}finally{URL.revokeObjectURL(url)}
+    }
     const voice=russianVoice();
     if(!voice) return wait(450,signal);
     await new Promise((resolve,reject)=>{
@@ -55,6 +70,8 @@ const LessonMedia = (() => {
     });
   }
   function urls(s,a) {
+    // Азан — открытая запись (CC0), нарезанная по шагам и лежащая в самом сайте.
+    if(s===Content.azan?.id) return [Content.azan.files[a.n]];
     const pad=n=>String(n).padStart(3,'0');
     return [`https://everyayah.com/data/Husary_Muallim_128kbps/${pad(s)}${pad(a.n)}.mp3`,
       ...[128,64].map(rate=>`https://cdn.islamic.network/quran/audio/${rate}/ar.husary/${a.global}.mp3`)];
@@ -72,9 +89,10 @@ const LessonMedia = (() => {
     signal.throwIfAborted();
     const controlled=audio===player;
     return new Promise((resolve,reject)=>{
-      let lastTime=-1,lastMove=performance.now(),settled=false,started=false;
+      let lastTime=-1,lastMove=performance.now(),settled=false,started=false,t0=performance.now();
       const events=new AbortController(), options={signal:events.signal};
-      const duration=()=>end?end-from:audio.duration;
+      // У записей MediaRecorder (webm) длительность бывает Infinity — тогда берём прошедшее время.
+      const duration=()=>{const d=end?end-from:audio.duration;return Number.isFinite(d)?d:(performance.now()-t0)/1000};
       function finish(error) {
         if(settled)return;
         settled=true;clearInterval(ticker);events.abort();
@@ -87,7 +105,7 @@ const LessonMedia = (() => {
         if(controlled && paused){audio.pause();return}
         if(started)audio.play().catch(e=>{if(!settled && !(controlled && paused) && e.name!=='AbortError')finish(e)});
       }
-      function begin(){if(started)return;started=true;audio.currentTime=from;resume()}
+      function begin(){if(started)return;started=true;t0=performance.now();audio.currentTime=from;resume()}
       signal.addEventListener('abort',cancel,{once:true});
       if(controlled)changes.addEventListener('pause',resume,options);
       audio.addEventListener('ended',()=>finish(),options);
@@ -107,8 +125,19 @@ const LessonMedia = (() => {
       }
     });
   }
-  function part(s,a,range,signal,preview=false) {
-    return play(urls(s,a)[0],range.to+.06,signal,range.from,preview?new Audio():player);
+  // Икамат — записи папы по фразам: шаг = запись фразы × повторы, часть = одна запись.
+  const iqamaStep=(s,a)=>Content.azan.iqamaTracks?.[s]?.[a.n-1];
+  async function iqamaUrl(s,a){
+    const st=iqamaStep(s,a), v=await loadVoice('iqama:'+st.phrase).catch(()=>null);
+    if(!v)throw new Error('Нет записи икамата');
+    return URL.createObjectURL(v.blob||v);
+  }
+  async function part(s,a,range,signal,preview=false) {
+    if(iqamaStep(s,a)){
+      const url=await iqamaUrl(s,a);
+      try{return await play(url,0,signal,0,preview?new Audio():player)}finally{URL.revokeObjectURL(url)}
+    }
+    return play(urls(s,a)[0],range.to,signal,range.from,preview?new Audio():player);
   }
   // Unlock the one player on a gesture, before the spoken greeting or a microphone prompt.
   let primed=false;
@@ -120,9 +149,15 @@ const LessonMedia = (() => {
   }
   const preferred = new Map();
   async function recite(s,a,signal) {
-    if(!navigator.onLine) throw new Error('offline');
+    const step=iqamaStep(s,a);
+    if(step){
+      const url=await iqamaUrl(s,a);let total=0;
+      try{for(let r=0;r<step.repeats;r++)total+=await play(url,0,signal,0)}finally{URL.revokeObjectURL(url)}
+      return total;
+    }
     const id=s+':'+a.n, sources=urls(s,a), first=preferred.get(id)??0;
-    for(const i of [first,...[0,1,2].filter(k=>k!==first)]) {
+    if(!navigator.onLine && /^https:/.test(sources[0])) throw new Error('offline');
+    for(const i of [first,...sources.keys()].filter((k,j,all)=>all.indexOf(k)===j)) {
       try {
         const d=await play(sources[i],i===0?Content.parts[id].at(-1).to:0,signal);
         preferred.set(id,i);
@@ -160,5 +195,40 @@ const LessonMedia = (() => {
     const url=URL.createObjectURL(blob);
     try {await play(url,0,signal)} catch(e){signal.throwIfAborted();if(strict)throw e} finally {URL.revokeObjectURL(url)}
   }
-  return {wait,say,prime,preload,recite,part,loadVoice,saveVoice,echo,phrases,pause,now,changes,get paused(){return paused}};
+  async function removeVoice(id) {
+    const db=await database();
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction('lastByAyah','readwrite');tx.objectStore('lastByAyah').delete(id);
+      tx.oncomplete=resolve;tx.onerror=tx.onabort=()=>reject(tx.error);
+    });
+  }
+  async function blobSeconds(blob){
+    const ctx=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100);
+    const buf=await ctx.decodeAudioData(await blob.arrayBuffer());
+    return buf.duration;
+  }
+  // Длительности частей икамата — по настоящим записям папы (для тренера и игр).
+  const iqamaSeconds={};
+  async function refreshIqama(){
+    for(const phrase of Content.azan.iqamaPhrases||[]){
+      try{
+        const v=await loadVoice('iqama:'+phrase);
+        if(v)iqamaSeconds[phrase]=await blobSeconds(v.blob||v);else delete iqamaSeconds[phrase];
+      }catch{delete iqamaSeconds[phrase]}
+    }
+    for(const [tid,steps] of Object.entries(Content.azan.iqamaTracks||{})){
+      for(const st of steps){
+        const d=iqamaSeconds[st.phrase]||3, key=tid+':'+st.n;
+        Content.parts[key]=Content.parts[key].map((p,r)=>({...p,from:+(r*d).toFixed(3),to:+((r+1)*d).toFixed(3)}));
+        Content.marks[key]={end_s:+(d*st.repeats).toFixed(3)};
+      }
+    }
+    return {...iqamaSeconds};
+  }
+  function iqamaReady(tid){
+    return (Content.azan.iqamaTracks?.[tid]||[]).every(st=>iqamaSeconds[st.phrase]);
+  }
+  refreshIqama().catch(()=>{});
+  return {wait,say,text,prime,preload,recite,part,loadVoice,saveVoice,removeVoice,echo,phrases,pause,now,changes,
+    refreshIqama,iqamaReady,get paused(){return paused}};
 })();

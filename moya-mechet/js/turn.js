@@ -45,14 +45,18 @@ function childMicrophone(signal) {
     oscillator.start(t);oscillator.stop(t+T.cueMs/1000);
     await media.wait(T.cueMs,signal);
   }
-  async function turn({seconds,kind,record=true,onReady,onLevel,surah=null,ayah=null,part=null}) {
+  async function turn({seconds,kind,record=true,attempt=1,onReady,onLevel,surah=null,ayah=null,part=null}) {
     signal.throwIfAborted();
     const sessionId=Journal.sessionId;
     const settings=Progress.read().settings||{}, factor=(settings.longWait?T.longWait:1)*(kind==='exam'?T.examWait:1);
     const manual=!!settings.withDad && !['greeting','intro'].includes(kind);
     const startLimit=(kind==='greeting'?T.greetingMs:T.startMs)*factor;
     const cap=(seconds*1000*T.capFactor+T.capExtraMs)*factor;
-    const noise=[];
+    const noise=[], rows=Coach.targets(kind,surah,ayah,part);
+    const gate=Coach.threshold(settings), examFrames=[];
+    const expected=rows.reduce((sum,r)=>sum+r.expectedSyllables,0);
+    const referenceMs=rows.reduce((sum,r)=>sum+r.referenceMs,0);
+    let assessment={}, peaks=0;
     let recorder, done, recordingAt, reason, first=null, spoken=0, pauses=0, lastSound, previousSound=false;
     const stopRecording=()=>{if(recorder && recorder.state!=='inactive')recorder.stop()};
     function startRecording(){
@@ -74,13 +78,14 @@ function childMicrophone(signal) {
       if(!media.paused && recorder?.state==='paused')recorder.resume();
     }
     media.changes.addEventListener('pause',syncPause);
-    let began;
+    let began, examStart;
     try {
       for(let elapsed=0;elapsed<T.noiseMs;elapsed+=T.tickMs){
         enable(!media.paused);await media.wait(T.tickMs,signal);noise.push(level());
       }
       const baseline=noise.sort((a,b)=>a-b)[Math.floor(noise.length*T.noiseQuantile)];
       const threshold=Math.max(T.floorDb,baseline+T.marginDb);
+      const detectPeak=Coach.envelope(threshold);
       enable(false);await cue();
       enable(true);began=media.now();let previous=began;
       endTurn=value=>{reason=value};
@@ -92,6 +97,9 @@ function childMicrophone(signal) {
         enable(true);
         const t=media.now(),db=level(),sound=db>=threshold;
         onLevel(sound?Math.min(1,T.lightFloor+(db-threshold)/T.lightRangeDb):0);
+        const dt=t-previous;
+        const peak=detectPeak(db,dt,t);
+        if(peak)peaks++;
         if(sound){
           if(first===null){
             first=t;
@@ -101,7 +109,11 @@ function childMicrophone(signal) {
             startRecording();
           }
           else if(!previousSound && t-lastSound>T.countPauseMs)pauses++;
-          lastSound=t;spoken+=t-previous;
+          if(kind==='exam'){
+            examStart??=previous;
+            examFrames.push({start:previous-examStart,end:t-examStart,peak});
+          }
+          lastSound=t;spoken+=dt;
         }
         previousSound=sound;previous=t;
         if((manual && recorder && t-recordingAt>=cap) || (first!==null && t-first>=cap)){
@@ -117,11 +129,21 @@ function childMicrophone(signal) {
     } finally {
       endTurn=null;stopRecording();enable(false);onLevel(0);
       media.changes.removeEventListener('pause',syncPause);
+      if(expected){
+        const available=!!analyser && stream?.active && context?.state==='running';
+        const value=available?Coach.score(peaks,expected,spoken,referenceMs):null;
+        assessment={expectedSyllables:expected,peaks,referenceMs,score:value,threshold:gate,attempt,
+          decision:reason?Coach.decide(value,gate,attempt,kind==='exam'):null};
+        if(kind==='exam' && reason){
+          if(reason==='silent' && attempt<2)assessment.decision='повтор';
+          assessment.parts=Coach.examScores(rows,examFrames,(lastSound-examStart)||0,gate,available);
+        }
+      }
       if(began!==undefined)Journal.log('turn',{kind,surah,ayah,part,waitMs:Math.round((first??media.now())-began),
-        speechMs:Math.round(spoken),pauses,reason:reason||'exit',microphone:!!analyser},sessionId);
+        speechMs:Math.round(spoken),pauses,reason:reason||'exit',microphone:!!analyser,...assessment},sessionId);
     }
     const blob=done?await done:null;signal.throwIfAborted();
-    return {reason,heard:first!==null,blob};
+    return {reason,heard:first!==null,blob,...assessment};
   }
   return {request,turn,get available(){return !!analyser},finish(reason){if(!endTurn)return false;endTurn(reason);return true}};
 }

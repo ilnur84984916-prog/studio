@@ -1,0 +1,19 @@
+@font-face {font-family:Amiri;src:url("../шрифты/AmiriQuran-Regular.ttf") format("truetype");font-display:swap}
+* {box-sizing:border-box}
+body {margin:0;background:#f9f2e4;color:#244b47;font:16px/1.5 system-ui,sans-serif}
+main {max-width:780px;padding:0 clamp(16px,5vw,45px) 48px;margin:auto}
+header {padding:clamp(24px,6vw,48px) 0 16px}
+.brand {margin:0;color:#586454}
+h1,h2 {font:normal clamp(31px,6vw,51px)/1.13 Georgia,serif;margin:8px 0}
+header>p:last-child {max-width:48ch}
+label {display:block;font-weight:600;margin-bottom:6px}
+select {width:100%;max-width:340px;padding:12px;border:1px solid #aa956d;border-radius:10px;background:#fffcf4;color:inherit;font:inherit}
+h2 {font-size:28px;margin:26px 0 0}
+#status {margin:0;color:#675d44}
+article {border-bottom:1px solid #c9b99b;padding:18px 0}
+.verse-head {display:flex;align-items:center;justify-content:space-between;font-size:15px}
+button {border:1px solid #295d55;background:#295d55;color:white;border-radius:50%;width:48px;height:48px;cursor:pointer;font-size:17px}
+button:focus-visible,select:focus-visible {outline:3px solid #a36413;outline-offset:3px}
+[lang=ar] {font:clamp(29px,5vw,38px)/2.35 Amiri,serif;word-spacing:.16em;margin:8px 0;overflow-wrap:break-word}
+[lang=tt] {font-size:clamp(17px,3vw,20px);margin:0}
+

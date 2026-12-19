@@ -5,24 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#112d4b">
   <title>Моя мечеть</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' data: blob: https://everyayah.com https://cdn.islamic.network; connect-src 'self' https://everyayah.com https://cdn.islamic.network; object-src 'none'; base-uri 'none'">
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/scene.css">
-  <link rel="stylesheet" href="css/lesson.css">
-  <link rel="stylesheet" href="css/games.css">
-  <script defer src="js/art.js"></script>
-  <script defer src="js/landscape.js"></script>
-  <script defer src="js/content.js"></script>
-  <link rel="stylesheet" href="css/lesson2.css">
-  <script defer src="js/journal.js"></script>
-  <script defer src="js/progress.js"></script>
-  <script defer src="js/scene.js"></script>
-  <script defer src="js/lesson-art.js"></script>
-  <script defer src="js/media.js"></script>
-  <script defer src="js/turn.js"></script>
-  <script defer src="js/parent.js"></script>
-  <script defer src="js/games.js"></script>
-  <script defer src="js/lesson.js"></script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' data: blob: https://everyayah.com https://cdn.islamic.network; connect-src 'self' https://everyayah.com https://cdn.islamic.network https://script.google.com https://script.googleusercontent.com https://n8n.ilnur849.ru; object-src 'none'; base-uri 'none'">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <script defer src="js/pwa.js?v=20261219034837"></script>
+  <link rel="stylesheet" href="css/scene.css?v=20261219034837">
+  <link rel="stylesheet" href="css/lesson.css?v=20261219034837">
+  <link rel="stylesheet" href="css/games.css?v=20261219034837">
+  <script defer src="js/art.js?v=20261219034837"></script>
+  <script defer src="js/landscape.js?v=20261219034837"></script>
+  <script defer src="js/content.js?v=20261219034837"></script>
+  <link rel="stylesheet" href="css/lesson2.css?v=20261219034837">
+  <script defer src="js/journal.js?v=20261219034837"></script>
+  <script defer src="js/progress.js?v=20261219034837"></script>
+  <script defer src="js/scene.js?v=20261219034837"></script>
+  <script defer src="js/lesson-art.js?v=20261219034837"></script>
+  <script defer src="js/media.js?v=20261219034837"></script>
+  <script defer src="js/coach.js?v=20261219034837"></script>
+  <script defer src="js/asr.js?v=20261219034837"></script>
+  <script defer src="js/turn.js?v=20261219034837"></script>
+  <script defer src="js/parent.js?v=20261219034837"></script>
+  <script defer src="js/games.js?v=20261219034837"></script>
+  <script defer src="js/video.js?v=20261219034837"></script>
+  <script defer src="js/lesson.js?v=20261219034837"></script>
+  <script defer src="js/config.js?v=20261219034837"></script>
+  <script defer src="js/sync.js?v=20261219034837"></script>
 </head>
 <body>
 <main id="world" aria-label="Моя мечеть">
@@ -77,7 +86,41 @@
         <g style="color:#b48b58"><use href="#flower" transform="translate(-32 -39) rotate(20) scale(.47 .39)"/><use href="#flower" transform="translate(32 -39) rotate(-22) scale(.47 .39)"/></g>
         <path d="m13-16 6-3 5 21-5-2-3 5z" fill="#377e72"/>
       </g>
-      <g id="giftArt" stroke-linejoin="round"><ellipse rx="39" ry="37" fill="url(#halo)"/><path d="M-18 0 7-12 23-3 22 13-3 24-18 14z" fill="#d09c69" stroke="#886849" stroke-width="1.5"/><path d="m-19-1 26-12 18 9L-3 9z" fill="#f6ce92"/><path d="M-3 9v14l25-11V-3z" fill="#bb8458"/><path d="m-9-6 18 9v15l5-3V0l-18-8z" fill="#4a8e7c"/><path d="m-3 3 23-10-4-2L-9 0z" fill="#65a693"/><path d="M2-6q-18-1-15-9 5-8 15 9 0-16 8-16 10 3-8 16z" fill="none" stroke="#92bf9d" stroke-width="3.4"/></g>
+      <linearGradient id="coolGlass" x2=".28" y2="1"><stop stop-color="#153c50" stop-opacity=".8"/><stop offset=".62" stop-color="#244959" stop-opacity=".6"/><stop offset="1" stop-color="#2b4853" stop-opacity=".73"/></linearGradient>
+      <radialGradient id="litGlass" cx=".49" cy=".99" r=".92"><stop stop-color="#fff5a8" stop-opacity=".87"/><stop offset=".46" stop-color="#ffd46a" stop-opacity=".62"/><stop offset="1" stop-color="#efa74e" stop-opacity=".4"/></radialGradient>
+      <linearGradient id="roundGold" x2=".58" y2="1"><stop stop-color="#ffef9f"/><stop offset=".48" stop-color="#ffd56c"/><stop offset="1" stop-color="#e5a041"/></linearGradient>
+      <g id="littleLight" stroke-linecap="round" stroke-linejoin="round">
+        <circle cy="-10.5" r="2" fill="none" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M-5-7l5-3 5 3 2 2H-7Z M-5 5l5 4 5-4Z" fill="currentColor"/>
+        <path d="M-5.8-4.1H5.8l-1.1 8.5L0 6.4l-4.7-2Z" fill="var(--pane,#35565c)" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M0-3q.7 2.8 2.6 3.6Q.7 1.4 0 4.1-.7 1.4-2.6.6-.7-.2 0-3Z" fill="currentColor"/>
+        <circle cy="10" r="1" fill="currentColor"/>
+      </g>
+      <symbol id="hallNiche" viewBox="0 0 202 268">
+        <path d="M5 255V92Q5 49 53 34 85 24 101 5q16 19 48 29 48 15 48 58v163Z" fill="#204853" stroke="#ad945f" stroke-width="2"/>
+        <path d="M11 249V93q0-38 44-53 34-12 46-26 14 15 46 26 44 14 44 53v156Z" fill="#173943" stroke="#476e6a"/>
+        <path d="M14 245h174v6H14z" fill="#345b5a"/>
+        <path d="M17 240V100m168 140V100" fill="none" stroke="#8b8866" stroke-dasharray="2 6" opacity=".65"/>
+        <path d="M13 255h176l7 6H6z" fill="#b39667"/><path d="M3 262h196v3H3z" fill="#6a7464"/>
+        <g fill="#e1bd80"><path d="m101 20 3 4-3 5-3-5Z"/><circle cx="101" cy="33" r="1.5"/></g>
+        <path d="M101 37v20" stroke="#c6a575" stroke-dasharray="2 2"/>
+        <g fill="#bea171"><path d="m25 222 3 4-3 4-3-4zm152 0 3 4-3 4-3-4z"/></g>
+      </symbol>
+      <g id="giftArt" stroke-linejoin="round" stroke-linecap="round">
+        <ellipse cy="28" rx="33" ry="6" fill="#46625b" opacity=".55"/>
+        <ellipse cy="-3" rx="54" ry="52" fill="url(#halo)"/>
+        <path d="M-29-7 0-17 30-7 28 17 0 29-27 18Z" fill="#d99853" stroke="#996343" stroke-width="1.8"/>
+        <path d="M0 4 30-7l-2 24L0 29Z" fill="#be7850"/>
+        <path d="m-31-9 30-12 33 12L0 5Z" fill="#ffe1a0" stroke="#c38e54" stroke-width="1.5"/>
+        <path d="M-31-9 0 4v5L-30-4Z" fill="#ebb06b"/><path d="M0 4 32-9l-1 5L0 9Z" fill="#d69755"/>
+        <path d="m-19-14 8-3 31 12-1 26-7 3V-2Z" fill="#337a6d"/>
+        <path d="m12-17 8 3L-11 0l1 25-7-3-1-25Z" fill="#508978"/>
+        <path d="M-2-12c-12 0-23-8-19-13 5-6 15 1 19 13Zm2 0c3-10 12-21 17-17 7 6-4 14-17 17Z" fill="#b5cf9f" stroke="#407969" stroke-width="2.8"/>
+        <path d="M-1-13q-4 8-14 10l4-6-5-1q8 0 12-6m5 1q8 0 16 6l-5 1 2 4Q4-8 0-10" fill="#4a8f7e"/>
+        <circle cx="-1" cy="-13" r="4" fill="#f3c675"/>
+        <g transform="translate(-12 7) rotate(12)"><path d="m0-4 4 3v7l-4 2-4-2v-7Z" fill="#ffdfa1"/><circle cy="-1" r=".9" fill="#ae7a50"/></g>
+        <use href="#spark" transform="translate(-33 -19)" color="#ffecb3"/><use href="#spark" transform="translate(30 -22) scale(.8)" color="#fada89"/>
+      </g>
       <g id="spire"><path d="M0 0v-24" stroke="#c1975a" stroke-width="2.8"/><circle cy="-7" r="4.3" fill="#e5ba75"/><circle cy="-15" r="2.7" fill="#f6d793"/><path d="M0-19q-7-7 0-13 6 7 0 13z" fill="#f6d793"/></g>
       <g id="parentMark" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="-7" y="-2" width="14" height="11" rx="2.5"/><path d="M-4-2v-3a4 4 0 0 1 8 0v3M0 2v3"/></g>
     </defs>
@@ -86,7 +129,7 @@
   <div id="garland" aria-label="Фонарики выученных сур" hidden></div>
   <header class="identity"><svg viewBox="-21 -21 42 42" aria-hidden="true"><use href="#flower"/></svg><h1>Моя мечеть</h1></header>
   <button class="parent-mark" type="button" aria-label="Родительский уголок — удерживайте две секунды" title="Родительский уголок · удерживайте 2 секунды"><svg viewBox="-15 -15 30 30" aria-hidden="true"><use href="#parentMark"/></svg></button>
-  <div id="actions"><button type="button" data-place="tower" aria-label="Минарет — азан и икамат"></button><button type="button" data-place="book" aria-label="Подставка с книгой — суры"></button><button type="button" data-place="nur" aria-label="Фонарик Нур — игры"></button></div>
+  <div id="actions"><button type="button" data-place="tower" aria-label="Минарет — азан и икамат"></button><button type="button" data-place="book" aria-label="Подставка с книгой — суры"></button><button type="button" data-place="nur" aria-label="Фонарик Нур — игры"></button><button type="button" data-place="gift" aria-label="Подарок от папы" hidden></button></div>
   <p id="scene-message" role="status" hidden></p>
   <section id="studio" hidden aria-label="Занятие">
     <svg class="horizon" viewBox="0 0 1400 230" preserveAspectRatio="none" aria-hidden="true">
@@ -101,12 +144,22 @@
       <div id="trail"><svg id="thread" aria-hidden="true"><path/></svg><div id="lanterns"></div></div>
       <p class="nur-note" id="pick-note" role="status"></p>
     </section>
+    <section id="minaret" hidden aria-labelledby="minaret-title">
+      <div class="hall-crest" aria-hidden="true"><svg viewBox="0 0 144 32"><g fill="none" stroke="#ad966b"><path d="M2 19h36l8-5 8 5m36 0 8-5 8 5h36"/><path d="m39 14 7-5 7 5m38 0 7-5 7 5" opacity=".5"/></g><path d="M75 2a12 12 0 1 0 10 18A11 11 0 0 1 75 2Z" fill="#f3d599"/><use href="#spark" transform="translate(82 8) scale(.7)" color="#f4d293"/></svg></div>
+      <h2 id="minaret-title">Минарет</h2>
+      <div class="minaret-choices">
+        <button type="button" id="choose-azan" class="minaret-choice" aria-label="Азан"></button>
+        <button type="button" id="choose-iqama" class="minaret-choice" data-kind="sleeping" aria-label="Икамат"></button>
+        <button type="button" id="listen-azan" class="minaret-choice" aria-label="Послушать весь азан" hidden></button>
+      </div>
+      <p class="nur-note" id="minaret-note" role="status"></p>
+    </section>
     <section id="lesson" hidden aria-labelledby="lesson-title">
       <div class="lesson-sheet">
         <div class="illustration"><div id="portrait"></div><h2 id="lesson-title"></h2><p id="verse-number"></p></div>
         <div class="practice">
           <div class="guide-line"><button type="button" id="guide-art" aria-label="Нур — послушать часть ещё раз"></button><p id="cue" role="status"></p><span id="child-lamp" role="img" aria-label="Твой фонарик"></span></div>
-          <div class="verse-wrap"><p id="verse" dir="rtl" lang="ar"></p></div>
+          <div class="verse-wrap"><p id="verse" dir="rtl" lang="ar"></p><p id="transcription" lang="tt" dir="ltr" hidden></p></div>
           <div id="stones" role="group" aria-label="Части аята"></div>
           <div id="beads" role="img"></div>
           <div class="controls"><button id="main-action" type="button"></button><button id="exam-lock" hidden>🔒 Удерживать 2 с</button><button id="exam-practice" hidden>Повторить аят</button><button id="review-next" class="home-button" type="button" aria-label="Следующий выученный аят" hidden></button></div>

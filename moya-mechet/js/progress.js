@@ -1,7 +1,7 @@
 'use strict';
 const Progress = (() => {
   const key = 'moya-mechet';
-  const limits = Object.freeze({newAyahs:2, minutes:10});
+  const limits = Object.freeze({newAyahs:2, minutes:10, azanSteps:1});
   const empty = () => ({v:1, learned:{}, surahs:[], lessonDay:'', daily:{date:'', count:0}});
   function today() {
     const d = new Date();
@@ -19,6 +19,52 @@ const Progress = (() => {
   function save(p) {
     memory = p;
     try { localStorage.setItem(key,JSON.stringify(p)); } catch { volatile=true; }
+    try { if(typeof Sync!=='undefined')Sync.changed(); } catch {}
+  }
+  // Общий прогресс на устройствах (sync.js): снимок для хранилища и слияние чужих снимков.
+  const shared=['learned','surahs','exams','examAt','examTakes','active','settings','settingsAt',
+    'bonusDay','bonusUsed','lessonDay','bookDay','transcription','games','partial'];
+  function snapshot(){
+    const p=read(), out={v:1};
+    for(const k of shared)if(p[k]!==undefined)out[k]=p[k];
+    return JSON.parse(JSON.stringify(out));
+  }
+  function mergeInto(p,r){
+    let changed=false;
+    for(const [k,d] of Object.entries(r.learned||{})){
+      if(typeof d==='string' && (!p.learned[k] || d<p.learned[k])){p.learned[k]=d;changed=true}
+    }
+    p.exams??={};p.examAt??={};p.examTakes??={};
+    for(const [id,status] of Object.entries(r.exams||{})){
+      const at=r.examAt?.[id]||0, mine=p.exams[id];
+      if(mine==='passed' || mine===status && (p.examAt[id]||0)>=at)continue;
+      if(status==='passed' || at>(p.examAt[id]||0)){
+        p.exams[id]=status;p.examAt[id]=at;
+        if(r.examTakes?.[id])p.examTakes[id]=r.examTakes[id];
+        changed=true;
+      }
+    }
+    for(const id of r.surahs||[])if(!p.surahs.includes(id)){p.surahs.push(id);changed=true}
+    if(r.settings && (r.settingsAt||0)>(p.settingsAt||0)){p.settings={...r.settings};p.settingsAt=r.settingsAt;changed=true}
+    for(const k of ['bonusDay','bonusUsed','lessonDay','bookDay']){
+      if(typeof r[k]==='string' && (!p[k] || r[k]>p[k])){p[k]=r[k];changed=true}
+    }
+    for(const [id,v] of Object.entries(r.transcription||{})){
+      if(v?.проверено && !p.transcription?.[id]?.проверено){(p.transcription??={})[id]={проверено:true};changed=true}
+    }
+    if(!p.active && r.active && p.exams[r.active]!=='passed'){p.active=r.active;changed=true}
+    for(const [k,n] of Object.entries(r.partial||{})){
+      if(!p.learned[k] && Number.isInteger(n) && n>(p.partial?.[k]||0)){(p.partial??={})[k]=n;changed=true}
+    }
+    return changed;
+  }
+  function mergeRemote(records){
+    return change(new AbortController().signal,p=>{
+      let changed=false;
+      for(const r of records)changed=mergeInto(p,r)||changed;
+      if(changed){p.daily={date:today(),count:count(p)};save(p)}
+      return changed;
+    });
   }
   const count = (p,date=today()) => Object.values(p.learned).filter(d=>d===date).length;
   function change(signal,mutate) {
@@ -34,14 +80,28 @@ const Progress = (() => {
       save(p);
     });
   }
+  // Азан — отдельная дорожка (минарет): не больше 1 нового шага в день, всего новых в день — 2 (аяты + шаги).
+  // Минарет: азан (900) и икамат (901 ханафитский / 902 шафиитский) — одна дорожка по лимиту.
+  const isAzan=id=>id===Content.azan?.id || Object.values(Content.azan?.iqamaIds||{}).includes(id);
+  const iqamaId=(p=read())=>Content.azan.iqamaIds[p.settings?.madhab==='шафиитский'?'шафиитский':'ханафитский'];
+  const azanToday=(p,date=today())=>Object.entries(p.learned).filter(([k,d])=>d===date && isAzan(Number(k.split(':')[0]))).length;
+  function azanDone(p=read()){return azanToday(p)>=limits.azanSteps && !bonus(p)}
+  function trackCurrent(id,p=read()){
+    if(!isAzan(id))return current(p);
+    if(p.exams?.[id]==='passed')return null;
+    // Икамат — после экзамена азана.
+    if(id!==Content.azan.id && p.exams?.[Content.azan.id]!=='passed')return null;
+    return id;
+  }
   function award(surah,ayah,signal,startedOnBonus=atLimit()) {
     return change(signal,(p,date)=>{
-      const id=surah.n+':'+ayah.n;
-      if(p.learned[id] || current(p)!==surah.n || (count(p,date)>=limits.newAyahs && !bonus(p)))return false;
+      const id=surah.n+':'+ayah.n, azan=isAzan(surah.n);
+      if(p.learned[id] || trackCurrent(surah.n,p)!==surah.n || (count(p,date)>=limits.newAyahs && !bonus(p)))return false;
+      if (azan && azanToday(p,date)>=limits.azanSteps && !bonus(p))return false;
       if (startedOnBonus && !bonus(p))return false;
-      if (bonus(p) && (count(p,date)>=limits.newAyahs || startedOnBonus)) p.bonusUsed=date;
-      p.active=surah.n;
-      p.learned[id]=date;
+      if (bonus(p) && (count(p,date)>=limits.newAyahs || startedOnBonus || azan && azanToday(p,date)>=limits.azanSteps)) p.bonusUsed=date;
+      if(!azan)p.active=surah.n;
+      p.learned[id]=date;if(p.partial)delete p.partial[id];
       p.lessonDay=date;
       p.daily={date,count:count(p,date)};
       save(p);
@@ -88,7 +148,12 @@ const Progress = (() => {
   function finished(p=read()){return atLimit(p) && !bonus(p)}
   function scene() {
     const p = read();
-    return {...p, surahs:Object.keys(p.exams || {}).filter(id=>p.exams[id]==='passed').map(Number), ayahs:Object.keys(p.learned).length, todayDone:p.lessonDay===today()};
+    const azanId=Content.azan?.id, keys=Object.keys(p.learned);
+    const azanSteps=keys.filter(k=>Number(k.split(':')[0])===azanId).length;
+    const minaretKeys=keys.filter(k=>isAzan(Number(k.split(':')[0]))).length;
+    return {...p, surahs:Object.keys(p.exams || {}).filter(id=>p.exams[id]==='passed').map(Number), ayahs:keys.length-minaretKeys,
+      azanSteps, azan:p.exams?.[azanId]==='passed',
+      iqama:Object.values(Content.azan.iqamaIds).some(id=>p.exams?.[id]==='passed'), gift:!!p.giftNew, todayDone:p.lessonDay===today()};
   }
   function gameTurn(source, kind, signal) {
     return change(signal, p => {
@@ -110,7 +175,7 @@ const Progress = (() => {
     const open=id=>p.exams?.[id]!=='passed';
     if (p.active && open(p.active) && Content.order.includes(p.active)) return p.active;
     const known=Object.entries(p.learned).sort((a,b)=>a[1].localeCompare(b[1])).reverse();
-    return known.map(([key])=>Number(key.split(':')[0])).find(open) || Content.order.find(open);
+    return known.map(([key])=>Number(key.split(':')[0])).filter(id=>!isAzan(id)).find(open) || Content.order.find(open);
   }
   function bonus(p=read()) {return p.bonusDay===today() && p.bonusUsed!==today()}
   function grant(signal) {
@@ -120,24 +185,58 @@ const Progress = (() => {
     });
   }
   function setting(key,value,signal) {
-    return change(signal,p=>{p.settings??={};p.settings[key]=value;save(p)});
+    return change(signal,p=>{p.settings??={};p.settings[key]=value;p.settingsAt=Date.now();save(p)});
   }
-  function submitExam(id,blob,signal) {
+  function markTranscription(id,checked,signal) {
+    return change(signal,p=>{
+      p.transcription??={};
+      p.transcription[id]={проверено:checked};
+      save(p);
+    });
+  }
+  // Последние 20 оценок тренера — для родительского уголка (проценты ребёнку не показываются).
+  // Пройденные круги аята сохраняются: сын ушёл посреди аята — вернулся к тому же кругу (отзыв Ильнура 18.12).
+  function partial(key,p=read()){return p.learned[key]?0:Math.min(2,p.partial?.[key]||0)}
+  function setPartial(key,rounds,signal){
+    return change(signal,p=>{if(p.learned[key])return;p.partial??={};p.partial[key]=rounds;save(p)});
+  }
+  // Насколько «наполнен» фонарик суры: выученные аяты + круги текущего, от 0 до 1.
+  function fill(id,p=read()){
+    const s=Content.surahs.find(x=>x.n===id);if(!s)return 0;
+    let n=0;for(const a of s.ayahs){const k=id+':'+a.n;n+=p.learned[k]?1:partial(k,p)/3}
+    return Math.min(1,n/s.count);
+  }
+  function setGift(value,signal) {
+    return change(signal,p=>{p.giftNew=value;save(p)});
+  }
+  function coachLog(entry,signal) {
+    return change(signal,p=>{
+      p.coach=[{time:Date.now(),...entry},...(p.coach||[])].slice(0,20);
+      save(p);
+    });
+  }
+  function submitExam(id,blob,signal,parts=null) {
     return change(signal,async p=>{
-      if(current(p)!==id || !Content.surahs.find(s=>s.n===id).ayahs.every(a=>p.learned[id+':'+a.n]))return false;
+      if(trackCurrent(id,p)!==id || !Content.surahs.find(s=>s.n===id).ayahs.every(a=>p.learned[id+':'+a.n]))return false;
       const attempt=crypto.randomUUID();
-      await LessonMedia.saveVoice('exam:'+id,{attempt,blob});
-      p.examTakes??={};p.examTakes[id]=attempt;p.exams??={};p.exams[id]='pending';p.active=id;
-      save(p);Journal.log('exam',{surah:id,result:'pending'});return true;
+      const scores=parts?parts.map(r=>({ayah:r.ayah,part:r.part,score:r.score,threshold:r.threshold})):null;
+      await LessonMedia.saveVoice('exam:'+id,{attempt,blob,scores});
+      p.examTakes??={};p.examTakes[id]=attempt;p.exams??={};p.exams[id]='pending';if(!isAzan(id))p.active=id;
+      p.examAt??={};p.examAt[id]=Date.now();
+      save(p);Journal.log('exam',{surah:id,result:'pending'});
+      try{if(typeof Sync!=='undefined')Sync.exam(id,'pending',scores)}catch{}
+      return true;
     });
   }
   function gradeExam(id,result,attempt,signal) {
     return change(signal,p=>{
-      if(current(p)!==id || p.exams?.[id]!=='pending' || p.examTakes?.[id]!==attempt)return false;
-      p.exams[id]=result;
+      if(trackCurrent(id,p)!==id || p.exams?.[id]!=='pending' || p.examTakes?.[id]!==attempt)return false;
+      p.exams[id]=result;p.examAt??={};p.examAt[id]=Date.now();
       if(result==='passed' && !p.surahs.includes(id))p.surahs.push(id);
-      p.active=result==='passed'?null:id;save(p);Journal.log('exam',{surah:id,result});return true;
+      if(!isAzan(id))p.active=result==='passed'?null:id;save(p);Journal.log('exam',{surah:id,result});
+      try{if(typeof Sync!=='undefined')Sync.exam(id,result)}catch{}
+      return true;
     });
   }
-  return {current,limitInfo,atLimit,bonus,grant,setting,submitExam,gradeExam,today,limits,read,count,start,award,scene,openDay,checkpoint,finished,gameTurn,gameAnswer};
+  return {snapshot,mergeRemote,isAzan,iqamaId,azanDone,trackCurrent,setGift,partial,setPartial,fill,current,limitInfo,atLimit,bonus,grant,setting,markTranscription,coachLog,submitExam,gradeExam,today,limits,read,count,start,award,scene,openDay,checkpoint,finished,gameTurn,gameAnswer};
 })();
