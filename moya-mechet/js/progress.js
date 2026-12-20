@@ -3,7 +3,10 @@ const Progress = (() => {
   const key = 'moya-mechet';
   // Лимиты — из настроек родителя: время 10/15/20 мин (по умолчанию 20), новых аятов 1 или 2 (по умолчанию 1).
   const limits = Object.freeze({azanSteps:1});
-  function lim(p=read()){const s=p.settings||{};return {newAyahs:s.newAyahs===2?2:1,minutes:[10,15,20].includes(s.minutes)?s.minutes:20,azanSteps:1}}
+  // extra — минуты, добавленные родителем сегодня («+10 минут», 19.12); total — всё время на сегодня.
+  function lim(p=read()){const s=p.settings||{};const minutes=[10,15,20].includes(s.minutes)?s.minutes:20;
+    const extra=p.extra?.date===today() && Number.isFinite(p.extra.min)?p.extra.min:0;
+    return {newAyahs:s.newAyahs===2?2:1,minutes,extra,total:minutes+extra,azanSteps:1}}
   const empty = () => ({v:1, learned:{}, surahs:[], lessonDay:'', daily:{date:'', count:0}});
   function today() {
     const d = new Date();
@@ -11,12 +14,35 @@ const Progress = (() => {
   }
   let memory = empty(), volatile = false;
   function read() {
-    if(volatile)return memory;
+    if(volatile){applyParts(memory);return memory}
     try {
       const value = JSON.parse(localStorage.getItem(key));
       if (value?.v === 1 && value.learned && typeof value.learned === 'object' && Array.isArray(value.surahs)) memory = value;
     } catch {}
+    applyParts(memory);
     return memory;
+  }
+  // Мелкие части (уголок родителя «Части аята · мелкие», Ильнур 19.12): по одному слову, коротенькие — парой.
+  // Подменяем части и слоги аятов в Content на месте — урок, тренер, игры и экзамен берут их оттуда.
+  let fineApplied=false, partsBase=null;
+  function applyParts(p){
+    const fine=!!p?.settings?.fineParts;
+    if(fine===fineApplied || typeof Content==='undefined' || !Content.partsFine)return;
+    const syl=k=>{const out=[];for(let i=1;Content.syllables[k+':'+i]!==undefined;i++)out.push(k+':'+i);return out};
+    if(!partsBase){
+      partsBase={parts:{},syllables:{}};
+      for(const k of Object.keys(Content.partsFine)){
+        partsBase.parts[k]=Content.parts[k];
+        for(const sk of syl(k))partsBase.syllables[sk]=Content.syllables[sk];
+      }
+    }
+    for(const k of Object.keys(Content.partsFine)){
+      for(const sk of syl(k))delete Content.syllables[sk];
+      const rows=fine?Content.partsFine[k]:partsBase.parts[k];
+      Content.parts[k]=rows;
+      rows.forEach((_,i)=>{const sk=k+':'+(i+1);Content.syllables[sk]=(fine?Content.syllablesFine:partsBase.syllables)[sk]});
+    }
+    fineApplied=fine;
   }
   function save(p) {
     memory = p;
@@ -25,7 +51,7 @@ const Progress = (() => {
   }
   // Общий прогресс на устройствах (sync.js): снимок для хранилища и слияние чужих снимков.
   const shared=['learned','surahs','exams','examAt','examTakes','active','settings','settingsAt',
-    'bonusDay','bonusUsed','lessonDay','bookDay','transcription','games','partial'];
+    'bonusDay','bonusUsed','lessonDay','bookDay','transcription','games','partial','extra'];
   function snapshot(){
     const p=read(), out={v:1};
     for(const k of shared)if(p[k]!==undefined)out[k]=p[k];
@@ -55,6 +81,10 @@ const Progress = (() => {
       if(v?.проверено && !p.transcription?.[id]?.проверено){(p.transcription??={})[id]={проверено:true};changed=true}
     }
     if(!p.active && r.active && p.exams[r.active]!=='passed'){p.active=r.active;changed=true}
+    const e=r.extra;
+    if(typeof e?.date==='string' && Number.isFinite(e.min) && (!p.extra || e.date>p.extra.date || e.date===p.extra.date && e.min>p.extra.min)){
+      p.extra={date:e.date,min:e.min};changed=true;
+    }
     for(const [k,n] of Object.entries(r.partial||{})){
       if(!p.learned[k] && Number.isInteger(n) && n>(p.partial?.[k]||0)){(p.partial??={})[k]=n;changed=true}
     }
@@ -139,7 +169,7 @@ const Progress = (() => {
   function checkpoint(active) {
     const now=Date.now();
     if(since!==null){
-      const ms=Math.min(usage(now),lim().minutes*60000);
+      const ms=Math.min(usage(now),lim().total*60000);
       clock={date:today(),ms,through:now};
       try{localStorage.setItem(timeKey,JSON.stringify(clock))}catch{}
     }
@@ -148,12 +178,20 @@ const Progress = (() => {
   function limitInfo(){
     const newAyahs=countAyahs(read()),activeMs=usage(Date.now());
     const L=lim();
-    return {newAyahs,activeMs,countLimit:newAyahs>=L.newAyahs,timeLimit:activeMs>=L.minutes*60000};
+    return {newAyahs,activeMs,extra:L.extra,countLimit:newAyahs>=L.newAyahs,timeLimit:activeMs>=L.total*60000};
   }
   // atLimit — новые аяты на сегодня уже взяты (новый аят тогда идёт за счёт «ещё одного» от родителя).
   function atLimit(p=read()){return countAyahs(p)>=lim(p).newAyahs}
   // finished — время занятия вышло: «на сегодня хватит».
-  function finished(p=read()){return usage(Date.now())>=lim(p).minutes*60000 && !bonus(p)}
+  function finished(p=read()){return usage(Date.now())>=lim(p).total*60000 && !bonus(p)}
+  // Сколько минут занятия осталось сегодня (для уголка родителя).
+  function left(p=read()){return Math.max(0,Math.ceil((lim(p).total*60000-usage(Date.now()))/60000))}
+  // «+10 минут» от родителя — только на сегодня, общее для ноутбука и телефона.
+  function addTime(min,signal){
+    return change(signal,(p,date)=>{
+      p.extra={date,min:(p.extra?.date===date?p.extra.min:0)+min};save(p);Journal.log('time.added',{min,total:p.extra.min});
+    });
+  }
   function scene() {
     const p = read();
     const azanId=Content.azan?.id, keys=Object.keys(p.learned);
@@ -246,5 +284,5 @@ const Progress = (() => {
       return true;
     });
   }
-  return {lim,newDone,snapshot,mergeRemote,isAzan,iqamaId,azanDone,trackCurrent,setGift,partial,setPartial,fill,current,limitInfo,atLimit,bonus,grant,setting,markTranscription,coachLog,submitExam,gradeExam,today,limits,read,count,start,award,scene,openDay,checkpoint,finished,gameTurn,gameAnswer};
+  return {left,addTime,lim,newDone,snapshot,mergeRemote,isAzan,iqamaId,azanDone,trackCurrent,setGift,partial,setPartial,fill,current,limitInfo,atLimit,bonus,grant,setting,markTranscription,coachLog,submitExam,gradeExam,today,limits,read,count,start,award,scene,openDay,checkpoint,finished,gameTurn,gameAnswer};
 })();

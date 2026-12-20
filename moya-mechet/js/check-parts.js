@@ -1,5 +1,12 @@
 'use strict';
 let playing;
+// ?мелкие — показать мелкие части (настройка «Части аята · мелкие»).
+const fine=decodeURIComponent(location.search).includes('мелкие');
+{
+  const p=document.createElement('p'),a=document.createElement('a');
+  a.href=fine?location.pathname:'?мелкие';a.textContent=fine?'Показать обычные части':'Показать мелкие части (по словам)';
+  p.append(fine?'Сейчас: мелкие части. ':'Сейчас: обычные части. ',a);document.querySelector('main').before(p);
+}
 // Азан — в конце списка: шаги, части — произнесения (нарезка открытой записи, её проверяет Ильнур на слух).
 for(const n of [...Content.order,Content.azan.id]){
   const s=Content.surahs.find(item=>item.n===n), azan=n===Content.azan.id;
@@ -7,7 +14,7 @@ for(const n of [...Content.order,Content.azan.id]){
   summary.textContent=azan?'Азан · нарезка записи':n+' · '+s.name_ru;section.append(summary);
   for(const a of s.ayahs){
     const row=document.createElement('article'),label=document.createElement('strong');
-    const parts=Content.parts[n+':'+a.n];
+    const parts=(fine && Content.partsFine[n+':'+a.n]) || Content.parts[n+':'+a.n];
     label.textContent=(azan?'Шаг ':'Аят ')+a.n+' · '+(azan?'произнесений ':'частей ')+parts.length;row.append(label);
     const words=a.text.split(' ');
     parts.forEach((part,index)=>{

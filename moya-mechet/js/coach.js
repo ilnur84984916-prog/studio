@@ -17,7 +17,7 @@ const Coach = (() => {
       return Content.surahs.find(s=>s.n===surah).ayahs.flatMap(a=>parts(surah,a.n));
     if(!ayah || !['part','whole'].includes(kind))return [];
     const rows=parts(surah,ayah);
-    return part?[rows[part-1]]:rows;
+    return part?[rows[part-1]].filter(Boolean):rows;
   }
   function score(peaks,expected,speechMs,referenceMs) {
     return Math.round(100*(limits.syllableWeight*Math.min(1,peaks/expected)+

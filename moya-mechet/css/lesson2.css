@@ -1,6 +1,12 @@
 .parent-mark {pointer-events:auto;cursor:pointer;background:transparent;z-index:1;width:80px;height:80px;top:8px;right:2%;border:0;touch-action:none;user-select:none}
 .parent-mark svg {border:1px solid currentColor;border-radius:50%;width:36px;height:36px;padding:5px}
 .holding {outline:3px solid #e8c17b;outline-offset:-5px}
+@property --hold {syntax:'<percentage>';inherits:false;initial-value:0%}
+@keyframes hold-fill {to {--hold:100%}}
+.parent-mark.holding {outline:0}
+.parent-mark.holding svg {background:conic-gradient(#e8c17b var(--hold),transparent 0);animation:hold-fill 2s linear forwards}
+.hold-hint {position:fixed;z-index:50;padding:8px 12px;border-radius:12px;background:#24474b;color:#fff8e6;font:600 15px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 4px 14px #0004;pointer-events:none}
+.hold-hint[hidden] {display:none}
 .studying .parent-mark {visibility:hidden}
 .pick[data-kind=sleeping] .choice-lamp {filter:grayscale(.85) brightness(.53);opacity:.74}
 .pick[data-exam]::after {content:'✦';position:absolute;right:4%;top:10%;color:#214f48;background:#ffe19b;border-radius:50%;padding:2px 6px}

@@ -21,6 +21,37 @@ const ParentCorner=(()=>{
     const signal=session.signal;
     clear();title.textContent='Родительский уголок';
     const p=Progress.read(), id=Progress.current(p), options=p.settings||{};
+    // Сверху — то, что нужно каждый день: экзамен, время, повтор (Ильнур 19.12).
+    // Экзамен ждёт папу — у текущей суры и у азана (отдельная дорожка на минарете).
+    const pending=[id,Content.azan.id].filter((x,i,all)=>x && all.indexOf(x)===i && p.exams?.[x]==='pending');
+    for(const x of pending){
+      const name=Content.surahs.find(s=>s.n===x).name_ru;
+      button('Экзамен · '+name,()=>review(x,name));
+    }
+    // «+10 минут» — только сегодня.
+    button('Добавить 10 минут · осталось '+Progress.left(p)+' мин',async()=>{
+      await Progress.addTime(10,signal);window.dispatchEvent(new Event('time-added'));await settings();
+      note.textContent='Добавлено 10 минут на сегодня. Осталось '+Progress.left()+' мин.';
+    });
+    button('Повторить суру по камешкам',repeatMenu);
+    // Лимиты занятия: время 10/15/20 мин, новых аятов в день 1 или 2.
+    const L=Progress.lim(p), times=[10,15,20];
+    button('Время занятия · '+L.minutes+' мин',async()=>{
+      await Progress.setting('minutes',times[(times.indexOf(L.minutes)+1)%times.length],signal);settings();
+    });
+    button('Новых аятов в день · '+L.newAyahs,async()=>{
+      await Progress.setting('newAyahs',L.newAyahs===1?2:1,signal);settings();
+    });
+    // Части аята: обычные / мелкие (по слову). Подрастёт — переключить обратно (Ильнур 19.12).
+    const fine=!!options.fineParts;
+    button('Части аята · '+(fine?'мелкие':'обычные'),async()=>{
+      await Progress.setting('fineParts',!fine,signal);await settings();
+      note.textContent=fine?'Части снова обычные.':'Мелкие части: по одному слову, коротенькие слова — парой. Подрастёт — переключите обратно.';
+    });
+    const used=p.bonusDay===Progress.today();
+    button(used?'Ещё один аят разрешён сегодня':'Разрешить ещё один аят сегодня',async()=>{
+      await Progress.grant(signal);settings();
+    }).disabled=used;
     button('Вместе с папой · '+(options.withDad?'да':'нет'),async()=>{
       await Progress.setting('withDad',!options.withDad,signal);settings();
     });
@@ -66,24 +97,6 @@ const ParentCorner=(()=>{
       await Progress.setting('madhab',shafii?'ханафитский':'шафиитский',signal);settings();
     });
     button('Записать голос',voiceMenu);
-    // Лимиты занятия (Ильнур 19.12): время 10/15/20 мин, новых аятов в день 1 или 2.
-    const L=Progress.lim(p), times=[10,15,20];
-    button('Время занятия · '+L.minutes+' мин',async()=>{
-      await Progress.setting('minutes',times[(times.indexOf(L.minutes)+1)%times.length],signal);settings();
-    });
-    button('Новых аятов в день · '+L.newAyahs,async()=>{
-      await Progress.setting('newAyahs',L.newAyahs===1?2:1,signal);settings();
-    });
-    const used=p.bonusDay===Progress.today();
-    button(used?'Ещё один аят разрешён сегодня':'Разрешить ещё один аят сегодня',async()=>{
-      await Progress.grant(signal);settings();
-    }).disabled=used;
-    // Экзамен ждёт папу — у текущей суры и у азана (отдельная дорожка на минарете).
-    const pending=[id,Content.azan.id].filter((x,i,all)=>x && all.indexOf(x)===i && p.exams?.[x]==='pending');
-    for(const x of pending){
-      const name=Content.surahs.find(s=>s.n===x).name_ru;
-      button('Экзамен · '+name,()=>review(x,name));
-    }
     if(reviewingExam && pending.length){
       const x=pending.at(-1);review(x,Content.surahs.find(s=>s.n===x).name_ru);
     }
@@ -96,6 +109,25 @@ const ParentCorner=(()=>{
     const list=document.createElement('ol');list.className='coach-list';
     for(const r of rows){const li=document.createElement('li');li.textContent=line(r);list.append(li)}
     return list;
+  }
+  // Повтор суры с первого аята по частям (камешкам), по кругу — когда хочет родитель, и после конца времени (Ильнур 19.12).
+  function repeatMenu(){
+    clear();title.textContent='Повторить по камешкам';
+    const p=Progress.read(), learned=s=>s.ayahs.filter(a=>p.learned[s.n+':'+a.n]).length;
+    const tracks=Content.surahs.filter(s=>learned(s));
+    if(!tracks.length){note.textContent='Выученных аятов пока нет — повторять нечего.';button('Назад',settings);return}
+    note.textContent='Сын повторит выученное с первого аята: по камешкам, своя очередь, три круга на аят, потом следующий — и снова по кругу. '+
+      'Время занятия повтор не прерывает, новых звёзд в нём нет. Закончить — кнопка «домой».';
+    const label=document.createElement('label'), select=document.createElement('select');
+    label.className='surah-field';label.append('Что повторить',select);buttons.append(label);
+    for(const s of tracks)select.add(new Option(s.name_ru+' · '+(Progress.isAzan(s.n)?'шагов ':'аятов ')+learned(s)+' из '+s.count,s.n));
+    const cur=Progress.current(p);
+    select.value=String(tracks.some(s=>s.n===cur)?cur:tracks[0].n);
+    button('Начать с первого аята',()=>{
+      const id=Number(select.value);panel.close();
+      window.dispatchEvent(new CustomEvent('repeat-surah',{detail:{id}}));
+    });
+    button('Назад',settings);select.focus();
   }
   function coachScores(){
     clear();title.textContent='Оценки тренера';
@@ -249,13 +281,27 @@ const ParentCorner=(()=>{
     }
     panel.showModal();
   }
+  // Подсказка у замка: нажали коротко — «держите 2 секунды» (Ильнур 19.12: «замок не срабатывает»).
+  let hint, hintTimer;
+  function showHint(el){
+    hint??=Object.assign(document.createElement('div'),{className:'hold-hint',role:'status'});
+    hint.textContent='Взрослым: держите замок 2 секунды, пока круг не заполнится';
+    document.body.append(hint);
+    const r=el.getBoundingClientRect(), w=Math.min(260,innerWidth-16);
+    hint.style.width=w+'px';hint.style.top=Math.round(r.bottom+6)+'px';
+    hint.style.left=Math.round(Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)))+'px';
+    hint.hidden=false;clearTimeout(hintTimer);hintTimer=setTimeout(()=>{hint.hidden=true},3500);
+  }
   function attachHold(el,openExam=false){
+    let pressed=0;
     function stop(){clearTimeout(holdTimer);el.classList.remove('holding')}
-    function start(){stop();el.classList.add('holding');holdTimer=setTimeout(()=>{stop();gate(openExam)},2000)}
+    function start(){stop();if(hint)hint.hidden=true;void el.offsetWidth;el.classList.add('holding');pressed=Date.now();holdTimer=setTimeout(()=>{pressed=0;stop();gate(openExam)},2000)}
+    function release(){if(pressed && Date.now()-pressed<2000 && !panel.open)showHint(el);pressed=0;stop()}
     el.addEventListener('pointerdown',e=>{if(e.button===0){el.setPointerCapture(e.pointerId);start()}});
-    for(const event of ['pointerup','pointercancel','lostpointercapture','blur'])el.addEventListener(event,stop);
+    el.addEventListener('pointerup',release);
+    for(const event of ['pointercancel','lostpointercapture','blur'])el.addEventListener(event,()=>{if(event!=='lostpointercapture')pressed=0;stop()});
     el.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat)start()}});
-    el.addEventListener('keyup',stop);el.addEventListener('contextmenu',e=>e.preventDefault());
+    el.addEventListener('keyup',release);el.addEventListener('contextmenu',e=>e.preventDefault());
   }
   attachHold(document.querySelector('.parent-mark'));
   $('parent-close').onclick=()=>panel.close();
