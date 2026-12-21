@@ -8,6 +8,7 @@ const LessonArt = (() => {
     done:'<path d="m4 12 5 5L20 6"/>',
     retry:'<path d="M4 9a8 8 0 1 1 .5 7M4 3v6h6"/>',
     next:'<path d="m9 5 7 7-7 7"/>',
+    prev:'<path d="m15 5-7 7 7 7"/>',
     together:'<path d="M3 10v4h3l4 4V6l-4 4H3Zm10 0v4h3l4 4V6l-4 4h-3Z"/>'
   };
   const icon = key => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[key]+'</svg>';

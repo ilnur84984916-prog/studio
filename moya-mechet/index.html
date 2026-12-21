@@ -10,29 +10,29 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <script defer src="js/pwa.js?v=20261219165201"></script>
-  <link rel="stylesheet" href="css/scene.css?v=20261219165201">
-  <link rel="stylesheet" href="css/lesson.css?v=20261219165201">
-  <link rel="stylesheet" href="css/games.css?v=20261219165201">
-  <script defer src="js/art.js?v=20261219165201"></script>
-  <script defer src="js/landscape.js?v=20261219165201"></script>
-  <script defer src="js/content.js?v=20261219165201"></script>
-  <link rel="stylesheet" href="css/lesson2.css?v=20261219165201">
-  <script defer src="js/journal.js?v=20261219165201"></script>
-  <script defer src="js/progress.js?v=20261219165201"></script>
-  <script defer src="js/scene.js?v=20261219165201"></script>
-  <script defer src="js/lesson-art.js?v=20261219165201"></script>
-  <script defer src="js/media.js?v=20261219165201"></script>
-  <script defer src="js/coach.js?v=20261219165201"></script>
-  <script defer src="js/asr.js?v=20261219165201"></script>
-  <script defer src="js/turn.js?v=20261219165201"></script>
-  <script defer src="js/parent.js?v=20261219165201"></script>
-  <script defer src="js/games.js?v=20261219165201"></script>
-  <script defer src="js/video.js?v=20261219165201"></script>
-  <script defer src="js/new-surah.js?v=20261219165201"></script>
-  <script defer src="js/lesson.js?v=20261219165201"></script>
-  <script defer src="js/config.js?v=20261219165201"></script>
-  <script defer src="js/sync.js?v=20261219165201"></script>
+  <script defer src="js/pwa.js?v=20261220064923"></script>
+  <link rel="stylesheet" href="css/scene.css?v=20261220064923">
+  <link rel="stylesheet" href="css/lesson.css?v=20261220064923">
+  <link rel="stylesheet" href="css/games.css?v=20261220064923">
+  <script defer src="js/art.js?v=20261220064923"></script>
+  <script defer src="js/landscape.js?v=20261220064923"></script>
+  <script defer src="js/content.js?v=20261220064923"></script>
+  <link rel="stylesheet" href="css/lesson2.css?v=20261220064923">
+  <script defer src="js/journal.js?v=20261220064923"></script>
+  <script defer src="js/progress.js?v=20261220064923"></script>
+  <script defer src="js/scene.js?v=20261220064923"></script>
+  <script defer src="js/lesson-art.js?v=20261220064923"></script>
+  <script defer src="js/media.js?v=20261220064923"></script>
+  <script defer src="js/coach.js?v=20261220064923"></script>
+  <script defer src="js/asr.js?v=20261220064923"></script>
+  <script defer src="js/turn.js?v=20261220064923"></script>
+  <script defer src="js/parent.js?v=20261220064923"></script>
+  <script defer src="js/games.js?v=20261220064923"></script>
+  <script defer src="js/video.js?v=20261220064923"></script>
+  <script defer src="js/new-surah.js?v=20261220064923"></script>
+  <script defer src="js/lesson.js?v=20261220064923"></script>
+  <script defer src="js/config.js?v=20261220064923"></script>
+  <script defer src="js/sync.js?v=20261220064923"></script>
 </head>
 <body>
 <main id="world" aria-label="Моя мечеть">
@@ -128,7 +128,7 @@
     <g id="drawing"></g>
   </svg>
   <div id="garland" aria-label="Фонарики выученных сур" hidden></div>
-  <header class="identity"><svg viewBox="-21 -21 42 42" aria-hidden="true"><use href="#flower"/></svg><h1>Моя мечеть</h1></header>
+  <header class="identity"><svg viewBox="-21 -21 42 42" aria-hidden="true"><use href="#flower"/></svg><h1>Моя мечеть</h1><p id="sync-note" class="sync-note" role="status" hidden>Загружаю общий прогресс…</p></header>
   <button class="parent-mark" type="button" aria-label="Родительский уголок — удерживайте две секунды" title="Родительский уголок · удерживайте 2 секунды"><svg viewBox="-15 -15 30 30" aria-hidden="true"><use href="#parentMark"/></svg></button>
   <div id="actions"><button type="button" data-place="tower" aria-label="Минарет — азан и икамат"></button><button type="button" data-place="book" aria-label="Подставка с книгой — суры"></button><button type="button" data-place="nur" aria-label="Фонарик Нур — игры"></button><button type="button" data-place="gift" aria-label="Подарок от папы" hidden></button></div>
   <p id="scene-message" role="status" hidden></p>
@@ -163,7 +163,7 @@
           <div class="verse-wrap"><p id="verse" dir="rtl" lang="ar"></p><p id="transcription" lang="tt" dir="ltr" hidden></p></div>
           <div id="stones" role="group" aria-label="Части аята"></div>
           <div id="beads" role="img"></div>
-          <div class="controls"><button id="main-action" type="button"></button><button id="exam-lock" hidden>🔒 Удерживать 2 с</button><button id="exam-practice" hidden>Повторить аят</button><button id="review-next" class="home-button" type="button" aria-label="Следующий выученный аят" hidden></button></div>
+          <div class="controls"><button id="ayah-prev" class="home-button ayah-nav" type="button" aria-label="Предыдущий аят" hidden></button><button id="main-action" type="button"></button><button id="ayah-next" class="home-button ayah-nav" type="button" aria-label="Следующий аят" hidden></button><button id="exam-lock" hidden>🔒 Удерживать 2 с</button><button id="exam-practice" hidden>Повторить аят</button><button id="review-next" class="home-button" type="button" aria-label="Следующий выученный аят" hidden></button></div>
         </div>
       </div>
     </section>

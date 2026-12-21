@@ -117,13 +117,14 @@ const ParentCorner=(()=>{
     const tracks=Content.surahs.filter(s=>learned(s));
     if(!tracks.length){note.textContent='Выученных аятов пока нет — повторять нечего.';button('Назад',settings);return}
     note.textContent='Сын повторит выученное с первого аята: по камешкам, своя очередь, три круга на аят, потом следующий — и снова по кругу. '+
-      'Время занятия повтор не прерывает, новых звёзд в нём нет. Закончить — кнопка «домой».';
+      'Время занятия повтор не прерывает, новых звёзд в нём нет. Закончить — кнопка «домой». '+
+      'Сын и сам может вернуться к выученному аяту стрелкой ◀ в уроке.';
     const label=document.createElement('label'), select=document.createElement('select');
-    label.className='surah-field';label.append('Что повторить',select);buttons.append(label);
-    for(const s of tracks)select.add(new Option(s.name_ru+' · '+(Progress.isAzan(s.n)?'шагов ':'аятов ')+learned(s)+' из '+s.count,s.n));
+    label.className='surah-field';label.append('Сура',select);buttons.append(label);
+    for(const s of tracks)select.add(new Option(s.name_ru+' (выучено '+learned(s)+' из '+s.count+')',s.n));
     const cur=Progress.current(p);
     select.value=String(tracks.some(s=>s.n===cur)?cur:tracks[0].n);
-    button('Начать с первого аята',()=>{
+    button('Повторять с 1-го аята',()=>{
       const id=Number(select.value);panel.close();
       window.dispatchEvent(new CustomEvent('repeat-surah',{detail:{id}}));
     });

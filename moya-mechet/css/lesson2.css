@@ -383,3 +383,12 @@
 @media(max-width:700px) and (max-height:800px) {
   #parent-dialog:has(.coach-hint) {margin-block-start:max(12px,4dvh)}
 }
+
+/* Стрелки ◀ ▶ у большой кнопки (20.12): назад к выученным, вперёд — к новому. 80 px, как все кнопки сына. */
+.ayah-nav[hidden] {display:none}
+.ayah-nav.ghost {visibility:hidden;pointer-events:none}
+/* Телефон, длинный аят (кнопка «Слушай» справа от фонариков): стрелки — отдельной строкой под звёздочками. */
+@media(max-width:700px){
+  #lesson.long-verse:has(#stones:not(:empty)) #ayah-prev {grid-column:1}
+  #lesson.long-verse:has(#stones:not(:empty)) #ayah-next {grid-column:3}
+}

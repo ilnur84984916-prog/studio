@@ -11,7 +11,7 @@ const Sync = (() => {
   // (проверка синхронизации включает её явно — SyncForce, с тестовым префиксом или подменой хранилища).
   const allowed = location.hostname.endsWith('github.io') || globalThis.SyncForce === true;
   if (!cfg?.pin || !cfg?.urls?.length || !allowed) {
-    return {changed(){}, exam(){}, now:async()=>{}, status:()=>'Синхронизация выключена'};
+    return {changed(){}, exam(){}, now:async()=>{}, status:()=>'Синхронизация выключена', first:Promise.resolve(), pending:()=>false};
   }
   const device = (typeof Journal!=='undefined' && Journal.device) || 'без-id';
   const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -118,11 +118,24 @@ const Sync = (() => {
     }
   }
 
+  // Первая сверка этого браузера (20.12, Ильнур: «в других браузерах старая история»): пока не прошла —
+  // на сцене «Загружаю общий прогресс…», книга ждёт её (lesson.js). Удачная или нет — после первой попытки снимается.
+  let firstDone = !!get(K.since), resolveFirst;
+  const first = new Promise(r => { resolveFirst = r; });
+  const note = document.getElementById('sync-note');
+  if (note) note.hidden = firstDone;
+  if (firstDone) resolveFirst();
+  function firstOver() {
+    if (firstDone) return;
+    firstDone = true; resolveFirst(); if (note) note.hidden = true;
+  }
   let running = null, timer = null;
   async function now() {
     if (running) return running;
     running = (async () => {
-      try { await flushOutbox(); await pull(); await push(); await flushJournal(); }
+      let pulled = false;
+      try { await flushOutbox(); await pull(); pulled = true; } catch {} finally { firstOver(); }
+      try { if (pulled) { await push(); await flushJournal(); } }
       catch {}
       finally { running = null; }
     })();
@@ -144,10 +157,10 @@ const Sync = (() => {
     return 'Синхронизация: ' + state.text + t;
   }
 
-  setTimeout(now, 1500);
+  setTimeout(now, firstDone ? 1500 : 200);
   setInterval(() => { if (!document.hidden) now(); }, 120000);
   window.addEventListener('scene-return', changed);
   window.addEventListener('online', () => now());
   document.addEventListener('visibilitychange', () => { if (!document.hidden) changed(); });
-  return {changed, exam, now, status, get device() { return device; }};
+  return {changed, exam, now, status, first, pending:() => !firstDone, get device() { return device; }};
 })();

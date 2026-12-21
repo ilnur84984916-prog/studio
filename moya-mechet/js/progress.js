@@ -149,11 +149,15 @@ const Progress = (() => {
       const entries=Object.entries(p.learned).filter(([,day])=>day<date);
       const previous=[p.bookDay,p.lessonDay,...entries.map(([,day])=>day)]
         .filter(day=>day && day<date).sort().pop();
-      p.bookDay=date;
-      save(p);
       // v1 stores dates. Insertion order preserves the award order within each day.
-      return entries.reverse().find(([,day])=>day===previous)?.[0] || null;
+      const found=entries.reverse().find(([,day])=>day===previous)?.[0] || null;
+      // Есть что вспомнить — день отметит markDay, когда аят прозвучит (20.12: открыли и сразу закрыли — не теряем).
+      if(!found){p.bookDay=date;save(p)}
+      return found;
     });
+  }
+  function markDay(signal){
+    return change(signal,(p,date)=>{if(p.bookDay!==date){p.bookDay=date;save(p)}});
   }
 
   // Keep time checkpoints separate so a closing tab cannot overwrite an award.
@@ -284,5 +288,5 @@ const Progress = (() => {
       return true;
     });
   }
-  return {left,addTime,lim,newDone,snapshot,mergeRemote,isAzan,iqamaId,azanDone,trackCurrent,setGift,partial,setPartial,fill,current,limitInfo,atLimit,bonus,grant,setting,markTranscription,coachLog,submitExam,gradeExam,today,limits,read,count,start,award,scene,openDay,checkpoint,finished,gameTurn,gameAnswer};
+  return {markDay,left,addTime,lim,newDone,snapshot,mergeRemote,isAzan,iqamaId,azanDone,trackCurrent,setGift,partial,setPartial,fill,current,limitInfo,atLimit,bonus,grant,setting,markTranscription,coachLog,submitExam,gradeExam,today,limits,read,count,start,award,scene,openDay,checkpoint,finished,gameTurn,gameAnswer};
 })();
