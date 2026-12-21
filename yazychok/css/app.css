@@ -1,0 +1,170 @@
+/* «Весёлый язычок». Палитра — эскизы/стиль.md. Сцена 16:10, единица --u = 1% ширины сцены. */
+:root{--cream:#FFF3D7;--sky:#CBE8E1;--lawn:#B8D38B;--leaf:#568B79;--apricot:#F5AE72;--coral:#ED7487;--gold:#F6C65F;--plum:#553749}
+*{box-sizing:border-box}
+/* Вокруг сцены — продолжение неба и лужайки двора (цвета взяты с yard_bg.png), на занятии — сливочный фон. */
+html,body{margin:0;height:100%;overflow:hidden;
+  font-family:Nunito,"Segoe UI",system-ui,sans-serif;color:var(--plum);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{background:linear-gradient(#b0e3da 0 calc(50% - min(62.5vw,100vh) * .11),#b8d374 calc(50% - min(62.5vw,100vh) * .11))}
+body[data-screen=lesson],body[data-screen=reward]{background:var(--cream)}
+#stage{position:absolute;left:50%;top:50%;width:min(100vw,160vh);aspect-ratio:16/10;transform:translate(-50%,-50%);
+  --u:calc(min(100vw,160vh) / 100);overflow:hidden}
+#stage>section{position:absolute;inset:0}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit}
+.art{display:flex;align-items:center;justify-content:center;pointer-events:none}
+.art img{width:100%;height:100%;object-fit:contain;display:block}
+.art.emo{font-size:calc(var(--u)*7);line-height:1}
+
+/* ---------- Двор ---------- */
+#yard .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+/* Дверь домика стоит на конце дорожки (дорожка нарисована в yard_bg: конец около x 30%, y 70%). */
+#house{position:absolute;left:10%;top:23%;width:40%;aspect-ratio:1100/1000;background:none;border:0;padding:0;cursor:pointer}
+#house .art{width:100%;height:100%}
+#house .art.emo{font-size:calc(var(--u)*24)}
+#house:hover .art{filter:brightness(1.04)}
+#things{position:absolute;inset:0;pointer-events:none}
+.thing{position:absolute;aspect-ratio:1;background:none;border:0;padding:0;cursor:pointer;pointer-events:auto}
+.thing .pad{position:absolute;left:6%;right:6%;bottom:1%;height:20%;border-radius:50%;background:rgba(255,243,215,.75);border:2px solid rgba(85,55,73,.28)}
+.thing .art{position:absolute;inset:0 0 6% 0}
+.thing.locked{cursor:default;pointer-events:none}
+.thing.locked .pad{border-style:dashed;background:rgba(255,243,215,.45)}
+.thing.locked .art img{filter:brightness(0);opacity:.09}
+.thing.locked .art.emo{filter:grayscale(1);opacity:.14}
+.thing.fresh .art{animation:arrive 1.4s ease-out}
+.thing.fresh .pad{box-shadow:0 0 calc(var(--u)*2) var(--gold)}
+.thing.jump .art{animation:jump .5s}
+#play{position:absolute;left:40%;top:7%;width:calc(var(--u)*9);height:calc(var(--u)*9);border-radius:50%;border:0;
+  background:var(--apricot);color:#fff;font-size:calc(var(--u)*4.2);padding-left:calc(var(--u)*.6);cursor:pointer;
+  box-shadow:0 calc(var(--u)*.5) 0 rgba(85,55,73,.25);animation:pulse 2.4s infinite}
+#lock{position:absolute;right:2%;top:3%;width:calc(var(--u)*7);height:calc(var(--u)*7);border-radius:50%;
+  border:2px solid var(--plum);background:rgba(255,243,215,.9);display:grid;place-items:center;cursor:pointer;touch-action:none}
+#lock svg{width:42%;fill:var(--plum);stroke:var(--plum)}
+#lock.holding{animation:hold 2s linear forwards}
+#lock-tip{position:absolute;right:2%;top:12.5%;background:#fff;padding:.5em .9em;border-radius:12px;font-size:calc(var(--u)*1.25);
+  opacity:0;transition:opacity .3s;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#lock-tip.show{opacity:1}
+
+/* ---------- Занятие ---------- */
+#lesson{background:radial-gradient(ellipse at 50% 0%,#fff9ea,var(--cream) 70%)}
+#home{position:absolute;left:2%;top:3%;width:calc(var(--u)*7);height:calc(var(--u)*7);border-radius:50%;border:2px solid var(--plum);
+  background:#fff;font-size:calc(var(--u)*3.1);cursor:pointer;z-index:3}
+#track{position:absolute;left:12%;right:12%;top:3.2%;height:calc(var(--u)*8);display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*1.4)}
+.step{width:calc(var(--u)*6.4);height:calc(var(--u)*6.4);border-radius:50%;border:2px solid var(--plum);background:#fff;display:grid;place-items:center;
+  opacity:.7;transition:transform .3s,opacity .3s;flex:none}
+.step .art{width:78%;height:78%}
+.step .art.emo{font-size:calc(var(--u)*3.3)}
+.step.now{border:calc(var(--u)*.45) solid var(--gold);transform:scale(1.18);opacity:1}
+.step.done{background:#e6f2d8;opacity:1}
+#sample,#mirror{position:absolute;top:19%;height:57%;width:45%;border-radius:calc(var(--u)*2.2);overflow:hidden}
+#sample{left:3%;background:#fff6e1;border:calc(var(--u)*.45) solid var(--apricot);display:flex;align-items:center;justify-content:center}
+#sample .sample-art{width:82%;height:88%;transition:transform .35s ease-in-out}
+#sample .sample-art.emo{font-size:calc(var(--u)*16)}
+#sample .tilt-l{transform:rotate(-12deg)}
+#sample .tilt-r{transform:rotate(12deg)}
+#sample .hop{animation:hop .35s}
+#mirror{left:52%;background:#d9efe9;border:calc(var(--u)*.45) solid var(--leaf);transition:border-color .2s,box-shadow .2s}
+#mirror.ok{border-color:var(--gold);box-shadow:0 0 calc(var(--u)*2) var(--gold)}
+#mirror video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+#mirror.nocam video{display:none}
+#mirror.nocam::before{content:"📷";position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--u)*8);opacity:.35}
+#hint{position:absolute;left:0;right:0;bottom:0;padding:calc(var(--u)*.8);text-align:center;font-size:calc(var(--u)*2);font-weight:800;color:#fff;
+  background:linear-gradient(transparent,rgba(85,55,73,.6))}
+#hint:empty{display:none}
+#game{position:absolute;left:3%;top:19%;width:94%;height:60%;display:none}
+#lesson[data-mode=game] #game{display:block}
+#lesson[data-mode=game] #sample,#lesson[data-mode=game] #mirror{display:none}
+#bar{position:absolute;left:52%;width:45%;top:79%;height:calc(var(--u)*1.9);border-radius:99px;background:#fff;border:2px solid var(--gold);overflow:hidden}
+#fill{display:block;height:100%;width:0;background:var(--gold);border-radius:99px;transition:width .1s linear}
+#lesson[data-mode=game] #bar{left:30%;width:40%;top:82%}
+#stars{position:absolute;left:52%;width:45%;top:84%;text-align:center;font-size:calc(var(--u)*4);letter-spacing:calc(var(--u)*1.2);color:#eadcc0;line-height:1}
+#lesson[data-mode=game] #stars{left:30%;width:40%;top:86%}
+#stars .on{color:var(--gold);text-shadow:0 0 2px var(--plum)}
+#stars .pop{display:inline-block;animation:pop .6s}
+#dots{position:absolute;left:3%;width:45%;top:79.5%;display:flex;justify-content:center;gap:calc(var(--u)*.9)}
+#lesson[data-mode=game] #dots{display:none}
+#dots i{width:calc(var(--u)*2.1);height:calc(var(--u)*2.1);border-radius:50%;background:#fff;border:2px solid var(--apricot)}
+#dots i.on{background:var(--apricot)}
+#dots i.now{background:var(--gold);border-color:var(--gold);transform:scale(1.25)}
+#lesson-msg{position:absolute;left:12%;right:12%;top:15%;margin:0;text-align:center;font-size:calc(var(--u)*1.15);color:#a0322c}
+#lesson-msg:empty{display:none}
+
+/* Свечка */
+.candle{position:absolute;left:35%;width:30%;height:100%;--bend:0}
+.candle .art{position:absolute;inset:0}
+.candle .art.emo{font-size:calc(var(--u)*22)}
+.candle .candle-on{transform-origin:50% 90%;transform:skewX(calc(var(--bend) * -14deg));transition:transform .12s}
+.candle .candle-off{opacity:0}
+.candle.out .candle-on{opacity:0}
+.candle.out .candle-off{opacity:1}
+/* Футбол */
+.field{position:absolute;inset:0;background:linear-gradient(transparent 70%,#cfe3a6 70%);border-radius:calc(var(--u)*2)}
+.field .goal{position:absolute;right:2%;bottom:6%;width:30%;height:85%}
+.field .goal.emo{font-size:calc(var(--u)*20)}
+.ball{position:absolute;bottom:8%;left:calc(4% + var(--x,0) * 62%);font-size:calc(var(--u)*9);line-height:1;transform:rotate(calc(var(--x,0) * 720deg));transition:left .1s linear}
+/* Шарик */
+.sky{position:absolute;inset:0;background:linear-gradient(#e3f4ef,#cbe8e1);border-radius:calc(var(--u)*2);overflow:hidden}
+.balloon{position:absolute;left:45%;width:14%;height:45%;bottom:calc(2% + var(--y,0) * 52%);transition:bottom .12s linear}
+.balloon.emo{font-size:calc(var(--u)*13)}
+.vowel{position:absolute;left:8%;top:30%;font-size:calc(var(--u)*13);font-weight:900;color:var(--coral)}
+/* Слоги-ступеньки */
+.word-pic{position:absolute;left:3%;top:8%;font-size:calc(var(--u)*13);line-height:1}
+.word-pic.ask{animation:pulse 1.6s infinite}
+.word-pic.big{left:0;right:0;top:4%;text-align:center;font-size:calc(var(--u)*20)}
+.stairs{position:absolute;left:32%;width:52%;bottom:0;height:100%;cursor:pointer;--w:25%}
+.stairs.n4{--w:20%}
+.stair{position:absolute;bottom:0;left:calc(var(--i) * var(--w) + 10%);width:var(--w);height:calc((var(--i) + 1) * 19%);
+  background:#e2b37c;border:3px solid #9b6a3e;border-radius:calc(var(--u)*.8) calc(var(--u)*.8) 0 0;display:flex;justify-content:center;
+  transition:background .2s}
+.stair span{margin-top:calc(var(--u)*.6);font-size:calc(var(--u)*3.4);font-weight:900;color:#6b4423}
+.stair.lit{background:var(--gold)}
+.stair-yaz{position:absolute;width:calc(var(--w) * .8);height:30%;left:calc(var(--i) * var(--w) + 10% + var(--w) * .1);
+  bottom:calc((var(--i) + 1) * 19%);transition:left .25s,bottom .25s}
+.stair-yaz.emo{font-size:calc(var(--u)*7)}
+/* Послушай себя */
+.rec{position:absolute;left:calc(50% - var(--u)*6);bottom:4%;width:calc(var(--u)*12);height:calc(var(--u)*12);border-radius:50%;background:#fff;
+  border:3px solid var(--plum);display:grid;place-items:center;font-size:calc(var(--u)*5.5);opacity:.4}
+.rec.on{opacity:1;border-color:var(--coral);box-shadow:0 0 0 calc(var(--lvl,0) * var(--u) * 3) rgba(237,116,135,.35)}
+
+/* ---------- Награда ---------- */
+#reward{background:radial-gradient(circle at 50% 45%,#fffdf0,var(--cream) 60%)}
+#reward-art{position:absolute;left:30%;top:10%;width:40%;height:72%}
+#reward-art .reward-item{width:100%;height:100%;animation:arrive 1.4s ease-out}
+#reward-art .reward-item.emo{font-size:calc(var(--u)*26)}
+#reward-ok{position:absolute;right:6%;top:58%;width:calc(var(--u)*11);height:calc(var(--u)*11);border-radius:50%;border:0;background:var(--leaf);
+  color:#fff;font-size:calc(var(--u)*5.5);cursor:pointer;box-shadow:0 calc(var(--u)*.5) 0 rgba(85,55,73,.25);animation:pulse 2.4s infinite}
+
+/* ---------- Уголок родителя ---------- */
+#parent{position:fixed;inset:0;background:rgba(85,55,73,.45);display:flex;justify-content:center;align-items:flex-start;overflow:auto;z-index:10;user-select:text}
+#parent .sheet{background:#fffdf8;margin:24px;max-width:860px;width:100%;border-radius:20px;padding:18px 24px 28px;font-size:16px;line-height:1.45;color:#3a2a33}
+#parent header{display:flex;justify-content:space-between;align-items:center}
+#parent h2{margin:0;font-size:24px}
+#parent h3{margin:22px 0 6px;font-size:18px;border-bottom:1px solid #eadcc0;padding-bottom:4px}
+#parent .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+#parent .mute{color:#7d6b74;font-size:14px;margin:4px 0}
+#parent .pill{border:1px solid #d9c7a6;border-radius:99px;padding:4px 12px;cursor:pointer}
+#parent .grp{margin:8px 0}
+#parent .grp b{display:block;margin-bottom:2px}
+#parent .ex{display:block;padding:3px 0;cursor:pointer}
+#parent .btn{border:1px solid var(--plum);background:#fff;border-radius:10px;padding:7px 14px;cursor:pointer}
+#parent .btn.warn{border-color:#a0322c;color:#a0322c}
+#parent input[type=range]{width:200px;vertical-align:middle}
+#parent select{padding:5px;border-radius:8px;max-width:360px}
+#test{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0}
+#test video{width:300px;height:225px;object-fit:cover;transform:scaleX(-1);border-radius:12px;background:#222}
+#test .meters{flex:1;min-width:240px}
+.meter-row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.meter-row span:first-child{width:100px}
+.meter{flex:1;height:12px;border-radius:6px;background:#eee3cf;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--apricot)}
+.journal details{border-bottom:1px solid #f0e6d2;padding:4px 0}
+.journal summary{cursor:pointer}
+.journal ul{margin:4px 0 6px;padding-left:22px;font-size:15px}
+
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes arrive{0%{transform:scale(.1) translateY(30%);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+@keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-14%)}}
+@keyframes hop{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8%) rotate(-6deg)}}
+@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.4)}100%{transform:scale(1)}}
+@keyframes hold{from{box-shadow:0 0 0 0 var(--gold)}to{box-shadow:0 0 0 calc(var(--u)*1.2) var(--gold)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
