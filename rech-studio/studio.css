@@ -101,6 +101,19 @@ body { background:var(--bg,#191923) }
 .results-stats dd { margin:0; font-size:26px; font-variant-numeric:tabular-nums }
 .results-stats dt { font-size:13px; color:var(--dim) }
 #resultHome { border-radius:32px; border:1px solid var(--line); background:var(--panel); padding:14px 34px; font-weight:600; }
+/* Запись для разбора в ChatGPT */
+.rechome { display:flex; align-items:center; gap:9px; margin:-6px 0 16px; padding:8px 8px 8px 14px;
+  border:1px solid var(--line); border-radius:16px; background:var(--panel); color:var(--dim); font-size:12.5px; }
+.rechome[hidden] { display:none }
+.rechome > svg { width:16px; height:16px; flex:none; color:var(--accent, var(--amber)) }
+.rechome span { flex:1; min-width:0 }
+.rechome .recsend { flex:none; min-height:40px; padding:0 14px; border-radius:999px; border:0;
+  background:var(--accent, var(--amber)); color:var(--on-accent, #10141b); font:650 13px var(--sans) }
+.recbig { display:grid; justify-items:center; gap:2px; width:min(100%,360px); margin:4px auto 12px; padding:14px 20px;
+  border:0; border-radius:22px; background:var(--accent, var(--amber)); color:var(--on-accent, #10141b); font:700 16px var(--sans) }
+.recbig[hidden] { display:none }
+.recbig svg { width:20px; height:20px }
+.recbig small { font-weight:500; font-size:12px; opacity:.8 }
 #home:not([hidden]),#reader:not([hidden]),#settings:not([hidden]),#result:not([hidden]) { animation:screen-in .28s ease-out both; }
 @keyframes screen-in { from { opacity:0 } to { opacity:1 } }
 @media (min-width:781px) {
@@ -212,6 +225,11 @@ body { background:var(--bg,#191923) }
 }
 #micNotice b { color:var(--amber); text-decoration:underline; text-underline-offset:3px; white-space:nowrap }
 #micReason { display:block; margin-top:5px; font:400 13px/1.45 var(--sans); color:var(--dim) }
+.miclog { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px;
+  margin:18px 2px 0; font:400 13px/1.45 var(--sans); color:var(--dim) }
+.miclog[hidden] { display:none }
+.miclog button { min-height:40px; padding:0 14px; border:1px solid var(--line); border-radius:999px;
+  background:transparent; color:var(--ink); font:500 13px var(--sans) }
 
 /* Цвет обратной связи берём из текущей темы. */
 #listening { --ring-tone:var(--amber); }

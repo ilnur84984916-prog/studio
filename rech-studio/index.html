@@ -19,10 +19,11 @@
 .outgoing{position:absolute;width:100%;padding:16px clamp(8px,3vw,32px);max-width:760px;text-align:center;pointer-events:none}
 
 </style>
-<link rel="stylesheet" href="./studio.css">
+<link rel="stylesheet" href="./studio.css?v=2.6.0">
 </head>
 <body>
 <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></symbol>
 <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-16v20m4-17v14m4-11v8m4-6v4"/></symbol>
 <symbol id="i-adjust" viewBox="0 0 24 24"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Zm0 0v14"/></symbol>
@@ -68,6 +69,7 @@
   <button id="breath" class="breathing-card"><span class="sphere" aria-hidden="true"></span><span><strong>Дыхание</strong><small>Вдох 2 с · выдох 6 с</small></span><svg class="arrow"><use href="#i-chevron"/></svg></button>
   <div id="speechHome" hidden><span id="homeTempo"></span><span id="homeFocus"></span></div>
   <div class="today"><svg><use href="#i-clock"/></svg>Сегодня в тренировке <b id="minutes">0 мин</b></div>
+  <div id="recHome" class="rechome" hidden><svg><use href="#i-mic"/></svg><span></span><button type="button" class="recsend">На разбор</button></div>
 </div></div>
 <section class="library">
   <div class="library-head"><h2>Программа</h2><span id="phaseCount"></span></div>
@@ -76,7 +78,7 @@
 </main>
 <section id="settings" class="page narrow" hidden>
 <header class="mast"><button class="iconbtn back" aria-label="На главную"><svg><use href="#i-back"/></svg></button><h1>Настройки</h1></header>
-<div id="fields"></div><footer>v2.4.0</footer></section>
+<div id="fields"></div><div id="micLog" class="miclog" hidden><span></span><button id="micLogCopy" type="button">Скопировать журнал</button></div><footer>v2.6.0</footer></section>
 <section id="reader" hidden aria-label="Экран чтения">
 <header class="readhead"><button id="exit" class="iconbtn" aria-label="Выйти на главную"><svg><use href="#i-close"/></svg></button><div class="block"><small id="block"></small><strong id="title"></strong></div><span id="counter"></span></header>
 <div class="track"><i id="overall"></i></div>
@@ -104,11 +106,15 @@
     <small>Дыхание и окончания — оценка по звуку, примерно.</small>
     <ul id="speechTips"></ul>
   </section>
+  <button id="resultRec" class="recbig" hidden><svg><use href="#i-mic"/></svg>На разбор в ChatGPT<small>запись и тексты — двумя файлами</small></button>
   <button id="resultHome">На главную</button>
 </section>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="./themes.js"></script>
-<script src="./speech.js"></script>
+<script src="./themes.js?v=2.6.0"></script>
+<script src="./speech.js?v=2.6.0"></script>
+<script src="./breath.js?v=2.6.0"></script>
+<script src="./contact.js?v=2.6.0"></script>
+<script src="./rec.js?v=2.6.0"></script>
 <script>
 const P = '<span class="pp">//</span>';
 
@@ -471,6 +477,8 @@ const VOICE_FILES={
 
 const SETS = [
   {id:'classic', name:'Классика', phases:PROGRAM, scenes:DRIVE_SCENES},
+  {id:'breath', name:'Дыхание', phases:BREATH_PHASES, scenes:[]},
+  {id:'contact', name:'Контакт', phases:CONTACT_PHASES, scenes:[]},
   {id:'work', name:'Новые', phases:[], scenes:[]}
 ];
 const MODES = {manual:'Вручную', auto:'Авто', voice:'По голосу'};
@@ -482,7 +490,8 @@ const store = {
   set(key,value){try{localStorage.setItem('rs2-'+key, JSON.stringify(value))}catch{}},
   remove(key){try{localStorage.removeItem('rs2-'+key)}catch{}}
 };
-const setup = Object.assign({set:'classic',theme:'auto',dayTheme:'summer',dur:15,spd:2,mode:'voice',warmup:true,analysis:true,afterHints:true,spokenHint:true,sensitivity:'medium',silence:1.2,voice:true,breaths:true,size:38,markup:true},store.get('setup',{}));
+const APP_VERSION='v2.6.0';
+const setup = Object.assign({set:'classic',theme:'auto',dayTheme:'summer',dur:15,spd:2,mode:'voice',warmup:true,analysis:true,afterHints:true,spokenHint:true,record:true,sensitivity:'medium',silence:1.2,voice:true,breaths:true,size:38,markup:true},store.get('setup',{}));
 const currentSet = () => SETS.find(s=>s.id===setup.set && s.phases.length) || SETS[0];
 let rotation=store.get('rotation',{});
 const progress=store.get('progress',{});
@@ -591,7 +600,8 @@ function buildPlaylist(dur,spdIdx,den,preview){
 
   const focus=plannedFocus();
   if(setup.warmup){
-    const ph1=currentSet().phases[0];
+    // Разминка и упражнение-фокус — всегда из «Классики», какой бы набор ни был выбран.
+    const ph1=PROGRAM[0];
     const wIdx=(rot['ph1']||0)%ph1.exercises.length;
     const warm=ph1.exercises[wIdx].id===focus?.exercise?ph1.exercises[(wIdx+1)%ph1.exercises.length]:ph1.exercises[wIdx];
     items.push({type:'ex',phase:ph1,e:warm});
@@ -600,11 +610,28 @@ function buildPlaylist(dur,spdIdx,den,preview){
   }
 
   if(focus){
-    const phase=currentSet().phases.find(ph=>ph.exercises.some(e=>e.id===focus.exercise));
+    const phase=PROGRAM.find(ph=>ph.exercises.some(e=>e.id===focus.exercise));
     if(phase){
       const e=phase.exercises.find(ex=>ex.id===focus.exercise);
       items.push({type:'ex',phase,e}); t+=exMs(e,mult,den);
     }
+  }
+
+  /* Набор без дорожных сцен (например, «Дыхание»): его упражнения по кругу, без повторов, пока хватает времени. */
+  const set=currentSet();
+  if(!set.scenes.length){
+    const all=set.phases.flatMap(phase=>phase.exercises.map(e=>({phase,e})));
+    const key='set:'+set.id,from=(rot[key]||0)%all.length;
+    let taken=0;
+    for(let n=0;n<all.length;n++){
+      const pick=all[(from+n)%all.length],dt=exMs(pick.e,mult,den);
+      if(taken && t+dt>budget+30000)break;
+      items.push({type:'ex',phase:pick.phase,e:pick.e});t+=dt;taken++;
+      if(dur===20&&setup.breaths&&taken===5)items.push({type:'breath'});
+    }
+    rot[key]=from+taken;
+    if(!preview){rotation=rot;store.set('rotation',rotation)}
+    return {items,est:t};
   }
 
   /* 2. Арка сцен: дыхание → ядро → финал (финал всегда закрывает поездку).
@@ -688,13 +715,16 @@ function saveTime(){
   $('minutes').textContent=Math.floor(daily.ms/60000)+' мин';
 }
 function renderHome(){
-  renderSpeechHome();
+  renderSpeechHome();renderRecHome();
   const set=currentSet();
-  $('setTabs').innerHTML=SETS.map(s=>'<button data-set="'+s.id+'" aria-pressed="'+(s===set)+'" '+(s.phases.length?'':'disabled')+'>'+icon(s.id==='classic'?'book':'case')+s.name+(s.phases.length?'':'<small>скоро</small>')+'</button>').join('');
+  // Пустые наборы («Новые» ждут согласования текстов) не показываем.
+  const setIcons={classic:'book',breath:'wave',contact:'chat'};
+  $('setTabs').innerHTML=SETS.filter(s=>s.phases.length).map(s=>'<button data-set="'+s.id+'" aria-pressed="'+(s===set)+'">'+icon(setIcons[s.id]||'case')+s.name+'</button>').join('');
   $('summary').querySelector('span').textContent=setup.dur+' мин · '+MODES[setup.mode]+' · '+SPEEDS[setup.spd].name+(setup.warmup?'':' · без разминки');
   $('warmup').setAttribute('aria-checked',String(setup.warmup));
   renderResume();
-  $('phaseCount').textContent=set.phases.length+' фаз';
+  const n=set.phases.length,word=n%10===1&&n%100!==11?'фаза':[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?'фазы':'фаз';
+  $('phaseCount').textContent=n+' '+word;
   $('phases').innerHTML=set.phases.map(ph=>{
     const open=openPhases.has(ph.id);
     const exercises=ph.exercises.map(e=>'<button class="exercise" data-ex="'+e.id+'"><span class="ex-dot">'+(progress[e.id]?'✓':'')+'</span>'+e.title+icon('chevron')+'</button>').join('');
@@ -714,11 +744,27 @@ const fields=[
  ['Листание по голосу',[
    ['sensitivity','Чувствительность',[['low','Низкая'],['medium','Средняя'],['high','Высокая']]],
    ['silence','Пауза после речи',[[.7,'0,7 с'],[1.2,'1,2 с'],[2,'2 с']]]]],
- ['Обратная связь',[['analysis','Разбор речи'],['afterHints','Подсказки после фразы'],['spokenHint','Подсказка голосом']]],
+ ['Обратная связь',[['analysis','Разбор речи'],['afterHints','Подсказки после фразы'],['spokenHint','Подсказка голосом'],['record','Запись для разбора в ChatGPT']]],
  ['Чтение',[
    ['size','Размер текста',[[30,'Средний'],[38,'Крупный'],[46,'Очень крупный']]],
    ['markup','Разметка // и акценты']]]];
+function renderMicLog(){
+  const log=store.get('micLog',null),box=$('micLog');
+  box.hidden=!log;
+  if(!log)return;
+  const total=log.voice+log.timeout;
+  box.querySelector('span').textContent='Микрофон в прошлый раз: '+log.voice+' из '+total+' фраз по голосу'
+    +(log.spikes?' · толчков '+log.spikes:'');
+}
+$('micLogCopy').onclick=async()=>{
+  const log=store.get('micLog',null);
+  if(!log)return;
+  const text='Речевая студия, журнал микрофона: '+JSON.stringify(log);
+  try{await navigator.clipboard.writeText(text);toast('Журнал скопирован')}
+  catch{toast('Не удалось скопировать')}
+};
 function renderFields(){
+  renderMicLog();
   $('fields').innerHTML=fields.map(([title,rows])=>'<section class="group"><h2>'+title+'</h2>'+rows.map(([key,label,options])=>'<label class="field" '+(key==='dayTheme' && setup.theme!=='auto'?'hidden':'')+'><span>'+label+'</span>'+(options?'<select data-key="'+key+'">'+options.map(([value,name])=>'<option value="'+value+'" '+(setup[key]===value?'selected':'')+'>'+name+'</option>').join('')+'</select>':'<input type="checkbox" data-key="'+key+'" '+(setup[key]?'checked':'')+'>')+'</label>').join('')+'</section>').join('');
 }
 $('fields').onchange=e=>{
@@ -747,6 +793,8 @@ function home(){
 window.addEventListener('popstate',()=>{endSession();quiet();show('home')});
 $('options').onclick=$('summary').onclick=()=>{renderFields();enter('settings')};
 document.querySelector('.back').onclick=$('resultHome').onclick=home;
+$('resultRec').onclick=()=>recShare();
+$('recHome').querySelector('button').onclick=()=>recShare(Number($('recHome').dataset.id));
 $('setTabs').onclick=e=>{
   const tab=e.target.closest('[data-set]');
   if(tab && !tab.disabled){setup.set=tab.dataset.set;saveSetup();renderHome()}
@@ -770,7 +818,8 @@ $('resume').onclick=()=>{
   if(!saved){renderResume();return}
   const set=SETS.find(s=>s.id===saved.set);
   const catalog=new Map();
-  for(const phase of [...set.phases,...set.scenes]){
+  // Разминка и фокус берутся из «Классики» в любом наборе — их тоже ищем там.
+  for(const phase of [...PROGRAM,...set.phases,...set.scenes]){
     for(const e of phase.exercises||phase.scenes)catalog.set(e.id,{type:'ex',phase,e});
   }
   const items=saved.playlist.map(id=>id==='breath'?{type:'breath'}:catalog.get(id));
@@ -837,6 +886,20 @@ function setMeter(loud,label){
   if(loud!==hearing){hearing=loud;$('listening').classList.toggle('heard',loud)}
   if(lastMeter!==label){lastMeter=label;$('meterLabel').textContent=label}
 }
+/* Насколько звук похож на голос: у гласных есть ровный тон 80–330 Гц и его
+   период повторяется; у шума дороги, гула и толчков такого повтора нет.
+   Нормированная автокорреляция по периодам тона, 0 — шум, ближе к 1 — голос. */
+function voicingOf(buf,rate){
+  const n=buf.length,minLag=Math.floor(rate/330),maxLag=Math.min(n>>1,Math.floor(rate/80));
+  let best=0;
+  for(let lag=minLag;lag<=maxLag;lag+=2){
+    let num=0,e1=0,e2=0;
+    for(let i=0;i<n-lag;i+=2){const a=buf[i],b=buf[i+lag];num+=a*b;e1+=a*a;e2+=b*b}
+    const r=num/Math.sqrt(e1*e2+1e-12);
+    if(r>best)best=r;
+  }
+  return best;
+}
 async function startInput(){
   stopInput();
   if(!session || session.paused || activeMode()!=='voice' || here().breath)return;
@@ -845,30 +908,38 @@ async function startInput(){
   inputTimer=setTimeout(()=>{if(ticket===inputTurn)micFallback('Не удалось дождаться подключения микрофона')},15000);
   let stream,ctx;
   try{
-    let read;
+    let read,readRaw=null,voicing=1;
     if(typeof window.__fakeLevel==='function'){read=()=>window.__fakeLevel()}
     else{
       ctx=new (window.AudioContext||window.webkitAudioContext)();
       input={ctx};
       const ready=ctx.resume();
       ready.catch(()=>{});
-      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true}});
+      // В машине автоусиление раздувает гул в паузах, поэтому его выключаем.
+      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});
       if(ticket!==inputTurn){stream.getTracks().forEach(t=>t.stop());return}
       input.stream=stream;
       await ready;
       if(ticket!==inputTurn)return;
-      const analyser=ctx.createAnalyser();analyser.fftSize=1024;
-      const source=ctx.createMediaStreamSource(stream);source.connect(analyser);
-      const data=new Float32Array(analyser.fftSize);
-      read=()=>{
-        analyser.getFloatTimeDomainData(data);
-        let sum=0;for(const sample of data)sum+=sample*sample;
-        return Math.sqrt(sum/data.length);
-      };
+      const analyser=ctx.createAnalyser();analyser.fftSize=2048;
+      const source=ctx.createMediaStreamSource(stream);
+      // Полоса речи 250–3500 Гц: гул дороги и вибрация крепления на стекле ниже, их не считаем.
+      const highpass=ctx.createBiquadFilter();highpass.type='highpass';highpass.frequency.value=250;highpass.Q.value=.707;
+      const lowpass=ctx.createBiquadFilter();lowpass.type='lowpass';lowpass.frequency.value=3500;lowpass.Q.value=.707;
+      source.connect(highpass);highpass.connect(lowpass);lowpass.connect(analyser);
+      // Отдельно — сигнал без фильтра: по нему видно, что микрофон отдаёт цифровую тишину
+      // (так бывает, когда микрофон забрало другое приложение).
+      const raw=ctx.createAnalyser();raw.fftSize=1024;source.connect(raw);
+      const data=new Float32Array(analyser.fftSize),rawData=new Float32Array(raw.fftSize);
+      const rms=(node,buf)=>{node.getFloatTimeDomainData(buf);let sum=0;for(const s of buf)sum+=s*s;return Math.sqrt(sum/buf.length)};
+      const rate=ctx.sampleRate;
+      read=()=>{const level=rms(analyser,data);voicing=voicingOf(data,rate);return level};
+      readRaw=()=>rms(raw,rawData);
       stream.getAudioTracks()[0].onended=()=>{if(ticket===inputTurn)micFallback()};
     }
     clearTimeout(inputTimer);
-    input={stream,ctx,read,quietMs:0,calMs:0,samples:[],noise:null,loudMs:0,adaptMs:0,noiseTarget:0};
+    input={stream,ctx,read,readRaw,voicing:()=>voicing,quietMs:0,calMs:0,samples:[],noise:null,loudMs:0,adaptMs:0,noiseTarget:0,
+      voiced:false,aboveMs:0,belowMs:0,quiet:[],quietAge:0,meterAt:0};
     setMeter(false,'Калибровка');
   }catch(error){
     if(ticket!==inputTurn)return;
@@ -893,7 +964,10 @@ $('micNotice').onclick=()=>{
 function listen(dt){
   if(!input?.read)return false;
   if(performance.now()<listenAfter){input.loudMs=0;return false}
-  const level=Math.min(1,Math.max(0,Number(input.read())||0));
+  const instant=Math.min(1,Math.max(0,Number(input.read())||0));
+  // Сглаживание ~60 мс: у шума уровень дёрганый, у речи — плавная огибающая.
+  input.smooth=input.smooth==null?instant:input.smooth+(instant-input.smooth)*(1-Math.exp(-dt/40));
+  const level=input.smooth;
   const target=1+Math.min(1,Math.sqrt(level)*2.1)*.92;
   input.ringScale=(input.ringScale||1)+(target-(input.ringScale||1))*(1-Math.exp(-dt/95));
   $('listening').style.setProperty('--voice-scale',input.ringScale.toFixed(3));
@@ -901,17 +975,36 @@ function listen(dt){
     input.calMs+=dt;input.samples.push(level);
     if(input.calMs>=700){
       input.samples.sort((a,b)=>a-b);
-      input.noise=input.samples[Math.floor((input.samples.length-1)*.3)];
+      input.noise=input.samples[Math.floor((input.samples.length-1)*.5)];
       input.samples=null;
       setMeter(false,'Слушаю');
     }
     return false;
   }
-  input.quietMs=level<.0005?input.quietMs+dt:0;
+  // «Молчит» — только почти цифровой ноль до фильтра: тихая комната после шумоподавления сюда не попадает.
+  const rawLevel=input.readRaw?input.readRaw():level;
+  input.quietMs=rawLevel<(input.readRaw?.00003:.0005)?input.quietMs+dt:0;
   if(input.quietMs>=4000){micFallback('Микрофон молчит');return false}
-  const factor={low:3.5,medium:2.5,high:1.75}[setup.sensitivity];
-  const floor=input.adaptMs>0?input.noiseTarget:input.noise;
-  let loud=level>Math.max(.001,floor)*factor;
+  // С живым микрофоном речь начинается только там, где есть тон голоса, — поэтому
+  // порог громкости можно держать ниже; для подменного уровня (проверки) — прежние пороги.
+  const toned=!!input.readRaw;
+  const factor=toned?{low:2.5,medium:1.8,high:1.4}[setup.sensitivity]:{low:3.5,medium:2.5,high:1.75}[setup.sensitivity];
+  const onsetMs=toned?90:120;
+  const floor=Math.max(.001,input.adaptMs>0?input.noiseTarget:input.noise);
+  // Толчки на ходу речью не считаются; начавшаяся речь держится до 0,8 порога
+  // (согласные без тона тоже) и обрывается только после 150 мс ниже него.
+  const above=input.voiced?level>floor*factor*.8:level>floor*factor && (!toned || input.voicing()>=.5);
+  if(above){input.aboveMs+=dt;input.belowMs=0}
+  else{
+    if(!input.voiced && input.aboveMs>0 && input.aboveMs<onsetMs && session.mic)session.mic.spikes++;
+    input.aboveMs=0;input.belowMs+=dt;
+  }
+  if(!input.voiced && input.aboveMs>=onsetMs)input.voiced=true;
+  else if(input.voiced && input.belowMs>=150)input.voiced=false;
+  let loud=input.voiced;
+  // Тишину считаем с последнего звука голоса, а не с конца 150-мс «хвоста».
+  if(loud && above)session.lastSpeech=session.elapsed+dt;
+  if(session.mic){session.mic.noiseSum+=input.noise*dt;session.mic.noiseMs+=dt;session.mic.threshold=floor*factor}
   input.loudMs=loud?input.loudMs+dt:0;
   // Умеренный ровный гул может быть новым фоном. Модуляция сбрасывает
   // таймер плато, чтобы длинная фраза доходила до подсказки о вдохе.
@@ -924,9 +1017,10 @@ function listen(dt){
     input.noiseTarget=level;
     input.adaptMs=1500;
     input.loudMs=0;
-    session.spoke=false;
+    session.spoke=false;session.spokeMs=0;
     session.levels=null;
     session.lastSpeech=0;
+    input.voiced=false;input.aboveMs=0;
     loud=false;
   }
   if(input.adaptMs>0){
@@ -934,15 +1028,33 @@ function listen(dt){
     input.noise+=(Math.min(level,input.noiseTarget)-input.noise)*step/input.adaptMs;
     input.adaptMs-=step;
   }else if(!loud){
-    input.noise+=(level-input.noise)*(1-Math.exp(-dt/3000));
+    // Фон — медиана уровня за последние 3 с тишины: короткие толчки её почти не сдвигают.
+    input.clock=(input.clock||0)+dt;
+    input.quiet.push({t:input.clock,level});
+    while(input.quiet.length && input.quiet[0].t<input.clock-3000)input.quiet.shift();
+    input.quietAge+=dt;
+    if(input.quietAge>=250){
+      input.quietAge=0;
+      const sorted=input.quiet.map(q=>q.level).sort((a,b)=>a-b);
+      input.noiseGoal=sorted[Math.floor((sorted.length-1)*.5)];
+    }
+    if(input.noiseGoal!=null)input.noise+=(input.noiseGoal-input.noise)*(1-Math.exp(-dt/1000));
   }
-  setMeter(loud,loud?'Слышу голос':'Слушаю');
+  // Кольцо не мигает: в каждом состоянии не меньше 200 мс.
+  if(loud!==hearing){
+    const now=performance.now();
+    if(now-input.meterAt>=200){
+      input.meterAt=now;
+      if(session.mic)session.mic.flips++;
+      setMeter(loud,loud?'Слышу голос':'Слушаю');
+    }
+  }else setMeter(loud,loud?'Слышу голос':'Слушаю');
   const kind=here().unit?.kind;
   if(setup.analysis && (kind==='chain'||kind==='text') && !session.partial){
     if(!session.levels && loud)session.levels=new PhraseLevels($('phrase').textContent);
     if(session.levels?.sample(level,loud,dt))showSpeechHint('breath',true);
   }
-  if(loud){session.spoke=true;session.lastSpeech=session.elapsed+dt}
+  if(loud){session.spoke=true;session.spokeMs=(session.spokeMs||0)+dt}
   return true;
 }
 function readCheckpoint(){
@@ -987,10 +1099,12 @@ function startSession(items,exerciseId,kind='exercise',saved=null){
   if(!pages.length)return;
   const at=exerciseId?pages.findIndex(p=>p.item?.e.id===exerciseId):0;
   session={pages,at:saved?Math.min(saved.at,pages.length-1):Math.max(0,at),kind,includeRules,
+    mic:{voice:0,timeout:0,spikes:0,flips:0,noiseSum:0,noiseMs:0,threshold:0},
     set:saved?.set??currentSet().id,playlist:items.map(item=>item.e?.id??'breath'),
     speechRows:saved?.speechRows||{},paused:false,micError:'',done:new Set(saved?.done),lastTick:performance.now()};
   activeSince=Date.now();
   enter('reader');renderPage(0,true);
+  recStart();
   $('stage').focus({preventScroll:true});requestWake();
   if(!here().breath)startInput();
   frame=requestAnimationFrame(tick);
@@ -1015,8 +1129,16 @@ function startBreathSound(){
     ctx.resume().catch(()=>{});
   }catch{}
 }
+function saveMicLog(){
+  const m=session?.mic;
+  if(!m || m.voice+m.timeout===0)return;
+  store.set('micLog',{time:Date.now(),voice:m.voice,timeout:m.timeout,spikes:m.spikes,flips:m.flips,
+    noise:m.noiseMs?+(m.noiseSum/m.noiseMs).toFixed(4):null,threshold:+m.threshold.toFixed(4),
+    sensitivity:setup.sensitivity,silence:setup.silence,version:APP_VERSION});
+}
 function endSession(){
   if(!session)return
+  saveMicLog();recStop(true);
   clearTimeout(session.finishTimer);clearSpeechHint(true);
   saveTime();activeSince=0;session=null;drag=null;
   stopBreathSound();outgoing?.remove();
@@ -1025,7 +1147,7 @@ function endSession(){
 }
 function resetTime(){
   session.partial=false;session.levels=null;
-  session.elapsed=0;session.spoke=false;session.lastSpeech=0;
+  session.elapsed=0;session.spoke=false;session.spokeMs=0;session.lastSpeech=0;
   session.lastTick=performance.now();
   const p=here();
   session.duration=p.breath?(session.kind==='breathing'?24000:16000):unitMs(p.unit,SPEEDS[setup.spd].m,'L');
@@ -1077,7 +1199,7 @@ function renderPage(direction=0,announce=false,slower=false){
     playHints(hints,slower);
   }
   if(!p.breath && setup.mode==='voice' && input?.noise!=null)setMeter(false,'Слушаю');
-  fitPhrase();
+  fitPhrase();recMark();
   const sheet=$('sheet');slide?.cancel();sheet.style.transform='';
   if(direction && !matchMedia('(prefers-reduced-motion: reduce)').matches){
     slide=sheet.animate([{transform:'translateX('+direction*sheet.clientWidth+'px)'},{transform:'translateX(0)'}],{duration:220,easing:'cubic-bezier(.16,.76,.26,1)'});
@@ -1094,7 +1216,9 @@ function finishPractice(){
   const result=session.kind==='drive' || (setup.analysis && Object.keys(session.speechRows).length>0);
   if(session.kind!=='breathing')store.remove('unfinished');
   if(result){
+    const recorded=!!rec && rec.samples>=REC_RATE*5;
     renderSpeechResult();endSession();
+    $('resultRec').hidden=!recorded;
     $('totalMinutes').textContent=$('minutes').textContent;
     $('streak').textContent=streakToday();
     try{history.replaceState({rs2:'result'},'','#result')}catch{}
@@ -1163,8 +1287,12 @@ function tick(now){
         $('remaining').firstElementChild.style.transform='scaleX('+Math.max(0,1-session.elapsed/session.duration)+')';
         if(session.elapsed>=session.duration)advance(1);
       }else if(mode==='voice' && session.elapsed>=1000){
-        const finishedSpeaking=session.spoke && session.elapsed-session.lastSpeech>=setup.silence*1000;
-        if(finishedSpeaking || ((!session.levels || !session.spoke) && session.elapsed>=session.duration*2))advance(1);
+        // Лист меняется после настоящей речи (не меньше 0,5 с голоса), а не после случайного звука.
+        const finishedSpeaking=session.spoke && session.spokeMs>=500 && session.elapsed-session.lastSpeech>=setup.silence*1000;
+        if(finishedSpeaking || ((!session.levels || !session.spoke) && session.elapsed>=session.duration*2)){
+          if(finishedSpeaking)session.mic.voice++;else session.mic.timeout++;
+          advance(1);
+        }
       }
     }
   }else if(input?.read){input.loudMs=0}
@@ -1174,7 +1302,7 @@ function pause(silent=false){
   if(session.finishing)return;
   if(session.levels){session.partial=true;session.levels=null}
   clearSpeechHint(true);
-  session.paused=!session.paused;
+  session.paused=!session.paused;recPause(session.paused);
   $('finishPractice').hidden=session.kind==='breathing' || !setup.analysis || !Object.keys(session.speechRows).length;
   if(session.paused){saveTime();activeSince=0;stopInput();stopBreathSound();releaseWake()}
   else{activeSince=Date.now();session.spoke=false;session.lastSpeech=0;session.lastTick=performance.now();requestWake();startInput();startBreathSound()}

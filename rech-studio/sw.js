@@ -1,12 +1,15 @@
 const PREFIX='rs2-'+self.registration.scope+'-';
-const CACHE=PREFIX+'v2.4.0';
+const CACHE=PREFIX+'v2.6.0';
 const ASSETS=[
   "./index.html",
   "./manifest.json",
   "./manifest-night.json",
-  "./themes.js",
-  "./speech.js",
-  "./studio.css",
+  "./themes.js?v=2.6.0",
+  "./speech.js?v=2.6.0",
+  "./breath.js?v=2.6.0",
+  "./contact.js?v=2.6.0",
+  "./rec.js?v=2.6.0",
+  "./studio.css?v=2.6.0",
   "./road-dawn.webp",
   "./manifest-summer.json",
   "./road-summer.png",
