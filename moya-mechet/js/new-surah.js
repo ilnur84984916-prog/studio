@@ -2,7 +2,8 @@
 const NewSurah = (() => {
   // Та же эмаль, чеканка и гравировка, что у фонарей в зале минарета.
   function illustration(id) {
-    const lamp = LessonArt.lamp(id, 0)
+    // Новая сура: все ярусы фонарика ещё тёмные — видно, сколько аятов впереди.
+    const lamp = LessonArt.lamp(id, (Content.surahs.find(s => s.n === id)?.ayahs || []).map(() => 0))
       .replace('<svg ', '<svg x="98" y="81" width="156" height="188" ')
       .replaceAll('glass-fill-', 'arrival-fill-');
     return `<svg class="arrival-art" viewBox="0 0 360 346" aria-hidden="true">

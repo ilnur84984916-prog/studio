@@ -172,13 +172,14 @@ const Art = (() => {
       path('m-11 32 11 4 11-4-2 5-9 4-9-4z','#456f61')+
       line('M-12 12h24m-20 23 8 3 8-3','#e5ba75',1.8) + ellipse(0,42,1.5,2,'#c09962');
   }
-  function displayLamp(id) {
+  // under — то, что лежит на стекле под картинкой суры (ярусы фонарика в книге).
+  function displayLamp(id, under='') {
     const accents = {1:'#8c573f',112:'#45837a',113:'#ba7244',114:'#577f91',108:'#4b8994',103:'#aa7852',110:'#598572'};
     const frame = accents[id] || '#657d69';
     return line('M0 0v5','#9d784c',2) + ellipse(0,6,3,3,'#daaf6e') +
       path('M-28 18q3-5 12-6Q-6 10 0 4q6 6 16 8 9 2 12 6l2 4h-60z',frame)+
       path('M-28 21h56l-2 42-9 7h-34l-9-7z','url(#glass)','stroke="#a47c4c" stroke-width="2"')+
-      path('m-26 24 4 38 5 4-3-42zm52 0-4 38-5 4 3-42z','#e5b369')+
+      path('m-26 24 4 38 5 4-3-42zm52 0-4 38-5 4 3-42z','#e5b369')+under+
       group(0,45,2.39,motifs[id] || use('flower',0,0,.62), 'class="lamp-picture"')+
       path('m-27 63 10 5h34l10-5-3 8-18 4H-6l-18-4z',frame)+
       line('M-29 21h58m-49 48 14 3H6l14-3','#e6bd77',2)+ellipse(0,77,2.4,2.4,'#c79e62');

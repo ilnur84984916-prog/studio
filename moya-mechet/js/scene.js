@@ -12,7 +12,19 @@ const examples = [
 function sceneFromProgress(progress) {
   const lamps = [...new Set(progress.surahs)].filter(n=>allSurahs.includes(n));
   const n = lamps.length;
-  return {stars:Math.min(164,Math.max(0,Math.floor(progress.ayahs)||0)), lamps,
+  // Звёзды — по сурам (созвездия): какие аяты выучены. В показе (demo) и старых данных — подряд по порядку сур.
+  const count = id => Content.surahs.find(s=>s.n===id).count;
+  let keys = progress.starKeys;
+  if(!keys) {
+    keys = [];
+    let left = Math.min(164,Math.max(0,Math.floor(progress.ayahs)||0));
+    for(const id of allSurahs) for(let a=1; a<=count(id) && left>0; a++, left--) keys.push(id+':'+a);
+  }
+  const lit = new Set(keys);
+  const sky = allSurahs.map((id,index)=>({id,index,count:count(id),lit:Array.from({length:count(id)},(_,i)=>lit.has(id+':'+(i+1)))}))
+    .filter(c=>c.lit.some(Boolean));
+  return {stars:sky.reduce((sum,c)=>sum+c.lit.filter(Boolean).length,0), sky, litKeys:keys,
+    latest:progress.latestStar || (progress.starKeys?null:keys.at(-1)) || null, lamps,
     door:n>=3, windows:n>=7, dome:n>=12, garden:n>=23, minaret:!!progress.azan,
     floors:Math.min(7,Math.max(0,progress.azanSteps||0)),
     carpets:!!progress.iqama, bright:!!progress.todayDone, gift:!!progress.gift};
@@ -113,9 +125,9 @@ function sceneFromProgress(progress) {
       ellipse(l.nx,l.ny+69*l.ns,33*l.ns,5*l.ns,'#45655d')+
       object('nur',l.nx,l.ny,l.ns,`<g class="nur-swing"><g class="nur-light">${ellipse(0,0,84,86,'url(#halo)')}</g>${use('nurArt')}</g>`)+
       Landscape.front(l)+texture;
-    const drawnStars=svg.querySelectorAll('[data-star]');
-    if(lastState && s.stars>lastState.stars) {
-      for(let i=lastState.stars;i<drawnStars.length;i++) drawnStars[i].classList.add('new-part');
+    if(lastState) {
+      const before=new Set(lastState.litKeys);
+      for(const star of svg.querySelectorAll('[data-star]')) if(!before.has(star.dataset.key)) star.classList.add('new-part');
     }
     function hit(key,x,y,w,h) {
       const button=document.querySelector(`[data-place="${key}"]`);

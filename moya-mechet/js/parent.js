@@ -34,6 +34,9 @@ const ParentCorner=(()=>{
       note.textContent='Добавлено 10 минут на сегодня. Осталось '+Progress.left()+' мин.';
     });
     button('Повторить суру по камешкам',repeatMenu);
+    // Что учим: суры, сура «сейчас», открытые аяты, кто открывает новые (Ильнур 23.12).
+    const curName=Content.surahs.find(s=>s.n===id)?.name_ru;
+    button('Что учим'+(curName?' · '+curName:''),()=>whatMenu());
     // Лимиты занятия: время 10/15/20 мин, новых аятов в день 1 или 2.
     const L=Progress.lim(p), times=[10,15,20];
     button('Время занятия · '+L.minutes+' мин',async()=>{
@@ -47,6 +50,20 @@ const ParentCorner=(()=>{
     button('Части аята · '+(fine?'мелкие':'обычные'),async()=>{
       await Progress.setting('fineParts',!fine,signal);await settings();
       note.textContent=fine?'Части снова обычные.':'Мелкие части: по одному слову, коротенькие слова — парой. Подрастёт — переключите обратно.';
+    });
+    // Круги аята (Ильнур 23.12: «по камешкам почаще, целиком пореже»).
+    const SR=Progress.stoneRounds(p), we=Progress.wholeEach(p), warm=Progress.warmOn(p);
+    button('Кругов по камешкам · '+SR,async()=>{
+      await Progress.setting('stoneRounds',SR===4?2:SR+1,signal);await settings();
+      note.textContent='Аят: '+Progress.stoneRounds()+' круга по камешкам, потом один круг целиком.';
+    });
+    button('Аят целиком · '+(we?'в каждом круге':'только в конце'),async()=>{
+      await Progress.setting('wholeEach',!we,signal);await settings();
+      note.textContent=we?'Целиком — только в последнем круге, после всех кругов по камешкам.':'После камешков в каждом круге сын повторит аят целиком (как было раньше).';
+    });
+    button('Разминка перед новым аятом · '+(warm?'да':'нет'),async()=>{
+      await Progress.setting('warmup',!warm,signal);await settings();
+      note.textContent=warm?'Без разминки Нур в начале дня один раз напомнит вчерашний аят.':'Перед новым аятом сын повторит выученные аяты суры — каждый по разу целиком.';
     });
     const used=p.bonusDay===Progress.today();
     button(used?'Ещё один аят разрешён сегодня':'Разрешить ещё один аят сегодня',async()=>{
@@ -96,6 +113,13 @@ const ParentCorner=(()=>{
     button('Мазхаб · '+(shafii?'шафиитский':'ханафитский'),async()=>{
       await Progress.setting('madhab',shafii?'ханафитский':'шафиитский',signal);settings();
     });
+    // Минарет: что учим — азан или икамат (Ильнур 23.12). Икамат звучит голосом папы (записи по фразам).
+    const iqFirst=options.minaret==='iqama';
+    button('Минарет · учим '+(iqFirst?'икамат':'азан'),async()=>{
+      await Progress.setting('minaret',iqFirst?'azan':'iqama',signal);await settings();
+      if(!iqFirst && !LessonMedia.iqamaReady(Progress.iqamaId()))note.textContent=noIqama;
+    });
+    button('Послушать икамат',listenIqama);
     button('Записать голос',voiceMenu);
     if(reviewingExam && pending.length){
       const x=pending.at(-1);review(x,Content.surahs.find(s=>s.n===x).name_ru);
@@ -113,10 +137,10 @@ const ParentCorner=(()=>{
   // Повтор суры с первого аята по частям (камешкам), по кругу — когда хочет родитель, и после конца времени (Ильнур 19.12).
   function repeatMenu(){
     clear();title.textContent='Повторить по камешкам';
-    const p=Progress.read(), learned=s=>s.ayahs.filter(a=>p.learned[s.n+':'+a.n]).length;
+    const p=Progress.read(), learned=s=>Progress.known(s.n,p).length;
     const tracks=Content.surahs.filter(s=>learned(s));
     if(!tracks.length){note.textContent='Выученных аятов пока нет — повторять нечего.';button('Назад',settings);return}
-    note.textContent='Сын повторит выученное с первого аята: по камешкам, своя очередь, три круга на аят, потом следующий — и снова по кругу. '+
+    note.textContent='Сын повторит выученное с первого аята: '+Progress.stoneRounds(p)+' круга по камешкам и один целиком на аят, потом следующий — и снова по кругу. '+
       'Время занятия повтор не прерывает, новых звёзд в нём нет. Закончить — кнопка «домой». '+
       'Сын и сам может вернуться к выученному аяту стрелкой ◀ в уроке.';
     const label=document.createElement('label'), select=document.createElement('select');
@@ -129,6 +153,73 @@ const ParentCorner=(()=>{
       window.dispatchEvent(new CustomEvent('repeat-surah',{detail:{id}}));
     });
     button('Назад',settings);select.focus();
+  }
+  // «Что учим»: какие суры включены, какую учим сейчас, сколько аятов открыто и кто открывает новые.
+  function whatMenu(focus,message){
+    const signal=session.signal;
+    clear();title.textContent='Что учим';
+    const p=Progress.read(), manual=Progress.manual(p), cur=Progress.current(p), o=p.settings||{};
+    const tracks=Content.order.map(id=>Content.surahs.find(s=>s.n===id));
+    const passed=s=>p.exams?.[s.n]==='passed', done=s=>s.ayahs.filter(a=>p.learned[s.n+':'+a.n]).length;
+    const off=Array.isArray(o.surahsOff)?o.surahsOff:[];
+    const label=document.createElement('label'), select=document.createElement('select');
+    label.className='surah-field';label.append('Сура',select);buttons.append(label);
+    for(const s of tracks){
+      const state=passed(s)?'сдана':!Progress.surahOn(s.n,p)?'выключена':s.n===cur?'учим сейчас':done(s)?'начата':'';
+      select.add(new Option(s.name_ru+' · '+done(s)+' из '+s.count+(state?' · '+state:''),s.n));
+    }
+    const S=tracks.find(s=>s.n===focus)||tracks.find(s=>s.n===cur)||tracks[0];
+    select.value=String(S.n);select.onchange=()=>whatMenu(Number(select.value));
+    const on=Progress.surahOn(S.n,p), open=Progress.openCount(S.n,p);
+    const rule=manual?'Новый аят сын начнёт, когда вы его откроете; пока не открыт — повторяет выученное.'
+      :'Нур сам ведёт по порядку: перед новым аятом — разминка, новых в день — не больше '+Progress.lim(p).newAyahs+'.';
+    note.textContent=message||(S.name_ru+': выучено '+done(S)+' из '+S.count+(passed(S)?', экзамен сдан. ':manual?', открыто '+open+'. ':'. ')+rule);
+    if(!passed(S)){
+      const now=button(S.n===cur?'Учим сейчас':'Учить эту суру сейчас',async()=>{
+        await Progress.settingsPatch({study:S.n,surahsOff:off.filter(x=>x!==S.n)},signal);
+        whatMenu(S.n,'Теперь сын учит суру «'+S.name_ru+'». Прежняя сура подождёт — выученное в ней сохранится.');
+      });
+      now.disabled=S.n===cur;
+      button('Сура включена · '+(on?'да':'нет'),async()=>{
+        if(on && !tracks.some(s=>s.n!==S.n && !passed(s) && Progress.surahOn(s.n,p))){
+          note.textContent='Нужна хотя бы одна включённая сура.';return;
+        }
+        await Progress.settingsPatch({surahsOff:on?[...off,S.n]:off.filter(x=>x!==S.n),...(on && o.study===S.n?{study:null}:{})},signal);
+        whatMenu(S.n,on?'Сура «'+S.name_ru+'» выключена: Нур её пропустит, фонарик спит. Выученное в ней сохранится.':'Сура «'+S.name_ru+'» снова включена.');
+      });
+      if(manual){
+        const set=n=>Progress.settingsPatch({openAyahs:{...(o.openAyahs||{}),[S.n]:n}},signal);
+        const more=button('Открыть ещё аят · открыто '+open+' из '+S.count,async()=>{
+          await set(open+1);whatMenu(S.n,S.name_ru+': открыт аят '+(open+1)+'. Сын начнёт его на следующем занятии (новых в день — не больше '+Progress.lim().newAyahs+').');
+        });
+        more.disabled=open>=S.count;
+        const less=button('Закрыть последний аят',async()=>{
+          await set(open-1);whatMenu(S.n,S.name_ru+': открыто '+(open-1)+' из '+S.count+'. Аяты дальше сын не учит и не повторяет; выученное сохранится.');
+        });
+        less.disabled=open<=1;
+      }
+    }
+    button('Новые аяты · '+(manual?'открывает родитель':'сами по порядку'),async()=>{
+      if(manual){await Progress.settingsPatch({newMode:'auto'},signal);whatMenu(S.n);return}
+      // Переходим на ручной режим: открыто то, что уже выучено, и аят, который учится сейчас.
+      const caps={...(o.openAyahs||{})};
+      for(const s of tracks){
+        const first=s.ayahs.find(a=>!p.learned[s.n+':'+a.n]);
+        if(done(s))caps[s.n]=Math.max(caps[s.n]||0,first?first.n:s.count);
+      }
+      await Progress.settingsPatch({newMode:'manual',openAyahs:caps},signal);whatMenu(S.n);
+    });
+    button('Назад',settings);
+  }
+  const noIqama='Икамат звучит вашим голосом: «Записать голос» → «Икамат · фразы» — 7 фраз, каждую один раз, '+
+    'быстро и без распева. Пока записей нет, Нур скажет сыну, что икамат запишет папа.';
+  async function listenIqama(){
+    const signal=session.signal, iq=Progress.iqamaId(), track=Content.surahs.find(s=>s.n===iq);
+    await LessonMedia.refreshIqama().catch(()=>{});
+    if(!LessonMedia.iqamaReady(iq)){note.textContent=noIqama;return}
+    note.textContent='Звучит икамат ('+(Progress.read().settings?.madhab==='шафиитский'?'шафиитский':'ханафитский')+') — ваши записи…';
+    try{for(const a of track.ayahs)await LessonMedia.recite(iq,a,signal);if(panel.open)note.textContent='Икамат прозвучал целиком.'}
+    catch{if(!signal.aborted)note.textContent='Не удалось воспроизвести записи.'}
   }
   function coachScores(){
     clear();title.textContent='Оценки тренера';
