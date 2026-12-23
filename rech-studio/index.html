@@ -19,7 +19,7 @@
 .outgoing{position:absolute;width:100%;padding:16px clamp(8px,3vw,32px);max-width:760px;text-align:center;pointer-events:none}
 
 </style>
-<link rel="stylesheet" href="./studio.css?v=2.6.0">
+<link rel="stylesheet" href="./studio.css?v=2.7.0">
 </head>
 <body>
 <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -69,16 +69,22 @@
   <button id="breath" class="breathing-card"><span class="sphere" aria-hidden="true"></span><span><strong>Дыхание</strong><small>Вдох 2 с · выдох 6 с</small></span><svg class="arrow"><use href="#i-chevron"/></svg></button>
   <div id="speechHome" hidden><span id="homeTempo"></span><span id="homeFocus"></span></div>
   <div class="today"><svg><use href="#i-clock"/></svg>Сегодня в тренировке <b id="minutes">0 мин</b></div>
-  <div id="recHome" class="rechome" hidden><svg><use href="#i-mic"/></svg><span></span><button type="button" class="recsend">На разбор</button></div>
+  <div id="recHome" class="rechome" hidden><svg><use href="#i-mic"/></svg><span></span><button type="button" class="recsave" aria-label="Сохранить запись и задание в «Загрузки»">Сохранить</button><button type="button" class="recsend">На разбор</button></div>
+  <button type="button" id="recAll" class="recsave reclink" hidden>Все записи</button>
 </div></div>
 <section class="library">
   <div class="library-head"><h2>Программа</h2><span id="phaseCount"></span></div>
   <div id="setTabs" class="collection" role="group" aria-label="Набор текстов"></div><div id="phases"></div>
 </section></div>
 </main>
+<section id="records" class="page narrow" hidden>
+<header class="mast"><button class="iconbtn" id="recordsBack" aria-label="На главную"><svg><use href="#i-back"/></svg></button><h1>Мои записи</h1></header>
+<p class="recnote"><span id="recTotal"></span><br>Записи хранятся только на этом телефоне и сами не удаляются. Чтобы не потерять их при переустановке, время от времени нажимай «Сохранить» — файлы лягут в «Загрузки».</p>
+<div id="recList"></div>
+</section>
 <section id="settings" class="page narrow" hidden>
 <header class="mast"><button class="iconbtn back" aria-label="На главную"><svg><use href="#i-back"/></svg></button><h1>Настройки</h1></header>
-<div id="fields"></div><div id="micLog" class="miclog" hidden><span></span><button id="micLogCopy" type="button">Скопировать журнал</button></div><footer>v2.6.0</footer></section>
+<div id="fields"></div><div id="micLog" class="miclog" hidden><span></span><button id="micLogCopy" type="button">Скопировать журнал</button></div><footer>v2.7.0</footer></section>
 <section id="reader" hidden aria-label="Экран чтения">
 <header class="readhead"><button id="exit" class="iconbtn" aria-label="Выйти на главную"><svg><use href="#i-close"/></svg></button><div class="block"><small id="block"></small><strong id="title"></strong></div><span id="counter"></span></header>
 <div class="track"><i id="overall"></i></div>
@@ -107,14 +113,16 @@
     <ul id="speechTips"></ul>
   </section>
   <button id="resultRec" class="recbig" hidden><svg><use href="#i-mic"/></svg>На разбор в ChatGPT<small>запись и тексты — двумя файлами</small></button>
+  <button id="resultSave" class="recsave" hidden>или сохранить оба файла в «Загрузки»</button>
   <button id="resultHome">На главную</button>
 </section>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="./themes.js?v=2.6.0"></script>
-<script src="./speech.js?v=2.6.0"></script>
-<script src="./breath.js?v=2.6.0"></script>
-<script src="./contact.js?v=2.6.0"></script>
-<script src="./rec.js?v=2.6.0"></script>
+<script src="./themes.js?v=2.7.0"></script>
+<script src="./speech.js?v=2.7.0"></script>
+<script src="./breath.js?v=2.7.0"></script>
+<script src="./contact.js?v=2.7.0"></script>
+<script src="./lame.min.js?v=2.7.0"></script>
+<script src="./rec.js?v=2.7.0"></script>
 <script>
 const P = '<span class="pp">//</span>';
 
@@ -490,7 +498,7 @@ const store = {
   set(key,value){try{localStorage.setItem('rs2-'+key, JSON.stringify(value))}catch{}},
   remove(key){try{localStorage.removeItem('rs2-'+key)}catch{}}
 };
-const APP_VERSION='v2.6.0';
+const APP_VERSION='v2.7.0';
 const setup = Object.assign({set:'classic',theme:'auto',dayTheme:'summer',dur:15,spd:2,mode:'voice',warmup:true,analysis:true,afterHints:true,spokenHint:true,record:true,sensitivity:'medium',silence:1.2,voice:true,breaths:true,size:38,markup:true},store.get('setup',{}));
 const currentSet = () => SETS.find(s=>s.id===setup.set && s.phases.length) || SETS[0];
 let rotation=store.get('rotation',{});
@@ -777,7 +785,7 @@ $('fields').onchange=e=>{
   }
 };
 function show(screen){
-  for(const id of ['home','settings','reader','result'])$(id).hidden=id!==screen;
+  for(const id of ['home','settings','reader','result','records'])$(id).hidden=id!==screen;
   applyTheme();
   if(screen==='home')renderHome();else cancelAnimationFrame(waveFrame);
   window.scrollTo(0,0);
@@ -794,7 +802,12 @@ window.addEventListener('popstate',()=>{endSession();quiet();show('home')});
 $('options').onclick=$('summary').onclick=()=>{renderFields();enter('settings')};
 document.querySelector('.back').onclick=$('resultHome').onclick=home;
 $('resultRec').onclick=()=>recShare();
-$('recHome').querySelector('button').onclick=()=>recShare(Number($('recHome').dataset.id));
+$('resultSave').onclick=()=>recSave();
+$('recHome').querySelector('.recsend').onclick=()=>recShare(Number($('recHome').dataset.id));
+$('recHome').querySelector('.recsave').onclick=()=>recSave(Number($('recHome').dataset.id));
+$('recAll').onclick=()=>{enter('records');renderRecords()};
+$('recordsBack').onclick=home;
+$('recList').onclick=recAct;
 $('setTabs').onclick=e=>{
   const tab=e.target.closest('[data-set]');
   if(tab && !tab.disabled){setup.set=tab.dataset.set;saveSetup();renderHome()}
@@ -1218,7 +1231,7 @@ function finishPractice(){
   if(result){
     const recorded=!!rec && rec.samples>=REC_RATE*5;
     renderSpeechResult();endSession();
-    $('resultRec').hidden=!recorded;
+    $('resultRec').hidden=$('resultSave').hidden=!recorded;
     $('totalMinutes').textContent=$('minutes').textContent;
     $('streak').textContent=streakToday();
     try{history.replaceState({rs2:'result'},'','#result')}catch{}

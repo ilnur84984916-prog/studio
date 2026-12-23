@@ -1,9 +1,11 @@
 /* Запись тренировки для разбора в ChatGPT.
-   Звук пишется только на телефоне (WAV, 16 кГц, моно) вместе с отметкой времени каждой фразы.
+   Звук пишется только на телефоне (MP3 48 кбит/с, 16 кГц, моно; если кодировщика нет — WAV)
+   вместе с отметкой времени каждой фразы. MP3 кодируется на лету (lame.min.js, LGPL).
    Никуда не уходит, пока Ильнур сам не нажмёт «На разбор в ChatGPT» — тогда Android
    передаёт два файла (запись и задание с текстами) в выбранное приложение. */
 const REC_RATE = 16000;
-const REC_KEEP = 3;            // сколько последних записей хранить на телефоне
+// Записи не удаляются сами (Ильнур 23.12: «чтобы не удалялись, хранились в приложении») —
+// только кнопкой «Удалить» на экране «Мои записи».
 let rec = null;                // текущая запись
 let recLast = null;            // обещание сохранения последней записи
 
@@ -34,7 +36,8 @@ async function recStart() {
   recStop(false);
   if (!setup.record || !session || session.kind === 'breathing' || !navigator.mediaDevices?.getUserMedia) return;
   const me = { chunks: [], samples: 0, paused: !!session.paused, marks: [], startedAt: Date.now(), pos: 0, prev: 0,
-    set: session.set, kind: session.kind, ready: false };
+    set: session.set, kind: session.kind, ready: false, mp3: null, mp3Chunks: [] };
+  try { if (window.lamejs) me.mp3 = new lamejs.Mp3Encoder(1, REC_RATE, 48); } catch { me.mp3 = null; }
   rec = me;
   recMark();
   try {
@@ -59,7 +62,12 @@ async function recStart() {
         pos += ratio;
       }
       me.pos = pos - n; me.prev = f[n - 1];
-      me.chunks.push(out.slice(0, k).buffer); me.samples += k;
+      const pcm = out.subarray(0, k); me.samples += k;
+      if (me.mp3) {
+        try { const b = me.mp3.encodeBuffer(pcm); if (b.length) me.mp3Chunks.push(new Uint8Array(b)); }
+        catch { me.mp3 = null; }            // кодировщик сломался — дальше пишем WAV
+      }
+      if (!me.mp3) me.chunks.push(pcm.slice().buffer);
     };
     const mute = ctx.createGain(); mute.gain.value = 0;
     src.connect(lp); lp.connect(node); node.connect(mute); mute.connect(ctx.destination);
@@ -93,15 +101,24 @@ function recStop(save = true) {
   try { me.node && (me.node.onaudioprocess = null); me.stream?.getTracks().forEach(t => t.stop()); me.ctx?.close().catch(() => {}); } catch {}
   if (!save || me.samples < REC_RATE * 5) return null;
   const rows = session ? Object.values(session.speechRows || {}) : [];
+  let blob, ext;
+  if (me.mp3 && !me.chunks.length) {
+    try { const end = me.mp3.flush(); if (end.length) me.mp3Chunks.push(new Uint8Array(end)); } catch {}
+    blob = new Blob(me.mp3Chunks, { type: 'audio/mpeg' }); ext = 'mp3';
+  } else {
+    // MP3 не удался целиком или с середины — отдаём то, что есть в WAV.
+    const samples = me.chunks.reduce((n, c) => n + c.byteLength / 2, 0);
+    blob = recWav(me.chunks, samples); ext = 'wav';
+  }
   const record = {
     id: me.startedAt, time: me.startedAt, seconds: me.samples / REC_RATE, kind: me.kind,
     set: (SETS.find(s => s.id === me.set) || SETS[0]).name, mode: MODES[setup.mode],
     metrics: rows.length ? summarizeSpeech(rows) : null,
-    marks: me.marks, blob: recWav(me.chunks, me.samples), shared: false
+    marks: me.marks, blob, ext, shared: false
   };
+  // Просим браузер не стирать хранилище при нехватке места (для установленного приложения обычно разрешает).
+  try { navigator.storage?.persist?.(); } catch {}
   recLast = recPut(record)
-    .then(() => recAll())
-    .then(list => Promise.all(list.slice(0, Math.max(0, list.length - REC_KEEP)).map(r => recDel(r.id))))
     .then(() => { renderRecHome(); return record; })
     .catch(() => { toast('Не удалось сохранить запись на телефоне'); return null; });
   return recLast;
@@ -133,7 +150,7 @@ function recBrief(r) {
   const date = d.toLocaleDateString('ru-RU') + ', ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   const m = r.metrics, f = n => String(Math.round(n * 10) / 10).replace('.', ',');
   const lines = [
-    'Ты — опытный педагог по сценической речи и тренер по публичным выступлениям. Это моя тренировка в приложении «Речевая студия»: я читал вслух тексты с экрана телефона, часто в машине. Во вложении — аудиозапись тренировки (WAV). Послушай её целиком, сопоставь с текстами по отметкам времени ниже и дай подробный разбор моей речи.',
+    'Ты — опытный педагог по сценической речи и тренер по публичным выступлениям. Это моя тренировка в приложении «Речевая студия»: я читал вслух тексты с экрана телефона, часто в машине. Во вложении — аудиозапись тренировки (' + (r.ext || 'wav').toUpperCase() + '). Послушай её целиком, сопоставь с текстами по отметкам времени ниже и дай подробный разбор моей речи.',
     '',
     'Что оценить:',
     '1. Темп: где говорю слишком быстро или медленно (для тренировки норма 3–5 слогов в секунду), где разгоняюсь к концу фразы.',
@@ -165,17 +182,59 @@ function recBrief(r) {
 }
 
 /* ---------- отправка ---------- */
-async function recShare(id) {
+/* Старые записи (до 2.6.1) лежат в WAV — переводим в MP3 один раз и сохраняем на место. */
+async function recToMp3(r) {
+  if ((r.ext || 'wav') === 'mp3' || !window.lamejs) return r;
+  const buf = await r.blob.arrayBuffer(), view = new DataView(buf);
+  let off = 12, dataStart = 44, dataLen = buf.byteLength - 44, rate = REC_RATE;
+  while (off + 8 <= buf.byteLength) {           // ищем блоки «fmt » и «data»
+    const id = String.fromCharCode(...new Uint8Array(buf, off, 4)), size = view.getUint32(off + 4, true);
+    if (id === 'fmt ') rate = view.getUint32(off + 12, true);
+    if (id === 'data') { dataStart = off + 8; dataLen = Math.min(size, buf.byteLength - dataStart); break; }
+    off += 8 + size + (size & 1);
+  }
+  const pcm = new Int16Array(buf, dataStart, Math.floor(dataLen / 2));
+  const enc = new lamejs.Mp3Encoder(1, rate, 48), out = [], step = 1152 * 40;
+  for (let i = 0; i < pcm.length; i += step) {
+    const b = enc.encodeBuffer(pcm.subarray(i, i + step)); if (b.length) out.push(new Uint8Array(b));
+    if ((i / step) % 20 === 19) { toast('Готовлю MP3… ' + Math.round(100 * i / pcm.length) + ' %'); await new Promise(res => setTimeout(res, 0)); }
+  }
+  const end = enc.flush(); if (end.length) out.push(new Uint8Array(end));
+  r.blob = new Blob(out, { type: 'audio/mpeg' }); r.ext = 'mp3';
+  await recPut(r).catch(() => {});
+  return r;
+}
+async function recFiles(id) {
   if (recLast) await recLast;
   const list = await recAll().catch(() => []);
-  const r = id ? list.find(x => x.id === id) : list.at(-1);
-  if (!r) { toast('Записи нет — включи «Запись для разбора» и потренируйся'); return; }
-  const text = recBrief(r);
+  let r = id ? list.find(x => x.id === id) : list.at(-1);
+  if (!r) return null;
+  r = await recToMp3(r);
+  const text = recBrief(r), ext = r.ext || 'wav';
+  // Имена латиницей: часть приложений спотыкается о кириллицу в имени вложения.
+  const stamp = new Date(r.time).toLocaleDateString('sv-SE') + '_' + new Date(r.time).toTimeString().slice(0, 5).replace(':', '-');
+  return { r, text, files: [new File([r.blob], 'speech_' + stamp + '.' + ext, { type: ext === 'mp3' ? 'audio/mpeg' : 'audio/wav' }),
+                            new File([text], 'razbor_' + stamp + '.txt', { type: 'text/plain' })] };
+}
+function recDownload(files) {
+  for (const file of files) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+}
+async function recSave(id) {
+  const pack = await recFiles(id);
+  if (!pack) { toast('Записи нет'); return; }
+  try { await navigator.clipboard.writeText(pack.text); } catch {}
+  recDownload(pack.files);
+  toast('Запись и задание — в «Загрузках». В ChatGPT: «+» → Файлы');
+}
+async function recShare(id) {
+  const pack = await recFiles(id);
+  if (!pack) { toast('Записи нет — включи «Запись для разбора» и потренируйся'); return; }
+  const { r, text, files } = pack;
   let copied = false;
   try { await navigator.clipboard.writeText(text); copied = true; } catch {}
-  const stamp = new Date(r.time).toLocaleDateString('sv-SE') + '_' + new Date(r.time).toTimeString().slice(0, 5).replace(':', '-');
-  const files = [new File([r.blob], 'речь_' + stamp + '.wav', { type: 'audio/wav' }),
-                 new File([text], 'задание_разбор_' + stamp + '.txt', { type: 'text/plain' })];
   const done = async () => { r.shared = true; await recPut(r).catch(() => {}); renderRecHome(); };
   if (navigator.canShare?.({ files })) {
     try {
@@ -183,27 +242,69 @@ async function recShare(id) {
       await done();
       toast(copied ? 'Отправлено. Задание ещё и скопировано — можно вставить в чат' : 'Отправлено');
       return;
-    } catch (e) { if (e.name === 'AbortError') return; }
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      // Пока готовился MP3 из старой записи, телефон «забыл» нажатие — второй раз отправится сразу.
+      if (e.name === 'NotAllowedError') { toast('MP3 готов — нажми «На разбор» ещё раз'); return; }
+    }
   }
   // Нет «Поделиться» с файлами — сохраняем оба файла в «Загрузки».
-  for (const file of files) {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
-    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }
+  recDownload(files);
   await done();
   toast('Файлы сохранены в «Загрузки»' + (copied ? ', задание скопировано' : ''));
 }
 
 /* Строка на главном: последняя запись и кнопка. */
+const recSize = r => {
+  const mb = r.blob.size / 1048576;
+  if (mb < 1) return Math.max(1, Math.round(r.blob.size / 1024)) + ' КБ';
+  return (mb < 10 ? mb.toFixed(1).replace('.', ',') : Math.round(mb)) + ' МБ';
+};
+const recMin = r => Math.max(1, Math.round(r.seconds / 60)) + ' мин';
 async function renderRecHome() {
   const box = document.getElementById('recHome');
   if (!box) return;
-  const list = setup.record ? await recAll().catch(() => []) : [];
-  const r = list.at(-1);
-  box.hidden = !r;
+  const list = await recAll().catch(() => []);
+  const r = list.at(-1), all = document.getElementById('recAll');
+  box.hidden = all.hidden = !r;
   if (!r) return;
-  const d = new Date(r.time), mb = r.blob.size / 1048576;
+  const d = new Date(r.time);
   box.querySelector('span').textContent = 'Запись ' + d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + ' · ' +
-    Math.max(1, Math.round(r.seconds / 60)) + ' мин · ' + (mb < 10 ? mb.toFixed(1).replace('.', ',') : Math.round(mb)) + ' МБ' + (r.shared ? ' · отправлена ✓' : '');
+    recMin(r) + ' · ' + recSize(r) + (r.shared ? ' · отправлена ✓' : '');
   box.dataset.id = r.id;
+  all.textContent = 'Все записи · ' + list.length;
+}
+
+/* Экран «Мои записи»: все записи, новые сверху. */
+async function renderRecords() {
+  const list = (await recAll().catch(() => [])).reverse(), box = document.getElementById('recList');
+  if (!list.length) { box.innerHTML = '<p class="recempty">Записей пока нет. Включи «Запись для разбора» в настройках и потренируйся.</p>'; return; }
+  let total = 0;
+  box.replaceChildren(...list.map(r => {
+    total += r.blob.size;
+    const d = new Date(r.time), item = document.createElement('article');
+    item.className = 'recitem'; item.dataset.id = r.id;
+    const when = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + ', ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    item.innerHTML = '<div class="recinfo"><strong></strong><span></span></div>' +
+      '<div class="recbtns"><button class="recsend" data-act="share">На разбор</button>' +
+      '<button class="recsave" data-act="save">Сохранить</button><button class="recsave" data-act="del">Удалить</button></div>';
+    item.querySelector('strong').textContent = when;
+    item.querySelector('span').textContent = '«' + r.set + '» · ' + recMin(r) + ' · ' + recSize(r) + ' · ' + (r.ext || 'wav').toUpperCase() +
+      ' · фраз ' + r.marks.length + (r.shared ? ' · отправлена ✓' : '');
+    return item;
+  }));
+  document.getElementById('recTotal').textContent = list.length + ' ' + (list.length % 10 === 1 && list.length % 100 !== 11 ? 'запись' :
+    [2, 3, 4].includes(list.length % 10) && ![12, 13, 14].includes(list.length % 100) ? 'записи' : 'записей') +
+    ' · ' + (total / 1048576).toFixed(1).replace('.', ',') + ' МБ на телефоне';
+}
+async function recAct(e) {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  const id = Number(btn.closest('.recitem').dataset.id);
+  if (btn.dataset.act === 'share') await recShare(id);
+  else if (btn.dataset.act === 'save') await recSave(id);
+  else if (btn.dataset.act === 'del') {
+    if (!confirm('Удалить эту запись с телефона? Вернуть её будет нельзя.')) return;
+    await recDel(id).catch(() => {}); toast('Запись удалена');
+  }
+  renderRecords(); renderRecHome();
 }
