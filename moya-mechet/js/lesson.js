@@ -363,8 +363,8 @@
   // Куда можно листать стрелками: выученные аяты суры и новый аят урока (если он есть), по порядку.
   function sequence(){
     if(!selected || examMode)return [];
-    const p=Progress.read(), cap=review?Infinity:Progress.openCount(selected.n,p);
-    return selected.ayahs.filter(a=>a.n<=cap && p.learned[selected.n+':'+a.n] || a===target);
+    const p=Progress.read();
+    return selected.ayahs.filter(a=>(review || Progress.isOpen(selected.n,a.n,p)) && p.learned[selected.n+':'+a.n] || a===target);
   }
   function ready(){
     state(review?'review':'ready','Слушай','listen',true);
@@ -490,12 +490,14 @@
       return;
     }
     examMode=id===current && Progress.examDue(id,p);
-    rehearsal=false;review=!examMode && (Progress.finished(p)||id!==current||Progress.isAzan(id) && Progress.azanDone(p));
+    rehearsal=false;review=!examMode && (Progress.finished(p)||id!==current||Progress.isAzan(id) && Progress.azanDone(p,id));
     // Сданную суру слушаем всю; у текущей — только открытые аяты (уголок родителя «Что учим»).
     const known=review?s.ayahs.filter(a=>p.learned[id+':'+a.n]):Progress.known(id,p);
     const next=Progress.nextAyah(id,p);
     // Повторение выученного: новые аяты на сегодня кончились или следующий ещё не открыт родителем.
-    practice=!examMode && !review && !Progress.isAzan(id) && (Progress.newDone(p) || !next);
+    // У азана — когда все включённые родителем шаги уже выучены.
+    const dayDone=!Progress.isAzan(id) && Progress.newDone(p);
+    practice=!examMode && !review && (dayDone || !next);
     if((review||practice) && !known.length){launch(async signal=>{await introduction;await phrase(azan?'azanTomorrow':'tomorrow',signal)});return}
     rehearsal=practice;revisit=false;
     target=review||examMode||practice?null:next;
@@ -507,7 +509,7 @@
     launch(async signal=>{
       await introduction;signal.throwIfAborted();
       if(examMode){examReady();return}
-      if(practice){await phrase(Progress.newDone(p)?'practiceToday':'practiceKnown',signal);await phrase('listen',signal);ready();return}
+      if(practice){await phrase(dayDone?'practiceToday':'practiceKnown',signal);await phrase('listen',signal);ready();return}
       if(warming){await phrase('warmup',signal);ready();return}
       // Первая часть новой суры (ничего ещё не выучено и не начато) — сценка «Новая сура».
       if(!Progress.isAzan(id) && !review && !rehearsal && !known.length && !Progress.partial(id+':1')){
@@ -733,12 +735,12 @@
     if(full){
       await phrase(iqama?'showParents':azan?'showMinaret':'show',signal);home();return;
     }
-    if(azan && Progress.azanDone()){await phrase('azanTomorrow',signal);home();return}
-    const next=Progress.nextAyah(selected.n);
-    if(!azan && (Progress.newDone() || !next)){
+    if(azan && Progress.azanDone(undefined,selected.n)){await phrase('azanTomorrow',signal);home();return}
+    const next=Progress.nextAyah(selected.n), dayDone=!azan && Progress.newDone();
+    if(dayDone || !next){
       learned=Progress.known(selected.n);reviewIndex=0;
       practice=true;rehearsal=true;review=false;target=null;revisit=false;show('lesson');setAyah(learned[0]);
-      await phrase(Progress.newDone()?'practiceToday':'practiceKnown',signal);await phrase('listen',signal);ready();return;
+      await phrase(dayDone?'practiceToday':'practiceKnown',signal);await phrase('listen',signal);ready();return;
     }
     target=next;revisit=false;
     show('lesson');setAyah(target);

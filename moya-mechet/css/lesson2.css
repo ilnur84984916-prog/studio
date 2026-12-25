@@ -399,3 +399,6 @@
 /* Кругов может быть 3–5 (2–4 по камешкам + один целиком): пять звёздочек — плотнее. */
 #beads[data-count="5"] {gap:10px}
 @media(max-width:700px){#beads[data-count="5"] {gap:7px} #beads[data-count="5"] i,#beads[data-count="5"] i.on {width:32px;height:32px}}
+
+/* 25.12: «Шаги азана» — выключенный родителем шаг светлый, включённый — зелёный. */
+#parent-dialog button.step-off {background:#f6e8cb;color:#3c5f57;border-style:dashed}

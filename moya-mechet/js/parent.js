@@ -37,6 +37,11 @@ const ParentCorner=(()=>{
     // Что учим: суры, сура «сейчас», открытые аяты, кто открывает новые (Ильнур 23.12).
     const curName=Content.surahs.find(s=>s.n===id)?.name_ru;
     button('Что учим'+(curName?' · '+curName:''),()=>whatMenu());
+    // Какие части азана учить — включает родитель (Ильнур 25.12).
+    if(p.exams?.[Content.azan.id]!=='passed'){
+      const list=Progress.azanList(p);
+      button('Шаги азана · '+(list?'включено '+list.length+' из '+Content.azan.steps.length:'по одному в день'),()=>azanMenu());
+    }
     // Лимиты занятия: время 10/15/20 мин, новых аятов в день 1 или 2.
     const L=Progress.lim(p), times=[10,15,20];
     button('Время занятия · '+L.minutes+' мин',async()=>{
@@ -209,6 +214,31 @@ const ParentCorner=(()=>{
       }
       await Progress.settingsPatch({newMode:'manual',openAyahs:caps},signal);whatMenu(S.n);
     });
+    button('Назад',settings);
+  }
+  // «Шаги азана»: нажал шаг — включил или выключил. Включённые сын учит подряд, без ожидания «завтра».
+  function azanMenu(message){
+    const signal=session.signal, id=Content.azan.id;
+    clear();title.textContent='Шаги азана';
+    const p=Progress.read(), list=Progress.azanList(p), next=Progress.nextAyah(id,p);
+    const learned=n=>!!p.learned[id+':'+n];
+    // Списка ещё нет: включено выученное и тот шаг, что доступен сыну сегодня.
+    const open=list||Content.azan.steps.map(s=>s.n).filter(n=>learned(n) || n===next?.n && !Progress.azanDone(p));
+    note.textContent=message||(list?'':'Сейчас Нур ведёт сам: один новый шаг в день. ')+
+      'Нажмите шаг, чтобы включить или выключить. Включённые сын учит подряд, сразу. Выключенные не учит и не повторяет.';
+    for(const s of Content.azan.steps){
+      const on=open.includes(s.n), name=Content.azan.phrases[s.phrase].ru+(s.repeats>1?' ×'+s.repeats:'');
+      const state=learned(s.n)?(on?'выучен, повторяем':'выучен, выключен'):on?'учим':'выключен';
+      const b=button(s.n+'. '+name+' · '+state,async()=>{
+        if(on && open.length===1){note.textContent='Нужен хотя бы один включённый шаг.';return}
+        const after=on?open.filter(n=>n!==s.n):[...open,s.n].sort((a,c)=>a-c);
+        const swap=!on && Progress.read().settings?.minaret==='iqama';
+        await Progress.settingsPatch({azanOpen:after,...(swap?{minaret:'azan'}:{})},signal);
+        azanMenu('Шаг '+s.n+(on?' выключен. ':' включён. ')+'Сейчас включены: '+after.join(', ')+'.'+(swap?' На минарете теперь учим азан.':''));
+        buttons.querySelector('[data-azan-step="'+s.n+'"]')?.focus({preventScroll:true});
+      });
+      b.dataset.azanStep=s.n;b.setAttribute('aria-pressed',String(on));b.classList.toggle('step-off',!on);
+    }
     button('Назад',settings);
   }
   const noIqama='Икамат звучит вашим голосом: «Записать голос» → «Икамат · фразы» — 7 фраз, каждую один раз, '+

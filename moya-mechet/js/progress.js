@@ -26,15 +26,22 @@ const Progress = (() => {
     const n=p.settings?.openAyahs?.[id];
     return Number.isInteger(n)?Math.max(1,Math.min(s.count,n)):1;
   }
+  // Шаги азана, включённые родителем (Ильнур 25.12): список номеров. Списка нет — по порядку, один новый шаг в день.
+  const azanList=(p=read())=>Array.isArray(p.settings?.azanOpen)?p.settings.azanOpen:null;
+  // Открыт ли аят (шаг): у азана — по списку родителя, у сур — всё до openCount.
+  function isOpen(id,n,p=read()){
+    const list=id===Content.azan?.id?azanList(p):null;
+    return list?list.includes(n):n<=openCount(id,p);
+  }
   // Выученные аяты суры в пределах открытого.
   function known(id,p=read()){
-    const s=Content.surahs.find(x=>x.n===id), cap=openCount(id,p);
-    return s?s.ayahs.filter(a=>a.n<=cap && p.learned[id+':'+a.n]):[];
+    const s=Content.surahs.find(x=>x.n===id);
+    return s?s.ayahs.filter(a=>isOpen(id,a.n,p) && p.learned[id+':'+a.n]):[];
   }
   // Новый аят суры: первый невыученный среди открытых (или нет такого).
   function nextAyah(id,p=read()){
-    const s=Content.surahs.find(x=>x.n===id), cap=openCount(id,p);
-    return s?.ayahs.find(a=>a.n<=cap && !p.learned[id+':'+a.n]) || null;
+    const s=Content.surahs.find(x=>x.n===id);
+    return s?.ayahs.find(a=>isOpen(id,a.n,p) && !p.learned[id+':'+a.n]) || null;
   }
   // Сура готова к экзамену: выучена вся и вся открыта.
   function examDue(id,p=read()){
@@ -154,7 +161,11 @@ const Progress = (() => {
   const isAzan=id=>id===Content.azan?.id || Object.values(Content.azan?.iqamaIds||{}).includes(id);
   const iqamaId=(p=read())=>Content.azan.iqamaIds[p.settings?.madhab==='шафиитский'?'шафиитский':'ханафитский'];
   const azanToday=(p,date=today())=>Object.entries(p.learned).filter(([k,d])=>d===date && isAzan(Number(k.split(':')[0]))).length;
-  function azanDone(p=read()){return azanToday(p)>=limits.azanSteps && !bonus(p)}
+  // Шаги включает родитель — дневного лимита у азана нет: сколько включил, столько и учим.
+  function azanDone(p=read(),id=Content.azan.id){
+    if(id===Content.azan.id && azanList(p))return false;
+    return azanToday(p)>=limits.azanSteps && !bonus(p);
+  }
   const countAyahs=(p,date=today())=>Object.entries(p.learned).filter(([k,d])=>d===date && !isAzan(Number(k.split(':')[0]))).length;
   // Новые аяты на сегодня кончились (повторять можно до конца времени).
   function newDone(p=read()){return countAyahs(p)>=lim(p).newAyahs && !bonus(p)}
@@ -171,8 +182,11 @@ const Progress = (() => {
   function award(surah,ayah,signal,startedOnBonus=atLimit()) {
     return change(signal,(p,date)=>{
       const id=surah.n+':'+ayah.n, azan=isAzan(surah.n);
-      const L=lim(p), over=azan?azanToday(p,date)>=L.azanSteps:countAyahs(p,date)>=L.newAyahs;
-      if(p.learned[id] || trackCurrent(surah.n,p)!==surah.n || ayah.n>openCount(surah.n,p) || (over && !bonus(p)))return false;
+      // startedOnBonus — про лимит аятов; к азану не относится (25.12: выучил аят — звезда за шаг азана пропадала).
+      if(azan)startedOnBonus=false;
+      const L=lim(p), chosen=surah.n===Content.azan.id && !!azanList(p);
+      const over=chosen?false:azan?azanToday(p,date)>=L.azanSteps:countAyahs(p,date)>=L.newAyahs;
+      if(p.learned[id] || trackCurrent(surah.n,p)!==surah.n || !isOpen(surah.n,ayah.n,p) || (over && !bonus(p)))return false;
       if (startedOnBonus && !bonus(p))return false;
       if (bonus(p) && (over || startedOnBonus)) p.bonusUsed=date;
       if(!azan)p.active=surah.n;
@@ -345,6 +359,6 @@ const Progress = (() => {
       return true;
     });
   }
-  return {stoneRounds,totalRounds,wholeEach,warmOn,warmDone,markWarm,surahOn,manual,openCount,known,nextAyah,examDue,settingsPatch,tiers,
+  return {stoneRounds,totalRounds,wholeEach,warmOn,warmDone,markWarm,surahOn,manual,openCount,azanList,isOpen,known,nextAyah,examDue,settingsPatch,tiers,
     markDay,left,addTime,lim,newDone,snapshot,mergeRemote,isAzan,iqamaId,azanDone,trackCurrent,setGift,partial,setPartial,fill,current,limitInfo,atLimit,bonus,grant,setting,markTranscription,coachLog,submitExam,gradeExam,today,limits,read,count,start,award,scene,openDay,checkpoint,finished,gameTurn,gameAnswer};
 })();
