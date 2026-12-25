@@ -81,17 +81,23 @@ async function recStart() {
 function recPause(on) { if (rec) rec.paused = on; }
 
 /* Отметка: какая фраза на экране и с какой секунды записи. */
-function recMark() {
+function recMark(retry = false) {
   if (!rec || !session) return;
   const p = here();
   const t = rec.samples / REC_RATE;
-  if (rec.marks.length && rec.marks.at(-1).at === session.at) return;
+  if (!retry && rec.marks.length && rec.marks.at(-1).at === session.at) return;
   let text;
   if (p.breath) text = '(дыхательная пауза «трубочка», без слов)';
   else if (p.unit.kind === 'cue') text = '(подсказка: ' + p.unit.cue.label + ')';
-  else text = p.unit.html.replace(/<b>(.*?)<\/b>/g, '*$1*').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  // Курсив-ремарка («ровно, повествовательно:» или «(жест рукой)») — подсказка, её не читают: берём в скобки.
+  else text = p.unit.html.replace(/<b>(.*?)<\/b>/g, '*$1*').replace(/<i>\s*\(([^<]*)\)\s*<\/i>/g, '($1)').replace(/<i>([^<]*:)\s*<\/i>/g, '($1)')
+    .replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const cues = [];
+  if (retry) cues.push('повтор');
+  if (!p.breath && p.unit.kind === 'chain') cues.push('слоговая цепочка');
+  if (!p.breath && p.unit.cue?.label && p.unit.kind !== 'cue') cues.push(p.unit.cue.label);
   rec.marks.push({ at: session.at, t, where: p.breath ? 'Дыхание' : p.item.phase.num + ' · ' + p.item.phase.title + ' — ' + p.item.e.title,
-    cue: !p.breath && p.unit.cue?.label && p.unit.kind !== 'cue' ? p.unit.cue.label : '', rule: !p.breath && p.unit.kind === 'rule', text });
+    cue: cues.join(', '), rule: !p.breath && p.unit.kind === 'rule', text });
 }
 
 /* Остановить; если save — собрать WAV и сохранить на телефоне. */
@@ -171,12 +177,12 @@ function recBrief(r) {
     'Тренировка: ' + date + ' · набор «' + r.set + '» · длительность записи ' + mmss(r.seconds) + ' · листание: ' + r.mode + '.',
   ];
   if (m) lines.push('Оценки самого приложения (по громкости, примерно): средний темп ' + (m.tempo != null ? f(m.tempo) + ' слога/с' : '—') +
-    ' · паузы выдержаны ' + (m.pausePercent != null ? m.pausePercent + ' %' : '—') + ' · без вдоха ' + m.breaths + ' раз · тихие окончания ' + m.quietEnds + ' раз.');
-  lines.push('', 'Тексты по порядку (мм:сс — когда фраза появилась на экране; // — пауза с добором воздуха; *слово* — главное слово; в скобках — подсказка, её не читают):');
+    ' · паузы выдержаны ' + (m.pausePercent != null ? m.pausePercent + ' %' : '—') + ' · без вдоха ' + m.breaths + ' раз.');
+  lines.push('', 'Тексты по порядку (мм:сс.д — когда фраза появилась на экране; // — пауза с добором воздуха; *слово* — главное слово; в скобках — подсказка, её не читают; «повтор» — фраза читалась второй раз):');
   let where = '';
   for (const k of r.marks) {
     if (k.where !== where) { lines.push('', '[' + k.where + ']'); where = k.where; }
-    lines.push(mmss(k.t) + (k.rule ? ' (правило упражнения, читать не обязательно) ' : ' ') + (k.cue ? '(' + k.cue + ') ' : '') + k.text);
+    lines.push(mmss(k.t) + '.' + Math.floor(k.t * 10 % 10) + (k.rule ? ' (правило упражнения, читать не обязательно) ' : ' ') + (k.cue ? '(' + k.cue + ') ' : '') + k.text);
   }
   return lines.join('\n');
 }
@@ -238,7 +244,7 @@ async function recShare(id) {
   const done = async () => { r.shared = true; await recPut(r).catch(() => {}); renderRecHome(); };
   if (navigator.canShare?.({ files })) {
     try {
-      await navigator.share({ files, title: 'Разбор речи', text: 'Разбери мою речь: задание и тексты — в файле «задание», запись — в файле «речь».' });
+      await navigator.share({ files, title: 'Разбор речи', text: 'Разбор речи: запись — speech, тексты и задание — razbor.' });
       await done();
       toast(copied ? 'Отправлено. Задание ещё и скопировано — можно вставить в чат' : 'Отправлено');
       return;

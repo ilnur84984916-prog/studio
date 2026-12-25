@@ -89,7 +89,6 @@ function applyTheme() {
   Object.entries(theme.colors).forEach(([key, value]) => root.style.setProperty(key, value));
   root.style.setProperty('--cover', theme.images.cover ? 'url("' + theme.images.cover + '")' : 'none');
   document.querySelector('meta[name="theme-color"]').content = theme.colors['--bg'];
-  document.querySelector('link[rel="manifest"]').setAttribute('href', theme.manifest);
   $('themeName').textContent = theme.name;
   $('themeIcon').setAttribute('href', '#i-' + theme.icon);
   drawWave();

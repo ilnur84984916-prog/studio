@@ -67,10 +67,13 @@ class PhraseLevels {
     const ms=this.last-this.start-this.pauseMs;
     if(ms<=0)return null;
     const tempo=this.syllables>=8?this.syllables*1000/ms:null;
+    // «Тихие окончания» по громкости отключены (24.12): у дикторской речи конец фразы затихает
+    // так же (конец/середина 0,16–0,6), подсказка срабатывала почти на каждой фразе.
+    // Окончания оцениваются в разборе записи по словам, а не здесь.
     return {tempo,zone:tempoZone(tempo),expected:this.expected,found:this.pauses,
-      breaths:this.breaths,quietEnds:this.quietEnds,
+      breaths:this.breaths,quietEnds:0,
       pauses:this.expected>=2 && this.pauses<this.expected/2,
-      endings:this.quietEnds*2>=this.chunks};
+      endings:false};
   }
 }
 function phraseIssue(row){
@@ -96,7 +99,8 @@ function speechHistory(){
 function focusFrom(history){
   const recent=history.slice(-3);
   const score=key=>recent.reduce((n,r)=>n+r.issues[key]/r.phrases,0);
-  return Object.keys(speechFocus).filter(k=>score(k)>0).sort((a,b)=>score(b)-score(a))[0];
+  // «endings» в старых записях истории — ложные срабатывания, в фокус не берём.
+  return Object.keys(speechFocus).filter(k=>k!=='endings' && score(k)>0).sort((a,b)=>score(b)-score(a))[0];
 }
 function plannedFocus(){
   return setup.analysis && setup.mode==='voice' && speechFocus[focusFrom(speechHistory())];
@@ -105,11 +109,13 @@ function renderSpeechHome(){
   const history=speechHistory(),last=history.at(-1),prev=history.at(-2);
   const focus=plannedFocus();
   const line=$('speechHome');
-  line.hidden=!setup.analysis || !last || (last.tempo==null && !focus);
+  const redoN=setup.redo?redoList.length:0;
+  line.hidden=!setup.analysis || (!redoN && (!last || (last.tempo==null && !focus)));
   if(line.hidden)return;
-  const direction=prev?.tempo!=null && last.tempo!=null?Math.sign(Number(last.tempo.toFixed(1))-Number(prev.tempo.toFixed(1))):0;
-  $('homeTempo').textContent=last.tempo!=null?'Темп: '+formatTempo(last.tempo)+' · '+speechZones[tempoZone(last.tempo)]+(direction<0?' ↓':direction>0?' ↑':''):'';
+  const direction=prev?.tempo!=null && last?.tempo!=null?Math.sign(Number(last.tempo.toFixed(1))-Number(prev.tempo.toFixed(1))):0;
+  $('homeTempo').textContent=last?.tempo!=null?'Темп: '+formatTempo(last.tempo)+' · '+speechZones[tempoZone(last.tempo)]+(direction<0?' ↓':direction>0?' ↑':''):'';
   $('homeFocus').textContent=focus?'Сегодня фокус: '+focus.name:'';
+  $('homeRedo').textContent=redoN?'Работа над ошибками: '+redoN:'';
 }
 let speechHintTimer, lastSlower=-Infinity;
 function clearSpeechHint(resetZone=false){
@@ -154,7 +160,6 @@ function renderSpeechResult(){
   if(!marker.hidden)marker.style.left=Math.max(1,Math.min(99,s.tempo/7.5*100))+'%';
   $('pauseScore').textContent=s.pausePercent===null?'нет меток //':s.pausePercent+' %';
   $('breathScore').textContent=s.breaths;
-  $('endingScore').textContent=s.quietEnds;
   const comparison=$('tempoCompare');
   comparison.hidden=s.tempo===null || prev?.tempo==null;
   if(!comparison.hidden){

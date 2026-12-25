@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#191923">
 <title>Речевая студия 2</title>
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" href="./icon-192.png">
+<!-- Манифест один на все темы: если его адрес меняется, Android может не обновить значок. -->
+<link rel="manifest" href="./manifest-night.json">
+<link rel="icon" href="./icon-sun-192.png">
 <style>
 :root{color-scheme:dark;--bg:#0d131c;--panel:#151e29;--line:#2c3643;--dim:#a1acb9;--ink:#f4efe6;--amber:#f6bc68;--mint:#9ed2bf;--serif:Georgia,'Times New Roman',serif;--sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--mono:ui-monospace,'Cascadia Mono','Roboto Mono',Consolas,monospace}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sans);-webkit-tap-highlight-color:transparent}button,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}button:disabled{cursor:default}button:focus-visible,select:focus-visible,#stage:focus-visible{outline:2px solid var(--amber);outline-offset:2px}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}.symbols{position:absolute;width:0;height:0;pointer-events:none}[hidden]{display:none!important}.page{max-width:1096px;margin:auto;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(36px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}.mast,.brand,.section-head,.day,.summary,.breath-tile,.readhead,.readfoot,.tabs,.eyebrow,.go{display:flex;align-items:center}.mast{gap:14px;min-height:58px;justify-content:space-between;margin-bottom:20px}.brand{gap:12px}.brandmark{width:38px;height:38px;border:1px solid #956c3e;border-radius:11px;background:#32281e;display:grid;place-items:center;color:var(--amber)}.brandmark svg{width:23px;height:23px;stroke-width:2.1}h1,h2,.go,.tiletext strong,.ph-name{font-family:var(--serif);font-weight:normal}h1,h2{margin:0}h1{font-size:clamp(25px,3vw,34px);line-height:1.1;letter-spacing:-.04em}h1 em{color:var(--amber);font-weight:normal}.iconbtn{display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--line);border-radius:50%;color:#c6cfd8;background:#141d28;flex:none}.tabs{gap:4px;padding:4px;background:#101823;border:1px solid var(--line);border-radius:15px;max-width:480px;margin-bottom:18px}.tabs button{flex:1;min-height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600}.tabs svg{width:17px;height:17px}.tabs button[aria-pressed=true]{background:#2b2926;color:var(--amber);box-shadow:inset 0 0 0 1px #5c4832}.tabs button:disabled{color:#8e9ba8}.tabs small{font-weight:500;font-size:10px;border:1px solid #39424c;padding:1px 5px;border-radius:4px}.columns{display:grid;grid-template-columns:1fr 1.05fr;gap:34px;align-items:start}.practice,.library{min-width:0}.console,.breath-tile,.phase{border:1px solid var(--line);border-radius:18px;overflow:hidden}.console{background:#191c20;border-color:#514332}.launch{isolation:isolate;overflow:hidden;width:100%;height:230px;position:relative;background:radial-gradient(ellipse at 60% 51%,#55412c60,transparent 65%),linear-gradient(120deg,#302b24,#202224 70%,#242321);display:flex;flex-direction:column;justify-content:space-between;padding:20px 24px}.eyebrow,.section-head>span,.phase-tag,.block small,.group h2{font:600 10px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase}.hero-label{gap:9px;color:#e3c9a7}.hero-label svg{width:16px;height:16px}#wave{position:absolute;inset:23% 0 auto;width:100%;height:45%;pointer-events:none}.go{font-size:40px;line-height:1;letter-spacing:-.035em;gap:14px;color:#fff4df}.play{width:48px;height:48px;border-radius:50%;background:#f5bc70;color:#332416;display:grid;place-items:center}.play svg{width:21px;height:21px}.launch:active .play{background:#ffcf91}.summary{width:100%;border-top:1px solid #4a3e30;gap:10px;min-height:50px;padding:4px 21px;color:#d4c6b3;font-size:13px;font-weight:500;background:#262421}.summary>svg:first-child{width:16px}.arrow{margin-left:auto;width:17px;color:#8995a0}.breath-tile{background:linear-gradient(115deg,#182829,#152026);border-color:#304443;width:100%;margin-top:14px;gap:16px;padding:13px 18px}.miniring,.orb-ring{border-radius:50%;background:repeating-radial-gradient(circle at center,transparent 0 4px,#94cbbd55 4.7px 5.2px,transparent 6px 8px);border:1px solid #709b90}.miniring{width:49px;height:49px;flex:none;box-shadow:0 0 12px #80bdad12}.tiletext{display:grid;gap:2px}.tiletext strong{font-size:21px;letter-spacing:-.02em;color:#e4efe8}.tiletext small{font-size:12px;color:#a6bab5}.day{gap:8px;color:var(--dim);font-size:13px;padding:19px 3px}.day svg{width:16px;height:16px}.day b{color:#c9d0d5;font:500 12px var(--mono);margin-left:auto}.section-head{justify-content:space-between;gap:10px;margin-bottom:13px}.section-head h2{font-size:30px;letter-spacing:-.04em}.section-head>span{color:var(--dim)}.phase{background:var(--panel);margin-bottom:9px;border-radius:14px}.phase-head,.exercise{width:100%;display:flex;align-items:center;gap:13px}.phase-head{padding:15px;min-height:75px}.phase-index{display:grid;place-items:center;flex:none;width:36px;height:39px;background:#212a35;border:1px solid #374352;border-radius:9px;color:#aeb9c4;font:16px var(--serif)}.phase.open .phase-index{color:var(--amber);background:#352d24;border-color:#5b4834}.ph-text{flex:1;min-width:0}.ph-name{display:block;font-size:20px;line-height:1.15;letter-spacing:-.02em}.ph-sub{display:block;color:var(--dim);font-size:11.5px;line-height:1.35;margin-top:4px}.phase-tail{display:grid;justify-items:center;gap:2px}.phase-tail svg{width:16px;height:16px;color:#a9b5c3}.phase.open .phase-tail svg{transform:rotate(180deg)}.phase-tag{font-size:10px;color:var(--dim);letter-spacing:.02em}.ex-list{padding:0 15px 3px;background:#121b25}.exercise{border-top:1px solid var(--line);min-height:48px;padding:8px 0;font-size:13px}.ex-dot{width:15px;height:15px;flex:none;border:1px solid #54606f;border-radius:50%;text-align:center;line-height:14px;font-size:10px;color:var(--mint)}.exercise .arrow{width:14px}.narrow{max-width:640px}.narrow .mast{justify-content:flex-start}.group{margin:24px 0}.group h2{color:var(--amber);margin:0 0 10px}.field{min-height:62px;padding:7px 12px 7px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);background:var(--panel);font-size:14px}.field:nth-child(2){border-radius:12px 12px 0 0}.field:last-child{border-radius:0 0 12px 12px;border:0}.field select{background:#202b38;border:1px solid #384451;border-radius:9px;min-height:48px;max-width:53%;padding:0 6px;font-size:14px}.field input{width:45px;height:26px;appearance:none;background:#35404e;border-radius:15px;position:relative;cursor:pointer}.field input:before{content:'';position:absolute;inset:4px auto 4px 4px;width:18px;border-radius:50%;background:#d5dde3}.field input:checked{background:var(--amber)}.field input:checked:before{left:23px;background:#33271c}footer{color:var(--dim);font:11px var(--mono);margin:28px 0;text-align:center}
@@ -19,7 +20,7 @@
 .outgoing{position:absolute;width:100%;padding:16px clamp(8px,3vw,32px);max-width:760px;text-align:center;pointer-events:none}
 
 </style>
-<link rel="stylesheet" href="./studio.css?v=2.7.0">
+<link rel="stylesheet" href="./studio.css?v=2.8.1">
 </head>
 <body>
 <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -67,7 +68,7 @@
 </header>
 <div class="home-inset">
   <button id="breath" class="breathing-card"><span class="sphere" aria-hidden="true"></span><span><strong>Дыхание</strong><small>Вдох 2 с · выдох 6 с</small></span><svg class="arrow"><use href="#i-chevron"/></svg></button>
-  <div id="speechHome" hidden><span id="homeTempo"></span><span id="homeFocus"></span></div>
+  <div id="speechHome" hidden><span id="homeTempo"></span><span id="homeFocus"></span><span id="homeRedo"></span></div>
   <div class="today"><svg><use href="#i-clock"/></svg>Сегодня в тренировке <b id="minutes">0 мин</b></div>
   <div id="recHome" class="rechome" hidden><svg><use href="#i-mic"/></svg><span></span><button type="button" class="recsave" aria-label="Сохранить запись и задание в «Загрузки»">Сохранить</button><button type="button" class="recsend">На разбор</button></div>
   <button type="button" id="recAll" class="recsave reclink" hidden>Все записи</button>
@@ -84,7 +85,7 @@
 </section>
 <section id="settings" class="page narrow" hidden>
 <header class="mast"><button class="iconbtn back" aria-label="На главную"><svg><use href="#i-back"/></svg></button><h1>Настройки</h1></header>
-<div id="fields"></div><div id="micLog" class="miclog" hidden><span></span><button id="micLogCopy" type="button">Скопировать журнал</button></div><footer>v2.7.0</footer></section>
+<div id="fields"></div><div id="micLog" class="miclog" hidden><span></span><button id="micLogCopy" type="button">Скопировать журнал</button></div><footer>v2.8.1</footer></section>
 <section id="reader" hidden aria-label="Экран чтения">
 <header class="readhead"><button id="exit" class="iconbtn" aria-label="Выйти на главную"><svg><use href="#i-close"/></svg></button><div class="block"><small id="block"></small><strong id="title"></strong></div><span id="counter"></span></header>
 <div class="track"><i id="overall"></i></div>
@@ -107,22 +108,22 @@
     <dl class="speech-numbers">
       <div><dt>Паузы выдержаны</dt><dd id="pauseScore"></dd></div>
       <div><dt>Без вдоха</dt><dd id="breathScore"></dd></div>
-      <div><dt>Тихие окончания</dt><dd id="endingScore"></dd></div>
     </dl>
-    <small>Дыхание и окончания — оценка по звуку, примерно.</small>
+    <small>Дыхание — оценка по звуку, примерно.</small>
     <ul id="speechTips"></ul>
   </section>
-  <button id="resultRec" class="recbig" hidden><svg><use href="#i-mic"/></svg>На разбор в ChatGPT<small>запись и тексты — двумя файлами</small></button>
+  <p id="redoResult" class="redoresult" hidden></p>
+  <button id="resultRec" class="recbig" hidden><svg><use href="#i-mic"/></svg>На разбор<small>запись и тексты → Telegram, тема студии</small></button>
   <button id="resultSave" class="recsave" hidden>или сохранить оба файла в «Загрузки»</button>
   <button id="resultHome">На главную</button>
 </section>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="./themes.js?v=2.7.0"></script>
-<script src="./speech.js?v=2.7.0"></script>
-<script src="./breath.js?v=2.7.0"></script>
-<script src="./contact.js?v=2.7.0"></script>
-<script src="./lame.min.js?v=2.7.0"></script>
-<script src="./rec.js?v=2.7.0"></script>
+<script src="./themes.js?v=2.8.1"></script>
+<script src="./speech.js?v=2.8.1"></script>
+<script src="./breath.js?v=2.8.1"></script>
+<script src="./contact.js?v=2.8.1"></script>
+<script src="./lame.min.js?v=2.8.1"></script>
+<script src="./rec.js?v=2.8.1"></script>
 <script>
 const P = '<span class="pp">//</span>';
 
@@ -498,8 +499,8 @@ const store = {
   set(key,value){try{localStorage.setItem('rs2-'+key, JSON.stringify(value))}catch{}},
   remove(key){try{localStorage.removeItem('rs2-'+key)}catch{}}
 };
-const APP_VERSION='v2.7.0';
-const setup = Object.assign({set:'classic',theme:'auto',dayTheme:'summer',dur:15,spd:2,mode:'voice',warmup:true,analysis:true,afterHints:true,spokenHint:true,record:true,sensitivity:'medium',silence:1.2,voice:true,breaths:true,size:38,markup:true},store.get('setup',{}));
+const APP_VERSION='v2.8.1';
+const setup = Object.assign({set:'classic',theme:'auto',dayTheme:'summer',dur:15,spd:2,mode:'voice',warmup:true,analysis:true,afterHints:true,spokenHint:true,record:true,retry:true,redo:true,sensitivity:'medium',silence:1.2,voice:true,breaths:true,size:38,markup:true},store.get('setup',{}));
 const currentSet = () => SETS.find(s=>s.id===setup.set && s.phases.length) || SETS[0];
 let rotation=store.get('rotation',{});
 const progress=store.get('progress',{});
@@ -752,7 +753,7 @@ const fields=[
  ['Листание по голосу',[
    ['sensitivity','Чувствительность',[['low','Низкая'],['medium','Средняя'],['high','Высокая']]],
    ['silence','Пауза после речи',[[.7,'0,7 с'],[1.2,'1,2 с'],[2,'2 с']]]]],
- ['Обратная связь',[['analysis','Разбор речи'],['afterHints','Подсказки после фразы'],['spokenHint','Подсказка голосом'],['record','Запись для разбора в ChatGPT']]],
+ ['Обратная связь',[['analysis','Разбор речи'],['afterHints','Подсказки после фразы'],['spokenHint','Подсказка голосом'],['retry','Повтор неудачной фразы'],['redo','Работа над ошибками'],['record','Запись для разбора']]],
  ['Чтение',[
    ['size','Размер текста',[[30,'Средний'],[38,'Крупный'],[46,'Очень крупный']]],
    ['markup','Разметка // и акценты']]]];
@@ -835,11 +836,17 @@ $('resume').onclick=()=>{
   for(const phase of [...PROGRAM,...set.phases,...set.scenes]){
     for(const e of phase.exercises||phase.scenes)catalog.set(e.id,{type:'ex',phase,e});
   }
-  const items=saved.playlist.map(id=>id==='breath'?{type:'breath'}:catalog.get(id));
+  const items=saved.playlist.map(id=>id==='breath'?{type:'breath'}:id==='redo'?redoItem(saved.redo):catalog.get(id));
   if(items.some(item=>!item)){store.remove('unfinished');renderResume();return}
   startSession(items,null,saved.kind,saved);
 };
-$('start').onclick=()=>startSession(buildPlaylist(setup.dur,setup.spd,'L',false).items,null,'drive');
+$('start').onclick=()=>{
+  const items=buildPlaylist(setup.dur,setup.spd,'L',false).items;
+  // «Работа над ошибками» — сразу после разминки.
+  const redo=setup.redo && redoItem();
+  if(redo)items.splice(setup.warmup?1:0,0,redo);
+  startSession(items,null,'drive');
+};
 $('breath').onclick=()=>startSession([{type:'breath'}],null,'breathing');
 $('exit').onclick=home;
 let toastTimer;
@@ -1065,10 +1072,40 @@ function listen(dt){
   const kind=here().unit?.kind;
   if(setup.analysis && (kind==='chain'||kind==='text') && !session.partial){
     if(!session.levels && loud)session.levels=new PhraseLevels($('phrase').textContent);
-    if(session.levels?.sample(level,loud,dt))showSpeechHint('breath',true);
+    // В разбор идёт только сам голос (above), без 150-мс «хвоста» после него: иначе каждое
+    // окончание выглядело тихим, а паузы — короче, чем были.
+    if(session.levels?.sample(level,loud && above,dt))showSpeechHint('breath',true);
   }
   if(loud){session.spoke=true;session.spokeMs=(session.spokeMs||0)+dt}
   return true;
+}
+/* «Работа над ошибками»: фраза, где был сбой (темп, паузы, вдох), возвращается в начале следующих
+   тренировок, пока не прочитана чисто два раза. Хранится только на телефоне. */
+const REDO_PER_SESSION=6, REDO_MAX=40;
+let redoList=store.get('redo',[]);
+function redoNote(p,issue){
+  if(!setup.redo || !p.unit || !['text','chain'].includes(p.unit.kind))return;
+  const r=redoList.find(x=>x.html===p.unit.html);
+  if(issue){
+    if(r){r.clean=0;r.issue=issue;r.time=Date.now()}
+    else{
+      redoList.push({html:p.unit.html,cue:p.unit.cue||null,chain:p.unit.kind==='chain',issue,clean:0,time:Date.now()});
+      if(redoList.length>REDO_MAX)redoList.splice(0,redoList.length-REDO_MAX);
+      session.redoAdded=(session.redoAdded||0)+1;
+    }
+  }else if(r && ++r.clean>=2){
+    redoList=redoList.filter(x=>x!==r);
+    session.redoCleared=(session.redoCleared||0)+1;
+  }
+  store.set('redo',redoList);
+}
+function redoItem(entries){
+  const list=entries||redoList.slice(0,REDO_PER_SESSION).map(r=>({html:r.html,cue:r.cue,chain:r.chain}));
+  if(!list.length)return null;
+  const para=r=>'<p'+(r.chain?' class="drill"':'')+'>'+(r.cue?'<span class="cue '+(r.cue.cls||'')+'">'+r.cue.label+'</span><br>':'')+r.html+'</p>';
+  return {type:'ex',redo:list,
+    phase:{id:'redo',num:'↻',title:'Работа над ошибками',rule:'Работа над ошибками. Эти фразы в прошлый раз не получились — читай спокойно, с паузой на каждой //.'},
+    e:{id:'redo',title:'Трудные фразы',task:'',body:list.map(para).join('\n')}};
 }
 function readCheckpoint(){
   const saved=store.get('unfinished',null);
@@ -1092,7 +1129,7 @@ function saveCheckpoint(){
   if(session.kind==='breathing')return;
   const p=here(),local=session.kind==='exercise' && !p.breath;
   const count=local?(p.i+1)+' из '+p.total:(session.at+1)+' из '+session.pages.length;
-  store.set('unfinished',{kind:session.kind,set:session.set,playlist:session.playlist,at:session.at,
+  store.set('unfinished',{kind:session.kind,set:session.set,playlist:session.playlist,at:session.at,redo:session.redo,
     speechRows:session.speechRows,includeRules:session.includeRules,done:[...session.done],time:Date.now(),count,
     title:p.breath?'Дыхательная пауза':p.item.e.title});
 }
@@ -1114,6 +1151,7 @@ function startSession(items,exerciseId,kind='exercise',saved=null){
   session={pages,at:saved?Math.min(saved.at,pages.length-1):Math.max(0,at),kind,includeRules,
     mic:{voice:0,timeout:0,spikes:0,flips:0,noiseSum:0,noiseMs:0,threshold:0},
     set:saved?.set??currentSet().id,playlist:items.map(item=>item.e?.id??'breath'),
+    redo:items.find(item=>item.redo)?.redo||null,retried:new Set(),
     speechRows:saved?.speechRows||{},paused:false,micError:'',done:new Set(saved?.done),lastTick:performance.now()};
   activeSince=Date.now();
   enter('reader');renderPage(0,true);
@@ -1230,6 +1268,10 @@ function finishPractice(){
   if(session.kind!=='breathing')store.remove('unfinished');
   if(result){
     const recorded=!!rec && rec.samples>=REC_RATE*5;
+    const added=session.redoAdded||0,cleared=session.redoCleared||0;
+    $('redoResult').hidden=!(added||cleared);
+    $('redoResult').textContent=[added?'В работу над ошибками: +'+added:'',cleared?'исправлено: '+cleared:'',
+      redoList.length?'осталось: '+redoList.length:''].filter(Boolean).join(' · ');
     renderSpeechResult();endSession();
     $('resultRec').hidden=$('resultSave').hidden=!recorded;
     $('totalMinutes').textContent=$('minutes').textContent;
@@ -1243,18 +1285,28 @@ function finishPractice(){
   }
 }
 $('finishPractice').onclick=finishPractice;
-function advance(direction){
+function advance(direction,byVoice=false){
   if(!session || session.finishing)return;
   const p=here(),next=session.at+direction;
   if(next<0){resetTime();return}
   if(direction>0 && !p.breath && p.i===p.total-1)markComplete(p);
   const row=direction>0 && !session.paused && session.levels?.finish();
   clearSpeechHint(direction<0);
+  const issue=row?phraseIssue(row):'';
   if(row){
     session.speechRows[session.at]=row;
     if(setup.afterHints)$('listening').dataset.zone=row.zone;
+    redoNote(p,issue);
   }
   const slower=row?.zone==='fast';
+  // «Повтори»: неудачная фраза остаётся на экране ещё один раз. Свайп листает сразу, без повтора.
+  if(byVoice && issue && setup.retry && !session.retried.has(session.at)){
+    session.retried.add(session.at);
+    renderPage(0,false,slower);recMark(true);
+    $('cue').textContent='Ещё раз · '+speechFocus[issue].cue.toLowerCase();
+    showSpeechHint(issue);
+    return;
+  }
   if(next===session.pages.length){
     if(row && (setup.afterHints || (slower && setup.spokenHint))){
       session.finishing=true;
@@ -1304,7 +1356,7 @@ function tick(now){
         const finishedSpeaking=session.spoke && session.spokeMs>=500 && session.elapsed-session.lastSpeech>=setup.silence*1000;
         if(finishedSpeaking || ((!session.levels || !session.spoke) && session.elapsed>=session.duration*2)){
           if(finishedSpeaking)session.mic.voice++;else session.mic.timeout++;
-          advance(1);
+          advance(1,finishedSpeaking);
         }
       }
     }
