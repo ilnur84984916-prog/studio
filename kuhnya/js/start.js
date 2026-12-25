@@ -25,4 +25,5 @@ K.start = async msg => {
   if (src.voshli) { src.voshli = false; K.plate.lid(); } // крышка — один раз, сразу после PIN
 };
 K.acts.restart = () => K.start();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* без него сайт работает, только не открывается без связи */ }));
 K.start();

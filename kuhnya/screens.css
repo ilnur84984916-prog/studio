@@ -199,3 +199,5 @@ button.lnk { display: inline; padding: 0; min-height: 0; }
 @media (max-width: 639px) { .v-zamech .seg button { padding: 4px 6px; font-size: 15px; line-height: 1.15; } .v-zamech .seg small { display: block; } .cat, .cat-h { grid-template-columns: minmax(0, 7.4em) minmax(0, 1fr) 4.8em; gap: 8px; } }
 @media (min-width: 1024px) and (max-width: 1199px) { .look .ic { display: none; } .look a { font-size: 14px; } .home .hb { grid-template-columns: minmax(0, 1.5fr) minmax(24px, 1fr) 4.4em; } }
 @media (max-width: 639px) { .jobs summary { flex-wrap: wrap; } .jobs summary > span:first-child { flex: 1 0 100%; } }
+.inst:empty { display: none; } .login .inst .btn { min-height: 46px; }
+@media (max-width: 1199px) { .side [data-act=install] { display: none; } }

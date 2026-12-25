@@ -73,15 +73,24 @@
     };
   };
 
+  /* установка на телефон: кнопка есть, только когда браузер готов поставить сайт приложением */
+  K.isApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  K.installBtn = cls => window.__install && !K.isApp() ? `<button type="button" class="${cls}" data-act="install">${K.ic('phone')}<span>${cls === 'nb' ? 'Установить' : 'Установить как приложение'}</span></button>` : '';
+  K.installReady = () => { const d = K.$('.login .inst'); if (d) d.innerHTML = K.installBtn('btn ghost full'); else if (K.cur.sec) K.nav(); };
+  K.acts.install = async () => {
+    const e = window.__install; if (!e) return; window.__install = null; K.closeDialog();
+    e.prompt(); const { outcome } = await e.userChoice; K.toast(outcome === 'accepted' ? 'Устанавливается — значок «Кухня» появится на экране телефона' : 'Не установлено. Можно вернуться к этому позже'); K.installReady();
+  };
+
   const SAY = { pin: 'PIN не подошёл. Проверьте и введите ещё раз.', net: 'Нет связи. Проверьте интернет и попробуйте ещё раз.' };
   const ask = msg => new Promise(done => {
     K.$('#shell').classList.add('blank'); K.$('#view').className = 'view'; K.$('#note').innerHTML = ''; document.title = 'Вход — Платформа кухни';
     K.$('#view').innerHTML = `<form class="card login" id="login"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 4a12 12 0 0 1 12 12"/></svg>
       <h1>Платформа кухни</h1>
       <label class="fld">Ваш PIN<input type="password" id="pin" inputmode="numeric" autocomplete="current-password" maxlength="64" required></label>
-      <label class="chk"><input type="checkbox" id="keep"><span>Больше не спрашивать на этом устройстве</span></label>
+      <label class="chk"><input type="checkbox" id="keep" ${K.isApp() ? 'checked' : ''}><span>Больше не спрашивать на этом устройстве</span></label>
       <p class="say" id="say" role="alert">${K.esc(msg || '')}</p>
-      <button type="submit" class="btn full" id="go">Войти</button></form>`;
+      <button type="submit" class="btn full" id="go">Войти</button><div class="inst">${K.installBtn('btn ghost full')}</div></form>`;
     const f = K.$('#login'), inp = K.$('#pin'), say = K.$('#say'), go = K.$('#go');
     inp.focus({ preventScroll: true });
     f.onsubmit = async e => {
