@@ -1,0 +1,128 @@
+/* Каркас: разделы, адреса (#/раздел/карточка), меню слева и снизу, карточка справа.
+   Новый раздел (шаги 2–4) = свой файл с K.section({...}); в меню он появится сам, когда в данных есть его записи. */
+K.section = s => K.sections.push(s);
+K.open = s => !s.kinds || K.store.has(...s.kinds);
+K.cur = { sec: null, id: null };
+
+/* «куда» из дел на сегодня → адрес экрана */
+K.link = to => {
+  /* приходит номер записи («b_12»); замечания и обслуживание открываем списком — там счёт сразу по всем */
+  const r = K.store.get(to); if (r) to = r.kind + (['zamech', 'obsluzh'].includes(r.kind) ? '' : '/' + r.id);
+  const [k, id] = String(to || '').split('/');
+  const s = { blyudo: 'menu', produkt: 'produkty', korzina: 'podorozhalo', nedelya: 'progress', chelovek: 'komanda', delo: 'komanda', obsluzh: 'obsluzh', zamech: 'zamech', dengi: 'pribyl' }[k] || k;
+  if (!K.sections.some(x => x.id === s && K.open(x))) return null;
+  return '#/' + s + (id && K.store.get(id) ? '/' + id : '');
+};
+K.go = (sec, id) => { location.hash = '#/' + sec + (id ? '/' + encodeURIComponent(id) : ''); };
+
+K.parseHash = () => {
+  const [sec, id] = location.hash.replace(/^#\/?/, '').split('/');
+  const s = K.sections.find(x => x.id === sec && K.open(x)) || K.sections[0];
+  return { sec: s, id: s.id === sec && id ? decodeURIComponent(id) : null };
+};
+
+K.route = force => {
+  const { sec, id } = K.parseHash();
+  if (force || K.cur.sec !== sec) {
+    const same = K.cur.sec === sec, box = K.scroller(), y = same ? box.scrollTop : 0;
+    K.cur = { sec, id: null };
+    K.nav(); K.top(); K.note();
+    K.$('#view').className = 'view v-' + sec.id;
+    K.$('#view').innerHTML = sec.render();
+    sec.after?.(); K.drawCharts(K.$('#view'));
+    box.scrollTop = y;
+  }
+  K.showDetail(sec, id);
+  K.dock();
+};
+/* показать новое, не сбивая человека: пока он в поле ввода — экран не трогаем */
+K.soft = () => {
+  if (!K.cur.sec || document.activeElement?.matches('#view input:not([type=checkbox]), #view select, #detail input')) return;
+  const b = K.$('#detail'), y = b.scrollTop; K.route(true); b.scrollTop = y;
+};
+K.scroller = () => matchMedia('(min-width:1024px)').matches ? K.$('#main') : document.scrollingElement;
+
+/* перерисовать только часть экрана: поиск и список не теряют место */
+K.paint = (sel, html) => { const e = K.$(sel); if (e) { e.innerHTML = html; K.drawCharts(e); K.mark(); } };
+K.mark = () => K.$$('[data-row]').forEach(r => r.classList.toggle('on', r.dataset.row === K.cur.id));
+
+K.showDetail = (sec, id) => {
+  const box = K.$('#detail'), was = !box.hidden, rec = id && sec.detail ? K.store.get(id) : null;
+  K.cur.id = rec ? id : null;
+  document.body.classList.toggle('with-detail', !!rec);
+  box.hidden = !rec; K.$('#scrim').hidden = !rec;
+  if (rec) {
+    box.innerHTML = `<div class="d-head"><button type="button" class="ib" data-act="close-detail" aria-label="Закрыть карточку"><span class="only-phone">${K.ic('back')}</span><span class="not-phone">${K.ic('x')}</span></button><b>${K.esc(sec.detailTitle || sec.title)}</b></div><div class="d-body">${sec.detail(rec)}</div>`;
+    box.scrollTop = 0; sec.afterDetail?.(rec); K.drawCharts(box);
+    if (!was) K.$('.ib', box).focus({ preventScroll: true });
+  } else box.innerHTML = '';
+  K.mark();
+};
+K.acts['close-detail'] = () => K.go(K.cur.sec.id);
+K.redrawDetail = () => { const r = K.cur.id && K.store.get(K.cur.id); if (r) { const b = K.$('#detail'), y = b.scrollTop; K.showDetail(K.cur.sec, K.cur.id); b.scrollTop = y; } };
+
+const item = (s, cur) => `<a href="#/${s.id}" ${s === cur ? 'aria-current="page"' : ''}>${K.ic(s.icon)}<span>${s.short || s.title}</span>${s.badge?.() ? `<em>${s.badge()}</em>` : ''}</a>`;
+K.nav = () => {
+  const on = K.sections.filter(K.open), cur = K.cur.sec, tabs = on.filter(s => s.tab), more = on.filter(s => !s.tab);
+  const groups = [...new Set(on.map(s => s.group || ''))];
+  K.$('#side').innerHTML = `<a class="brand" href="#/${on[0].id}"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 4a12 12 0 0 1 12 12"/></svg><span>Платформа<br>кухни</span></a>`
+    + groups.map(g => `<div class="ng">${g ? `<small>${g}</small>` : ''}${on.filter(s => (s.group || '') === g).map(s => item(s, cur)).join('')}</div>`).join('')
+    + `<div class="side-end"><button type="button" class="nb" data-act="theme">${K.ic(K.dark() ? 'sun' : 'moon')}<span>${K.dark() ? 'Светлая' : 'Тёмная'}</span></button><button type="button" class="nb" data-act="calm" aria-pressed="${document.documentElement.dataset.calm === '1'}">${K.ic('calm')}<span>Меньше движения</span></button>${K.exitBtn('nb')}</div>`;
+  K.$('#bottom').innerHTML = tabs.map(s => item(s, cur)).join('')
+    + (more.length ? `<button type="button" data-act="more" ${more.includes(cur) ? 'aria-current="page"' : ''}>${K.ic('dots')}<span>Ещё</span></button>` : '');
+};
+K.acts.more = () => {
+  const more = K.sections.filter(s => K.open(s) && !s.tab);
+  K.dialog(`<div class="dlg-h"><h2>Ещё</h2><button type="button" class="ib" data-act="dlg-close" aria-label="Закрыть">${K.ic('x')}</button></div>
+    <div class="more">${more.map(s => item(s, K.cur.sec)).join('')}<button type="button" data-act="theme">${K.ic(K.dark() ? 'sun' : 'moon')}<span>${K.dark() ? 'Светлая тема' : 'Тёмная тема'}</span></button><button type="button" data-act="calm" aria-pressed="${document.documentElement.dataset.calm === '1'}">${K.ic('calm')}<span>Меньше движения</span></button>${K.exitBtn('')}</div>`);
+};
+
+K.top = () => {
+  const s = K.cur.sec, up = K.store.get('svodka')?.обновлено;
+  K.$('#top').innerHTML = `<div><h1>${s.head ? s.head() : s.title}</h1><p>${up ? `Данные от ${K.stamp(up)}` : ''}${K.store.source?.demo ? ' <span class="demo">числа придуманные</span>' : ''}</p></div>
+    <button type="button" class="btn ghost" data-act="refresh" aria-label="Обновить">${K.ic('refresh')}<span class="wide">Обновить</span></button>`;
+  document.title = s.title + ' — Платформа кухни';
+};
+K.note = () => {
+  const s = K.store;
+  K.$('#note').innerHTML = s.offline && s.recs.length ? `<div class="note">${K.ic('clock')}<span>Нет связи. Показываю последние данные${s.at ? ' — от ' + K.stamp(s.at) : ''}.</span></div>` : '';
+};
+K.acts.refresh = async el => {
+  el.classList.add('spin'); const end = await K.store.refresh();
+  if (end === 'vyshli') return;
+  if (end === 'pin') { K.logout('Этот PIN больше не действует. Введите новый.'); return; }
+  K.route(true);
+  K.toast(K.store.offline ? 'Нет связи — показаны последние данные' : 'Обновлено');
+};
+
+K.dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+K.acts.theme = () => {
+  const t = K.dark() ? 'light' : 'dark'; document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('kuhnya.tema', t); } catch (e) { /* не запомнили */ }
+  K.closeDialog(); K.nav(); K.themeColor();
+};
+K.acts.calm = () => {
+  const r = document.documentElement, on = r.dataset.calm !== '1';
+  if (on) r.dataset.calm = '1'; else delete r.dataset.calm;
+  try { on ? localStorage.setItem('kuhnya.pokoi', '1') : localStorage.removeItem('kuhnya.pokoi'); } catch (e) { /* не запомнили */ }
+  K.closeDialog(); K.nav(); K.redrawDetail(); K.toast(on ? 'Движение выключено' : 'Движение включено');
+};
+K.themeColor = () => K.$('meta[name=theme-color]').setAttribute('content', getComputedStyle(document.body).backgroundColor);
+
+/* нижняя полоса действий (печать); раздел сам решает, что в ней */
+K.dock = () => { const h = K.cur.sec?.dock?.() || ''; const d = K.$('#dock'); d.innerHTML = h; d.hidden = !h; document.body.classList.toggle('with-dock', !!h); };
+
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]');
+  if (a) { const f = K.acts[a.dataset.act]; if (f) { f(a, e); return; } }
+  if (e.target.closest('dialog a')) K.closeDialog();
+  if (e.target.id === 'dlg') K.closeDialog();
+  const r = e.target.closest('[data-row]');
+  if (r && !e.target.closest('a,button,input,label') && !String(getSelection())) K.go(K.cur.sec.id, r.dataset.row);
+});
+document.addEventListener('input', e => { const f = K.inputs[e.target.dataset?.input]; if (f) f(e.target); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !K.$('#dlg').open && K.cur.id) K.acts['close-detail']();
+});
+addEventListener('hashchange', () => { if (K.store.recs.length) K.route(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (K.cur.sec) K.nav(); K.themeColor(); });

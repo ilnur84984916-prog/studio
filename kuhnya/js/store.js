@@ -1,0 +1,89 @@
+/* Данные. В коде сайта нет ни чисел, ни имён: всё приходит из хранилища после входа.
+   Источник — объект { me, demo?, files?, temp?, load(записи, since), create(kind, data, file) }.
+   load() отдаёт { recs, since } — записи {id, kind, data} и метку, с которой спрашивать новое; можно просто массив.
+   Обновление — при открытии и по кнопке, без таймера. */
+K.store = {
+  source: null, recs: [], idx: {}, kinds: {}, at: null, since: 0, full: null, offline: false, busy: null,
+
+  set(recs) {
+    this.recs = recs; this.idx = {}; this.kinds = {};
+    for (const r of recs) {
+      if (!r || !r.id || !r.kind) continue;
+      const x = { id: r.id, kind: r.kind, ...(r.data || {}) };
+      if (r.kind === 'blyudo') { x.имя = K.cap(x.имя); x.группа = K.cap(x.группа).replace(/,(?=[а-яё])/gi, ', '); if (x.состав) x.состав = x.состав.map(p => ({ ...p, имя: K.cap(p.имя) })); } // в таблице повара пишут и так, и так
+      this.idx[r.id] = x; (this.kinds[r.kind] ||= []).push(x);
+    }
+  },
+  all(kind) { return this.kinds[kind] || []; },
+  get(id) { return this.idx[id]; },
+  has(...kinds) { return kinds.some(k => this.all(k).length); },
+
+  /* последние данные остаются в браузере, чтобы открыть сайт без связи; без «не спрашивать» — только до закрытия вкладки */
+  disk() { return this.source?.temp ? sessionStorage : localStorage; },
+  cacheKey() { return 'kuhnya.dannye.' + (this.source?.me || ''); },
+  save() { try { this.disk().setItem(this.cacheKey(), JSON.stringify({ at: this.at, since: this.since, full: this.full, recs: this.recs })); } catch (e) { /* не поместилось — работаем без копии */ } },
+  restore() {
+    try { const c = JSON.parse(this.disk().getItem(this.cacheKey())); if (c?.recs) { this.set(c.recs); this.at = c.at; this.since = c.since || 0; this.full = c.full || null; return true; } } catch (e) { /* копии нет */ }
+    return false;
+  },
+  forget() {
+    try { for (const d of [localStorage, sessionStorage]) Object.keys(d).filter(k => k.startsWith('kuhnya.dannye.')).forEach(k => d.removeItem(k)); } catch (e) { /* нечего */ }
+    this.set([]); this.at = this.full = null; this.since = 0; this.offline = false; this.busy = null;
+  },
+
+  /* новый запрос не уходит, пока не вернулся прежний. Ответ 'pin' — вход больше не действует, 'vyshli' — человек уже вышел */
+  refresh() {
+    if (!this.source) return Promise.resolve();
+    if (this.busy) return this.busy;
+    const p = this.busy = this.pull().finally(() => { if (this.busy === p) this.busy = null; });
+    return p;
+  },
+  async pull() {
+    const src = this.source, now = new Date().toISOString();
+    const all = !this.since || !this.full || Date.now() - Date.parse(this.full) > 7 * 864e5; // раз в неделю — всё заново
+    try {
+      const r = await src.load(this.recs, all ? 0 : this.since);
+      if (this.source !== src) return 'vyshli';
+      this.set(r.recs || r); this.since = r.since || 0; if (all) this.full = now;
+      this.at = now; this.offline = false; this.save();
+    } catch (e) {
+      if (this.source !== src) return 'vyshli';
+      if (e.code === 'pin') return 'pin';
+      console.warn('Хранилище не ответило', e); this.offline = true;
+      if (!this.recs.length) this.restore();
+    }
+  },
+  /* После своей записи ответ сервера приходит через секунды: заглядываем не больше трёх раз, дальше — по кнопке «Обновить». */
+  async follow(ready, waits, done) {
+    const src = this.source;
+    for (const s of waits) {
+      await new Promise(ok => setTimeout(ok, s * 1000));
+      if (this.source !== src || await this.refresh()) return;
+      if (ready()) break;
+    }
+    done(!!ready());
+  },
+  async create(kind, data, file) {
+    const src = this.source, r = await src.create(kind, data, file);
+    if (this.source !== src) return r;
+    this.set([...this.recs, { id: r.id, kind, data: { ...data, ...(r.data || {}) } }]); this.save();
+    return r;
+  },
+};
+
+/* почему не записалось — человеческими словами */
+K.why = e => ({ pin: 'PIN больше не действует — выйдите и войдите заново', full: 'в хранилище кончилось место', prava: 'на это нет прав', big: 'фото слишком большое' }[e?.code] || 'нет связи. Попробуйте ещё раз');
+
+/* частые выборки */
+K.dish = {
+  /* деньги лежат отдельной записью: d_N ↔ b_N, либо поле «блюдо» */
+  money(id) {
+    if (K.dish._src !== K.store.idx) {
+      K.dish._src = K.store.idx; K.dish._m = {};
+      for (const d of K.store.all('dengi')) { const b = d.блюдо || d.id.replace(/^d_([^_]+).*$/, 'b_$1'); (K.dish._m[b] ||= []).push(d); }
+    }
+    return K.dish._m[id] || [];
+  },
+  left: b => K.has(b.цена) && K.has(b.себестоимость) ? b.цена - b.себестоимость : null,
+  share: b => K.has(b.доля) ? b.доля : K.has(b.цена) && b.цена > 0 && K.has(b.себестоимость) ? b.себестоимость / b.цена : null,
+};
