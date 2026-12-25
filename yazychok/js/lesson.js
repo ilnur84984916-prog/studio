@@ -6,12 +6,14 @@ const Lesson = (() => {
   const alive = t => { if (t !== token) throw new Abort(); };
   const thr = () => +Store.d.settings.thr || 0.45;
   const STUCK_MS = 20000;
+  const SHOW_MS = TEST ? 900 : 5000;   // показ движения — не короче этого
+  const dayNo = () => Object.keys(Store.d.days).length;
 
   // ---------- План дня ----------
   function plan() {
     const st = Store.d.settings, off = new Set(st.off || []);
     const on = EXERCISES.filter(e => !off.has(e.id));
-    const day = Object.keys(Store.d.days).length;
+    const day = dayNo();
     const gym = on.filter(e => e.group === 'губы' || e.group === 'язык');
     const want = {5:3, 10:6, 15:8}[st.minutes] || 6;
     const daily = gym.filter(e => e.daily);
@@ -19,7 +21,7 @@ const Lesson = (() => {
     const chosen = new Set(daily.map(e => e.id));
     for (let i = 0; i < rest.length && chosen.size < want; i++) chosen.add(rest[(day * 3 + i) % rest.length].id);
     const list = gym.filter(e => chosen.has(e.id));
-    // Лошадка — в конце гимнастики: весёлая и шумная.
+    // Сначала губы, потом язык; «Лошадка» — в конце гимнастики: весёлая и шумная.
     list.sort((a, b) => (a.group === b.group ? 0 : a.group === 'губы' ? -1 : 1) || (a.id === 'horse') - (b.id === 'horse'));
     const breath = on.filter(e => e.group === 'дыхание');
     if (breath.length) list.push(breath[day % breath.length]);
@@ -30,7 +32,6 @@ const Lesson = (() => {
   }
 
   // ---------- Экран ----------
-  const ui = {};
   function el(tag, cls, parent, text) {
     const e = document.createElement(tag); if (cls) e.className = cls;
     if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e;
@@ -39,7 +40,7 @@ const Lesson = (() => {
     const tr = $('track'); tr.innerHTML = '';
     list.forEach((e, i) => {
       const b = el('div', 'step' + (i < cur ? ' done' : i === cur ? ' now' : ''), tr);
-      b.appendChild(artEl(e.sample, e.emo));
+      b.appendChild(artEl(e.icon || e.sample, e.emo));
       b.setAttribute('aria-label', e.name);
     });
   }
@@ -51,16 +52,121 @@ const Lesson = (() => {
   const hint = t => { $('hint').textContent = t || ''; };
   const okFrame = on => $('mirror').classList.toggle('ok', !!on);
 
+  // ---------- Показ движения: живое видео из уголка родителя, нет его — 3D-ротик mouth/<упражнение>.mp4 ----------
+  const shows = new Map();   // один элемент video на упражнение: и на весь экран, и слева
+  const bad = new Set();     // живое видео, которое браузер не смог показать, — вместо него ротик
+  const live = id => Media.has('video:' + id) && !bad.has(id);
+  const canShow = id => !!id && (live(id) || MOUTHS.has(id));
+  function showEl(id) {
+    const kind = live(id) ? 'live' : 'mouth';
+    let v = shows.get(id);
+    if (v && v.dataset.kind === kind) return v;
+    v = document.createElement('video');
+    v.className = 'sample-video ' + kind; v.dataset.kind = kind; v.dataset.id = id;
+    v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+    if (kind === 'live') Media.url('video:' + id).then(u => { if (u) { v.src = u; if (v.isConnected) v.play().catch(() => {}); } });
+    else v.src = 'mouth/' + id + '.mp4';
+    shows.set(id, v);
+    return v;
+  }
+  const play = v => { if (v.src) v.play().catch(() => {}); };
+  // Пока ребёнок держит позу, ротик держит её вместе с ним: повторяется только участок «держим».
+  function keepHold(v) {
+    const h = v.dataset.kind === 'mouth' && MOUTH_HOLD[v.dataset.id];
+    if (!h) return;
+    const box = v.parentNode;
+    const tick = () => {
+      if (v.parentNode !== box) return;
+      if (v.readyState > 0 && (v.currentTime >= h[1] || v.currentTime < h[0] - 0.05)) v.currentTime = h[0];
+      requestAnimationFrame(tick);
+    };
+    tick();
+  }
+  // «Смотри, как надо»: движение на весь экран, голос в это время говорит, что делать. Нажатие — пропустить.
+  async function showHow(ex, t) {
+    if (!canShow(ex.id) || Store.d.settings.show === false) { await say(ex.say); alive(t); return false; }
+    const box = $('tale'), t0 = performance.now();
+    let v = showEl(ex.id), over = false, told = false;
+    box.innerHTML = ''; box.appendChild(v); box.hidden = false;
+    box.onpointerdown = () => { if (performance.now() - t0 > 700) { over = true; Voice.stop(); } };
+    try { v.currentTime = 0; } catch (e) {}
+    v.playbackRate = 1; play(v);
+    (async () => { await say(SAY.look); if (!over && t === token) await say(ex.say); told = true; })();
+    let seen = 0, last = v.currentTime;
+    while (!over && t === token) {
+      await frame();
+      const ms = performance.now() - t0, c = v.currentTime;
+      if (c !== last) { seen = ms; last = c; }
+      if (v.error && v.dataset.kind === 'live' && MOUTHS.has(ex.id)) {   // живое видео не открылось — показ продолжает ротик
+        bad.add(ex.id); v = showEl(ex.id); box.innerHTML = ''; box.appendChild(v); play(v); last = 0; seen = 0; continue;
+      }
+      if (v.error || (ms > 3000 && !seen)) { while (!told && !over && t === token) await frame(); break; }   // не загрузилось — хотя бы дослушать
+      if ((told && ms > SHOW_MS) || ms > 16000) break;
+    }
+    if (v.parentNode === box) { box.hidden = true; box.innerHTML = ''; box.onpointerdown = null; }
+    alive(t);
+    if (ex.kind !== 'alt' || live(ex.id)) setSample(ex.sample, ex.emo, ex.id);
+    if (!['timed', 'count'].includes(ex.kind)) { await say(SAY.yourTurn); alive(t); }
+    return true;
+  }
+
+  // Образец слева: живое видео или 3D-ротик, нет ни того ни другого — картинка.
+  function setSample(keys, emo, exId) {
+    const box = $('sample');
+    if (canShow(exId)) {
+      const v = showEl(exId);
+      if (v.error) { v.dataset.kind === 'live' ? bad.add(exId) : MOUTHS.delete(exId); shows.delete(exId); return setSample(keys, emo, exId); }
+      if (v.parentNode !== box) { box.innerHTML = ''; box.appendChild(v); keepHold(v); }
+      v.playbackRate = 1; play(v);
+      return v;
+    }
+    box.innerHTML = '';
+    if (keys) return box.appendChild(artEl(keys, emo, 'sample-art'));
+    return null;
+  }
   // Раскладка: gym — образец слева, зеркало справа; game — одна большая сцена.
-  function layout(mode, sampleKey, sampleEmo) {
+  function layout(mode, ex) {
     $('lesson').dataset.mode = mode;
-    const box = $('sample'); box.innerHTML = '';
-    if (sampleKey) box.appendChild(artEl(sampleKey, sampleEmo, 'sample-art'));
-    $('game').innerHTML = '';
+    $('game').innerHTML = ''; $('dots').innerHTML = '';
+    if (mode === 'gym' && ex) setSample(ex.sample, ex.emo, ex.id); else $('sample').innerHTML = '';
     fill(0); hint(''); okFrame(false); $('mirror').classList.toggle('nocam', !Face.streaming);
-    $('dots').innerHTML = '';
   }
   function dots(n) { const d = $('dots'); d.innerHTML = ''; for (let i = 0; i < n; i++) el('i', '', d); return [...d.children]; }
+  // Сначала сказка (ролик на весь экран, если он есть, и голос), потом «Смотри, как надо» — что делать и как.
+  async function intro(ex, t) {
+    await Promise.all([playTale(ex, t), say(ex.tale)]); alive(t);
+    await showHow(ex, t);
+  }
+
+  // ---------- Ролик сказки: tale/<упражнение>.mp4, список готовых — js/tales.js ----------
+  const clips = new Map();   // загружаем заранее, пока идёт предыдущее упражнение
+  const hasTale = ex => !!ex && Store.d.settings.tales !== false && TALES.has(ex.id);
+  function preTale(ex) {
+    if (!hasTale(ex) || clips.has(ex.id)) return;
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = 'tale/' + ex.id + '.mp4';
+    clips.set(ex.id, v);
+  }
+  // Идёт до конца; нажатие — пропустить; не загрузился за 3 с — сразу к упражнению с картинкой.
+  async function playTale(ex, t) {
+    if (!hasTale(ex)) return;
+    preTale(ex);
+    const v = clips.get(ex.id), box = $('tale'), t0 = performance.now();
+    clips.delete(ex.id);
+    let over = false;
+    v.onended = v.onerror = () => { over = true; };
+    box.onpointerdown = () => { if (performance.now() - t0 > 700) { over = true; Voice.stop(); } };
+    box.innerHTML = ''; box.appendChild(v); box.hidden = false;
+    v.play().catch(() => { over = true; });
+    while (!over && t === token) {
+      await frame();
+      const ms = performance.now() - t0;
+      if (ms > 12000 || (ms > 3000 && v.currentTime === 0)) break;
+    }
+    v.pause();
+    if (v.parentNode === box) { box.hidden = true; box.innerHTML = ''; box.onpointerdown = null; }
+  }
+  async function praise(t) { await say(pick(SAY.praise)); alive(t); }
 
   // Ждать, пока поза отпущена (чтобы следующий раз был новым удержанием), не дольше 4 с.
   async function released(pose, t) {
@@ -70,16 +176,18 @@ const Lesson = (() => {
       if (!Face.present(now) || !Face.test(pose, thr())) return;
     }
   }
-  async function restPause(t) { await say(pick(SAY.praise) + ' ' + SAY.rest); alive(t); await sleep(1200); alive(t); }
+  async function restPause(t) { await praise(t); await say(SAY.rest); alive(t); await sleep(1200); alive(t); }
+  // Нажатие вместо микрофона (папа нажимает, когда получилось).
+  function tapOnce(node) { return new Promise(r => node.addEventListener('pointerdown', r, {once:true})); }
 
   // ---------- Упражнения ----------
   const R = {};
 
   // Удержание позы губ: камера засчитывает сама; без камеры — по времени.
   R.hold = async (ex, t) => {
-    layout('gym', ex.sample, ex.emo); stars(0, ex.reps);
+    layout('gym', ex); stars(0, ex.reps);
     const auto = Face.tracking && Face.streaming;
-    await say(ex.say); alive(t);
+    await intro(ex, t);
     const res = {id:ex.id, reps:0, auto, tried:false};
     let hold = 0, stuck = 0, nag = performance.now(), last = performance.now();
     while (res.reps < ex.reps) {
@@ -105,18 +213,20 @@ const Lesson = (() => {
         }
       } else if (stuck > STUCK_MS) { res.tried = true; await say(SAY.tried); alive(t); break; }
     }
+    if (!res.tried) await praise(t);
     return res;
   };
 
   // Чередование «Улыбка — Трубочка».
   R.alt = async (ex, t) => {
-    layout('gym', 'frog', '🐸'); const ds = dots(ex.count);
+    layout('gym', ex); const ds = dots(ex.count);
     const auto = Face.tracking && Face.streaming;
-    await say(ex.say); alive(t);
+    const video = live(ex.id);   // снято чередование целиком — показываем его, иначе по очереди улыбку и трубочку
+    await intro(ex, t);
     const res = {id:ex.id, reps:0, auto, tried:false};
     for (let i = 0; i < ex.count; i++) {
       const pose = i % 2 ? 'tube' : 'smile';
-      layoutSample(pose === 'smile' ? ['frog', '🐸'] : ['elephant', '🐘']);
+      if (!video) setSample(pose === 'smile' ? 'frog' : ['elephant_tube', 'elephant'], pose === 'smile' ? '🐸' : '🐘', pose);
       ds[i].className = 'now';
       await say(pose === 'smile' ? SAY.smile : SAY.tube); alive(t);
       let held = 0, waited = 0, last = performance.now();
@@ -131,15 +241,14 @@ const Lesson = (() => {
       }
       ds[i].className = 'on'; res.reps++; Sound.tick();
     }
-    await say(pick(SAY.praise)); alive(t);
+    await praise(t);
     return res;
   };
-  function layoutSample([key, emo]) { const box = $('sample'); box.innerHTML = ''; box.appendChild(artEl(key, emo, 'sample-art')); }
 
-  // Удержание по времени (язык камера не видит): Язычок считает, полоска заполняется.
+  // Удержание по времени (язык камера не видит): полоска заполняется, в зеркале ребёнок видит себя.
   R.timed = async (ex, t) => {
-    layout('gym', ex.sample, ex.emo); stars(0, ex.reps);
-    await say(ex.say); alive(t);
+    layout('gym', ex); stars(0, ex.reps);
+    await intro(ex, t);
     const res = {id:ex.id, reps:0, auto:false};
     while (res.reps < ex.reps) {
       await say(SAY.go); alive(t);
@@ -149,33 +258,36 @@ const Lesson = (() => {
       res.reps++; stars(res.reps, ex.reps, true); Sound.pop();
       if (res.reps < ex.reps) await restPause(t);
     }
-    await say(pick(SAY.praise)); alive(t);
+    await praise(t);
     return res;
   };
 
-  // Движения под счёт: тик-так, вверх-вниз. Образец качается в такт.
+  // Движения под счёт: тик-так, вверх-вниз. Картинка качается в такт.
   R.count = async (ex, t) => {
-    layout('gym', ex.sample, ex.emo); const ds = dots(ex.count);
-    await say(ex.say); alive(t);
+    layout('gym', ex); const ds = dots(ex.count);
+    await intro(ex, t);
     await say(SAY.go); alive(t);
-    const art = $('sample').firstChild;
+    const art = $('sample').querySelector('.sample-art'), mouth = $('sample').querySelector('video.mouth');
+    const n = ex.words.length;
+    if (mouth && mouth.duration) mouth.playbackRate = clamp(mouth.duration * 1000 / (ex.beatMs * n), 0.5, 2);
     for (let i = 0; i < ex.count; i++) {
       ds[i].className = 'on';
-      art.classList.toggle('tilt-l', i % 2 === 0); art.classList.toggle('tilt-r', i % 2 === 1);
+      if (mouth && i % n === 0) { mouth.currentTime = 0; play(mouth); }   // ротик двигается в такт счёту
+      if (art) { art.classList.toggle('tilt-l', i % 2 === 0); art.classList.toggle('tilt-r', i % 2 === 1); }
       Sound.tick(); say(ex.words[i % ex.words.length]);
       fill((i + 1) / ex.count);
       await sleep(ex.beatMs); alive(t);
     }
-    art.classList.remove('tilt-l', 'tilt-r');
-    await say(pick(SAY.praise)); alive(t);
+    if (art) art.classList.remove('tilt-l', 'tilt-r');
+    await praise(t);
     return {id:ex.id, reps:ex.count, auto:false};
   };
 
   // «Лошадка»: микрофон считает щелчки, лошадка подпрыгивает.
   R.clicks = async (ex, t) => {
     if (!Mic.on) return R.count({...ex, words:['цок'], beatMs:900}, t);
-    layout('gym', ex.sample, ex.emo); const ds = dots(ex.count);
-    await say(ex.say); alive(t);
+    layout('gym', ex); const ds = dots(ex.count);
+    await intro(ex, t);
     await Mic.calibrate(); alive(t);
     const hit = Mic.clicker(+Store.d.settings.clickSens || 18);
     const res = {id:ex.id, reps:0, auto:true, tried:false};
@@ -188,7 +300,7 @@ const Lesson = (() => {
       if (hit(now)) {
         ds[res.reps].className = 'on'; res.reps++; idle = 0; Sound.tick();
         fill(res.reps / ex.count);
-        art.classList.remove('hop'); void art.offsetWidth; art.classList.add('hop');
+        if (art) { art.classList.remove('hop'); void art.offsetWidth; art.classList.add('hop'); }
       } else idle += dt;
       if (idle > 15000) { res.tried = true; break; }
     }
@@ -196,22 +308,18 @@ const Lesson = (() => {
     return res;
   };
 
-  // Нажатие вместо микрофона (папа нажимает, когда получилось).
-  function tapOnce(node) { return new Promise(r => node.addEventListener('pointerdown', r, {once:true})); }
-
   // «Задуй свечку»: пламя клонится, пока дуешь; долгий выдох — гаснет.
   R.blow = async (ex, t) => {
     layout('game');
-    const g = $('game');
-    const wrap = el('div', 'candle', g);
-    const on = artEl('candle', '🕯️', 'candle-on'); wrap.appendChild(on);
-    const off = artEl('candle_out', '💨', 'candle-off'); wrap.appendChild(off);
+    const wrap = el('div', 'candle', $('game'));
+    wrap.appendChild(artEl('candle', '🕯️', 'candle-on'));
+    wrap.appendChild(artEl('candle_out', '💨', 'candle-off'));
     stars(0, ex.reps);
-    await say(ex.say); alive(t);
+    await intro(ex, t);
     const res = {id:ex.id, reps:0, auto:Mic.on, tried:false, bestMs:0};
     while (res.reps < ex.reps) {
       wrap.classList.remove('out'); wrap.style.setProperty('--bend', 0);
-      if (!Mic.on) { await say('Дуй! А папа нажмёт на свечку, когда погаснет.'); await tapOnce(wrap); alive(t); }
+      if (!Mic.on) { await say(SAY.blowTap); alive(t); await tapOnce(wrap); alive(t); }
       else {
         await Mic.calibrate(); alive(t);
         let blown = 0, run = 0, idle = 0, last = performance.now();
@@ -229,24 +337,23 @@ const Lesson = (() => {
       }
       wrap.classList.add('out'); res.reps++; stars(res.reps, ex.reps, true); Sound.win();
       await say(SAY.candleOut); alive(t);
-      if (res.reps < ex.reps) { await sleep(800); alive(t); await say('Свечка снова горит. Дуй ещё!'); alive(t); }
+      if (res.reps < ex.reps) { await sleep(800); alive(t); await say(SAY.candleAgain); alive(t); }
     }
     return res;
   };
 
-  // «Футбол»: мяч катится к воротам, пока дуешь; назад не откатывается.
-  R.ball = async (ex, t) => {
+  // «Кораблик»: кораблик плывёт к островку, пока дуешь; назад не уплывает.
+  R.sail = async (ex, t) => {
     layout('game');
-    const g = $('game');
-    const field = el('div', 'field', g);
-    const goal = artEl('goal', '🥅', 'goal'); field.appendChild(goal);
-    const ball = el('div', 'ball', field, '⚽');
+    const sea = el('div', 'sea', $('game'));
+    sea.appendChild(artEl('island', '🏝️', 'island'));
+    const boat = sea.appendChild(artEl('boat', '⛵', 'boat'));
     stars(0, ex.reps);
-    await say(ex.say); alive(t);
+    await intro(ex, t);
     const res = {id:ex.id, reps:0, auto:Mic.on, tried:false};
     while (res.reps < ex.reps) {
-      let x = 0; ball.style.setProperty('--x', 0);
-      if (!Mic.on) { await say('Дуй на мяч! А папа нажмёт на мяч.'); await tapOnce(ball); alive(t); }
+      let x = 0; boat.style.setProperty('--x', 0);
+      if (!Mic.on) { await say(SAY.boatTap); alive(t); await tapOnce(sea); alive(t); }
       else {
         await Mic.calibrate(); alive(t);
         let idle = 0, last = performance.now();
@@ -255,13 +362,13 @@ const Lesson = (() => {
           const dt = Math.min(100, now - last); last = now;
           const m = Mic.read();
           if (m.blow) { x += dt / ex.blowMs * clamp((m.db - Mic.floor - 10) / 15, 0.5, 1.5); idle = 0; } else idle += dt;
-          ball.style.setProperty('--x', clamp(x, 0, 1)); fill(x);
+          boat.style.setProperty('--x', clamp(x, 0, 1)); fill(x);
           if (idle > STUCK_MS) { res.tried = true; break; }
         }
         if (res.tried) { await say(SAY.tried); alive(t); break; }
       }
-      ball.style.setProperty('--x', 1); res.reps++; stars(res.reps, ex.reps, true); Sound.win();
-      await say(SAY.goal); alive(t); await sleep(600); alive(t);
+      boat.style.setProperty('--x', 1); res.reps++; stars(res.reps, ex.reps, true); Sound.win();
+      await say(SAY.landed); alive(t); await sleep(600); alive(t);
     }
     return res;
   };
@@ -269,18 +376,17 @@ const Lesson = (() => {
   // «Тянем гласную»: шарик поднимается, пока тянешь звук; замолчал — шарик ждёт, не падает.
   R.vowel = async (ex, t) => {
     layout('game');
-    const g = $('game');
-    const sky = el('div', 'sky', g);
-    const bal = artEl('balloon', '🎈', 'balloon'); sky.appendChild(bal);
+    const sky = el('div', 'sky', $('game'));
+    const bal = sky.appendChild(artEl('balloon', '🎈', 'balloon'));
     const letter = el('div', 'vowel', sky);
     stars(0, ex.reps);
-    await say(ex.say); alive(t);
+    await intro(ex, t);
     const res = {id:ex.id, reps:0, auto:Mic.on, tried:false, bestMs:0};
-    const day = Object.keys(Store.d.days).length;
+    const day = dayNo();
     for (let i = 0; i < ex.reps; i++) {
       const v = ex.vowels[(day + i) % ex.vowels.length];
       letter.textContent = v.toUpperCase(); bal.style.setProperty('--y', 0);
-      await say('Тяни: ' + v + '-' + v + '-' + v + '!'); alive(t);
+      await say(SAY.vowel(v)); alive(t);
       if (!Mic.on) { await tapOnce(sky); alive(t); }
       else {
         await Mic.calibrate(); alive(t);
@@ -296,7 +402,7 @@ const Lesson = (() => {
         if (res.tried) { await say(SAY.tried); alive(t); break; }
       }
       bal.style.setProperty('--y', 1); res.reps++; stars(res.reps, ex.reps, true); Sound.win();
-      await say(pick(SAY.praise)); alive(t); await sleep(500); alive(t);
+      await praise(t); await sleep(500); alive(t);
     }
     return res;
   };
@@ -305,22 +411,23 @@ const Lesson = (() => {
   R.steps = async (ex, t) => {
     layout('game');
     const g = $('game');
-    const day = Object.keys(Store.d.days).length;
+    const day = dayNo();
     stars(0, ex.reps);
-    await say(ex.say); alive(t);
+    await intro(ex, t);
     const res = {id:ex.id, reps:0, auto:false, words:[]};
     for (let w = 0; w < ex.reps; w++) {
-      const [word, emo, ...syl] = ex.words[(day * ex.reps + w) % ex.words.length];
+      const [word, picKey, emo, ...syl] = ex.words[(day * ex.reps + w) % ex.words.length];
       g.innerHTML = '';
-      const pic = el('div', 'word-pic', g, emo);
+      const pic = g.appendChild(artEl(picKey, emo, 'word-pic'));
       const stairs = el('div', 'stairs n' + syl.length, g);
       const steps = syl.map((s, i) => { const b = el('div', 'stair', stairs); b.style.setProperty('--i', i); el('span', '', b, s); return b; });
-      const yaz = artEl('yaz_hello', '😛', 'stair-yaz'); stairs.appendChild(yaz);
+      const yaz = stairs.appendChild(artEl('yaz_hello', '😛', 'stair-yaz'));
       const at = i => { yaz.style.setProperty('--i', i); steps.forEach((b, j) => b.classList.toggle('lit', j <= i)); };
       at(-1);
-      await say('Это ' + word + '. ' + SAY.listen); alive(t);
+      await say(word); alive(t);
+      await say(SAY.listen); alive(t);
       for (let i = 0; i < syl.length; i++) { at(i); await say(syl[i]); alive(t); await sleep(250); alive(t); }
-      await say(word + '!'); alive(t);
+      await say(word); alive(t);
       at(-1); pic.classList.add('ask');
       await say(SAY.stepsYou); alive(t);
       const sy = Mic.on ? Mic.syllables() : null;
@@ -338,7 +445,8 @@ const Lesson = (() => {
       stairs.removeEventListener('pointerdown', next);
       res.words.push({word, syllables:syl.length, steps:i + 1, peaks:sy ? sy.count : null});
       res.reps++; stars(res.reps, ex.reps, true); Sound.pop();
-      await say(syl.join('-') + '! ' + pick(SAY.praise)); alive(t);
+      await say(word); alive(t);
+      await praise(t);
     }
     return res;
   };
@@ -348,15 +456,16 @@ const Lesson = (() => {
     layout('game');
     const g = $('game');
     stars(0, ex.reps);
-    await say(ex.say); alive(t);
+    await intro(ex, t);
     const res = {id:ex.id, reps:0, auto:false, recorded:0};
-    const day = Object.keys(Store.d.days).length;
+    const day = dayNo();
     for (let w = 0; w < ex.reps; w++) {
-      const [word, emo] = ex.words[(day * ex.reps + w) % ex.words.length];
+      const [word, picKey, emo] = ex.words[(day * ex.reps + w) % ex.words.length];
       g.innerHTML = '';
-      el('div', 'word-pic big', g, emo);
+      g.appendChild(artEl(picKey, emo, 'word-pic big'));
       const micEl = el('div', 'rec', g, '🎤');
-      await say(SAY.listen + ' ' + word + '.'); alive(t);
+      await say(SAY.listen); alive(t);
+      await say(word); alive(t);
       await say(SAY.yourTurn); alive(t);
       let blob = null;
       if (Mic.on) {
@@ -371,34 +480,35 @@ const Lesson = (() => {
         res.recorded++;
         await say(SAY.hear); alive(t);
         await say(word); alive(t);
-        await playBlob(blob, t);
+        await playBlob(blob); alive(t);
       }
       res.reps++; stars(res.reps, ex.reps, true); Sound.pop();
-      await say(pick(SAY.praise)); alive(t);
+      await praise(t);
     }
     return res;
   };
-  function playBlob(blob, t) {
+  function playBlob(blob) {
     return new Promise(res => {
       const a = new Audio(URL.createObjectURL(blob));
-      const done = () => { URL.revokeObjectURL(a.src); res(); };
-      a.onended = done; a.onerror = done;
-      setTimeout(done, 6000);
-      a.play().catch(done);
+      let done = false;
+      const fin = () => { if (done) return; done = true; URL.revokeObjectURL(a.src); res(); };
+      a.onended = fin; a.onerror = fin;
+      setTimeout(fin, 6000);
+      a.play().catch(fin);
     });
   }
 
   // ---------- Ход занятия ----------
   async function run(list, {free = false} = {}) {
-    if (running) return;
+    if (running || !list.length) return;
     running = true; const t = ++token;
     const entry = {start:new Date().toISOString(), day:Store.today(), free, steps:[], cam:'', mic:''};
     App.show('lesson'); $('lesson-msg').textContent = '';
     try {
       const needCam = list.some(e => ['hold', 'alt', 'timed', 'count', 'clicks'].includes(e.kind));
-      const needMic = list.some(e => ['clicks', 'blow', 'ball', 'vowel', 'steps', 'echo'].includes(e.kind));
-      track(list, 0);
-      layout('gym', 'yaz_hello', '😛'); hint('Загружаю…');
+      const needMic = list.some(e => ['clicks', 'blow', 'sail', 'vowel', 'steps', 'echo'].includes(e.kind));
+      track(list, 0); preTale(list[0]);
+      layout('gym'); setSample('yaz_hello', '😛'); hint('Загружаю…');
       const msgs = [];
       if (needCam && !(await Face.start($('cam')))) { msgs.push(Face.error); entry.cam = Face.error; }
       alive(t);
@@ -412,6 +522,8 @@ const Lesson = (() => {
       for (let i = 0; i < list.length; i++) {
         track(list, i);
         const ex = list[i];
+        preTale(ex); preTale(list[i + 1]);
+        for (const e of [ex, list[i + 1]]) if (e) for (const id of e.id === 'alt' ? ['alt', 'smile', 'tube'] : [e.id]) if (canShow(id)) showEl(id);
         const r = await R[ex.kind](ex, t); alive(t);
         entry.steps.push(r);
         await sleep(400); alive(t);
@@ -421,13 +533,13 @@ const Lesson = (() => {
       finishEntry(entry);
       stopDevices();
       running = false;
-      if (free) { await say(pick(SAY.praise)); App.show('yard'); Yard.render(); }
-      else await reward();
+      if (free) { App.show('yard'); Yard.render(); }
+      else await reward(t);
     } catch (e) {
       if (!(e instanceof Abort)) { console.error(e); $('lesson-msg').textContent = 'Ошибка: ' + e.message; }
       if (entry.steps.length) { entry.end = new Date().toISOString(); entry.stopped = true; finishEntry(entry); }
-      stopDevices();
-      running = false;
+      // Прерванное занятие уже остановлено в stop(); камеру нового занятия не трогаем.
+      if (t === token) { stopDevices(); running = false; }
     }
   }
   function finishEntry(entry) {
@@ -438,8 +550,8 @@ const Lesson = (() => {
   }
   function stopDevices() { Face.stop(); Mic.stop(); }
 
-  // Награда: новый предмет во дворе — один в день.
-  async function reward() {
+  // Награда: за первый раз в день — новый предмет во дворе (пока есть) и цветок на лужайке.
+  async function reward(t) {
     const d = Store.d, today = Store.today();
     const first = !d.days[today];
     d.days[today] = (d.days[today] || 0) + 1;
@@ -447,16 +559,17 @@ const Lesson = (() => {
     if (first) { item = UNLOCK_ORDER.find(k => !d.unlocked.includes(k)) || null; if (item) d.unlocked.push(item); }
     Store.save();
     const box = $('reward-art'); box.innerHTML = '';
-    box.appendChild(item ? artEl(item, ITEMS[item].emo, 'reward-item') : artEl('yaz_joy', '🥳', 'reward-item'));
+    box.appendChild(item ? artEl(item, ITEMS[item].emo, 'reward-item')
+      : first ? artEl('flower' + (1 + (dayNo() - 1) % 3), '🌼', 'reward-item') : artEl('yaz_joy', '🥳', 'reward-item'));
+    Yard.fresh = item; Yard.freshFlower = first;
     App.show('reward'); Sound.win();
-    const t = token;
     await say(first ? SAY.end : SAY.endAgain);
     if (t !== token) return;
-    if (item) { await say(ITEMS[item].arrive); if (t !== token) return; await say(SAY.show); }
-    else if (first) await say(SAY.allDone);
-    Yard.fresh = item;
+    if (item) { await say(ITEMS[item].arrive); if (t !== token) return; }
+    if (first) { await say(SAY.flower); if (t !== token) return; }
+    if (item) await say(SAY.show);
   }
 
-  function stop() { token++; running = false; Voice.stop(); stopDevices(); }
+  function stop() { token++; running = false; Voice.stop(); stopDevices(); shows.clear(); bad.clear(); }
   return {plan, run, stop, R, get running() { return running; }};
 })();

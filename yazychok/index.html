@@ -11,7 +11,7 @@
 
   <!-- Двор -->
   <section id="yard">
-    <img class="bg" src="art/yard_bg.png" alt="" draggable="false" onerror="this.remove()">
+    <img class="bg" src="art/yard_bg.webp" alt="" draggable="false" onerror="if(!this.dataset.png){this.dataset.png=1;this.src='art/yard_bg.png'}else this.remove()">
     <button id="house" aria-label="Домик Язычка — начать зарядку"></button>
     <div id="things"></div>
     <button id="play" aria-label="Начать зарядку">▶</button>
@@ -30,6 +30,7 @@
     <div id="bar"><i id="fill"></i></div>
     <div id="stars"></div>
     <p id="lesson-msg"></p>
+    <div id="tale" hidden></div>
   </section>
 
   <!-- Награда -->
@@ -49,6 +50,9 @@
 </div>
 
 <script src="js/data.js"></script>
+<script src="js/words.js"></script>
+<script src="js/tales.js"></script>
+<script src="js/mouth.js"></script>
 <script src="js/core.js"></script>
 <script src="js/face.js"></script>
 <script src="js/mic.js"></script>

@@ -34,6 +34,9 @@ button{font:inherit;color:inherit}
 .thing.fresh .art{animation:arrive 1.4s ease-out}
 .thing.fresh .pad{box-shadow:0 0 calc(var(--u)*2) var(--gold)}
 .thing.jump .art{animation:jump .5s}
+.flower{position:absolute;width:3.4%;aspect-ratio:1;transform:translate(-50%,-85%)}
+.flower.emo{font-size:calc(var(--u)*2.4)}
+.flower.fresh{animation:grow 1.6s ease-out}
 #play{position:absolute;left:40%;top:7%;width:calc(var(--u)*9);height:calc(var(--u)*9);border-radius:50%;border:0;
   background:var(--apricot);color:#fff;font-size:calc(var(--u)*4.2);padding-left:calc(var(--u)*.6);cursor:pointer;
   box-shadow:0 calc(var(--u)*.5) 0 rgba(85,55,73,.25);animation:pulse 2.4s infinite}
@@ -60,6 +63,8 @@ button{font:inherit;color:inherit}
 #sample{left:3%;background:#fff6e1;border:calc(var(--u)*.45) solid var(--apricot);display:flex;align-items:center;justify-content:center}
 #sample .sample-art{width:82%;height:88%;transition:transform .35s ease-in-out}
 #sample .sample-art.emo{font-size:calc(var(--u)*16)}
+#sample .sample-video{width:100%;height:100%;object-fit:cover;display:block;background:#222}
+#sample .sample-video.mouth{background:#d3ece6}
 #sample .tilt-l{transform:rotate(-12deg)}
 #sample .tilt-r{transform:rotate(12deg)}
 #sample .hop{animation:hop .35s}
@@ -89,6 +94,10 @@ button{font:inherit;color:inherit}
 #lesson-msg{position:absolute;left:12%;right:12%;top:15%;margin:0;text-align:center;font-size:calc(var(--u)*1.15);color:#a0322c}
 #lesson-msg:empty{display:none}
 
+/* Ролик сказки — поверх занятия на всю сцену; кнопка «Домой» остаётся сверху */
+#tale{position:absolute;inset:0;z-index:2;background:var(--cream);cursor:pointer}
+#tale video{width:100%;height:100%;object-fit:cover;display:block}
+
 /* Свечка */
 .candle{position:absolute;left:35%;width:30%;height:100%;--bend:0}
 .candle .art{position:absolute;inset:0}
@@ -97,20 +106,25 @@ button{font:inherit;color:inherit}
 .candle .candle-off{opacity:0}
 .candle.out .candle-on{opacity:0}
 .candle.out .candle-off{opacity:1}
-/* Футбол */
-.field{position:absolute;inset:0;background:linear-gradient(transparent 70%,#cfe3a6 70%);border-radius:calc(var(--u)*2)}
-.field .goal{position:absolute;right:2%;bottom:6%;width:30%;height:85%}
-.field .goal.emo{font-size:calc(var(--u)*20)}
-.ball{position:absolute;bottom:8%;left:calc(4% + var(--x,0) * 62%);font-size:calc(var(--u)*9);line-height:1;transform:rotate(calc(var(--x,0) * 720deg));transition:left .1s linear}
+/* Кораблик: небо и вода. Кораблик плывёт слева к островку; передняя полоса воды прикрывает низ корпуса и берег. */
+.sea{position:absolute;inset:0;background:linear-gradient(#e3f4ef 0 62%,#a9dbe6 62% 100%);border-radius:calc(var(--u)*2);overflow:hidden}
+.sea::after{content:'';position:absolute;left:0;right:0;bottom:0;height:30%;animation:waves 4s linear infinite;
+  background:radial-gradient(ellipse 50% 100% at 50% 0,#a9dbe6 0 97%,transparent 100%) 0 0/calc(var(--u)*5) calc(var(--u)*1.1) repeat-x,linear-gradient(#8fcfe0,#7cc3d8)}
+.sea .island{position:absolute;right:1%;bottom:28%;width:30%;height:auto;aspect-ratio:1}
+.sea .island.emo{font-size:calc(var(--u)*18)}
+.boat{position:absolute;bottom:28.5%;left:calc(3% + var(--x,0) * 52%);width:16%;aspect-ratio:1;transition:left .1s linear;animation:bob 2.4s ease-in-out infinite}
+.boat.emo{font-size:calc(var(--u)*11)}
 /* Шарик */
 .sky{position:absolute;inset:0;background:linear-gradient(#e3f4ef,#cbe8e1);border-radius:calc(var(--u)*2);overflow:hidden}
 .balloon{position:absolute;left:45%;width:14%;height:45%;bottom:calc(2% + var(--y,0) * 52%);transition:bottom .12s linear}
 .balloon.emo{font-size:calc(var(--u)*13)}
 .vowel{position:absolute;left:8%;top:30%;font-size:calc(var(--u)*13);font-weight:900;color:var(--coral)}
 /* Слоги-ступеньки */
-.word-pic{position:absolute;left:3%;top:8%;font-size:calc(var(--u)*13);line-height:1}
+.word-pic{position:absolute;left:2%;top:6%;width:27%;height:56%}
+.word-pic.emo{font-size:calc(var(--u)*13)}
 .word-pic.ask{animation:pulse 1.6s infinite}
-.word-pic.big{left:0;right:0;top:4%;text-align:center;font-size:calc(var(--u)*20)}
+.word-pic.big{left:30%;width:40%;top:0;height:55%}   /* ниже — кнопка микрофона с ореолом, не наезжать */
+.word-pic.big.emo{font-size:calc(var(--u)*20)}
 .stairs{position:absolute;left:32%;width:52%;bottom:0;height:100%;cursor:pointer;--w:25%}
 .stairs.n4{--w:20%}
 .stair{position:absolute;bottom:0;left:calc(var(--i) * var(--w) + 10%);width:var(--w);height:calc((var(--i) + 1) * 19%);
@@ -145,8 +159,21 @@ button{font:inherit;color:inherit}
 #parent .pill{border:1px solid #d9c7a6;border-radius:99px;padding:4px 12px;cursor:pointer}
 #parent .grp{margin:8px 0}
 #parent .grp b{display:block;margin-bottom:2px}
-#parent .ex{display:block;padding:3px 0;cursor:pointer}
+#parent .ex{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:3px 0}
+#parent .ex label{cursor:pointer}
+#parent .vid{font-size:14px;color:#7d6b74}
 #parent .btn{border:1px solid var(--plum);background:#fff;border-radius:10px;padding:7px 14px;cursor:pointer}
+#parent .btn.sm{padding:3px 10px;font-size:14px;margin-left:4px}
+#parent .btn.on{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+#parent .btn.recording{background:#c0392b;color:#fff;border-color:#c0392b}
+#parent .rec-grp{border-bottom:1px solid #f0e6d2;padding:4px 0}
+#parent .rec-grp summary{cursor:pointer;font-weight:600}
+#parent .rec-row{display:flex;align-items:center;gap:6px;padding:4px 0 4px 14px;flex-wrap:wrap}
+#parent .rec-text{flex:1;min-width:240px}
+#parent .rec-text.has::before{content:"✓ ";color:#2e8b57;font-weight:700}
+#parent .preview{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:20}
+#parent .preview video{max-width:80vw;max-height:70vh;border-radius:12px;background:#000}
+#parent .preview p{color:#fff;max-width:520px;text-align:center}
 #parent .btn.warn{border-color:#a0322c;color:#a0322c}
 #parent input[type=range]{width:200px;vertical-align:middle}
 #parent select{padding:5px;border-radius:8px;max-width:360px}
@@ -163,6 +190,9 @@ button{font:inherit;color:inherit}
 
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 @keyframes arrive{0%{transform:scale(.1) translateY(30%);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+@keyframes grow{0%{transform:translate(-50%,-85%) scale(0)}70%{transform:translate(-50%,-85%) scale(1.5)}100%{transform:translate(-50%,-85%) scale(1)}}
+@keyframes waves{to{background-position:calc(var(--u)*5) 0,0 0}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3%) rotate(2deg)}}
 @keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-14%)}}
 @keyframes hop{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8%) rotate(-6deg)}}
 @keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.4)}100%{transform:scale(1)}}

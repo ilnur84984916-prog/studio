@@ -5,12 +5,15 @@ const App = (() => {
     for (const s of ['yard', 'lesson', 'reward']) $(s).hidden = s !== name;
     document.body.dataset.screen = name;
   }
-  function init() {
+  function home() { Lesson.stop(); show('yard'); Yard.render(); }
+  async function init() {
+    // Свои записи и видео читаем из памяти браузера; если она не отвечает — двор всё равно открывается.
+    await Promise.race([Media.init(), new Promise(r => setTimeout(r, 1500))]);
     Yard.init();
     Parent.initLock($('lock'));
     $('parent-close').addEventListener('click', Parent.close);
-    $('home').addEventListener('click', () => { Lesson.stop(); show('yard'); Yard.render(); });
-    $('reward-ok').addEventListener('click', () => { Voice.stop(); show('yard'); Yard.render(); });
+    $('home').addEventListener('click', home);
+    $('reward-ok').addEventListener('click', home);
     show('yard');
   }
   return {show, init};

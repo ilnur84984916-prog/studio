@@ -12,7 +12,7 @@ const ITEMS = {
   clock:     {emo:'🕰️', ex:'chasiki', arrive:'Во дворе появились часики!'},
   jam:       {emo:'🍯', ex:'varenye', arrive:'Смотри, банка вкусного варенья!'},
   candle:    {emo:'🕯️', ex:'candle',  arrive:'Во дворе появилась свечка!'},
-  goal:      {emo:'⚽', ex:'ball',    arrive:'Во дворе появились футбольные ворота!'},
+  pond:      {emo:'⛵', ex:'boat',    arrive:'Во дворе появился прудик с корабликом!'},
   balloon:   {emo:'🎈', ex:'vowel',   arrive:'Во дворе появился воздушный шарик!'},
   stairs:    {emo:'🪜', ex:'steps',   arrive:'Во дворе появилась лесенка!'},
   woodpecker:{emo:'🐦', ex:'echo',    arrive:'К нам во двор прилетел дятел!'},
@@ -20,58 +20,89 @@ const ITEMS = {
   paint:     {emo:'🖌️', arrive:'Во дворе появились краски и кисточка!'},
   drum:      {emo:'🥁', arrive:'Во дворе появился барабан!'}
 };
-// По одному новому предмету за день занятий, в этом порядке.
+// По одному новому предмету за день занятий, в этом порядке. И за каждый день — цветок на лужайке.
 const UNLOCK_ORDER = ['frog','elephant','horse','mushroom','swing','clock','jam','candle',
-  'goal','balloon','stairs','woodpecker','cup','paint','drum'];
+  'pond','balloon','stairs','woodpecker','cup','paint','drum'];
 
 // Места во дворе в % сцены 16:10: x, y — левый верхний угол, w — ширина. Лужайка — ниже 40%,
 // нижние 12% сцены свободны (ладонь). Первые предметы — в переднем ряду, ближе к домику.
 const SLOTS = {
-  swing:[49.5,39,10], balloon:[61,36,7], clock:[70,39,7.5], goal:[79,40,10.5], candle:[91,43,6.5],
+  swing:[49.5,39,10], balloon:[61,36,7], clock:[70,39,7.5], pond:[79,41,10], candle:[91,43,6.5],
   horse:[50,56,9.5], mushroom:[61,58,8], stairs:[70.5,56,9.5], jam:[81.5,59,7], woodpecker:[89.5,56,8.5],
   frog:[49,72,9], elephant:[59.5,70,10], cup:[71,75,7], paint:[79.5,74,7], drum:[88,73,8.5]
 };
+// Цветы — по одному за день занятий: слева от домика и внизу справа (там нет кнопок). x, y — центр, в %.
+const FLOWER_ZONES = [[1, 9, 46, 92], [50, 98, 89.5, 96.5], [1, 9, 90, 97]];
+const FLOWER_MAX = 60;
 
 // kind: hold — камера держит позу; alt — камера, чередование; timed — удержание по времени;
-// count — движения под счёт; clicks — микрофон считает щелчки; blow/ball — выдох; vowel — тянем звук;
+// count — движения под счёт; clicks — микрофон считает щелчки; blow/sail — выдох; vowel — тянем звук;
 // steps — слоги-ступеньки; echo — послушай себя.
+// tale — строчка сказки перед упражнением; sample — картинка-образ (первая найденная из списка).
 const EXERCISES = [
   {id:'okno', name:'Окошко', group:'губы', kind:'hold', face:'open', reps:3, holdMs:3000, sample:'house', emo:'😮',
+   tale:'Проснулся Язычок и открыл окошко.',
    say:'Открой ротик широко, как окошко, и держи.', hint:'Открой ротик'},
   {id:'smile', name:'Улыбка', group:'губы', kind:'hold', face:'smile', reps:3, holdMs:4000, sample:'frog', emo:'😁', daily:true,
+   tale:'Выглянул Язычок во двор, а там лягушонок. Язычок ему улыбнулся.',
    say:'Улыбнись широко, как лягушонок, чтобы зубки было видно. Держи!', hint:'Улыбнись'},
-  {id:'tube', name:'Трубочка', group:'губы', kind:'hold', face:'tube', reps:3, holdMs:4000, sample:'elephant', emo:'😗', daily:true,
+  {id:'tube', name:'Трубочка', group:'губы', kind:'hold', face:'tube', reps:3, holdMs:4000, sample:['elephant_tube','elephant'], icon:'elephant', emo:'😗', daily:true,
+   tale:'А слонёнок вытянул хоботок и здоровается.',
    say:'Вытяни губы трубочкой, как хоботок у слонёнка. Держи!', hint:'Губы трубочкой'},
   {id:'alt', name:'Улыбка — Трубочка', group:'губы', kind:'alt', count:6, sample:'frog', emo:'😁',
+   tale:'Лягушонок и слонёнок стали играть вместе.',
    say:'А теперь по очереди: улыбка, трубочка. Слушай меня!'},
-  {id:'varenye', name:'Вкусное варенье', group:'язык', kind:'count', count:5, beatMs:2200, words:['лизь'], sample:'jam', emo:'🍯',
+  {id:'varenye', name:'Вкусное варенье', group:'язык', kind:'count', count:5, beatMs:2200, words:['лизь'], sample:['tale_varenye','jam'], icon:'jam', emo:'🍯',
+   tale:'На завтрак у Язычка вкусное варенье.',
    say:'Ротик приоткрой. Широким язычком оближи верхнюю губку сверху вниз, как будто там варенье.'},
-  {id:'lopatka', name:'Лопаточка', group:'язык', kind:'timed', reps:3, holdMs:4000, sample:'yaz_rest', emo:'👅',
+  {id:'lopatka', name:'Лопаточка', group:'язык', kind:'timed', reps:3, holdMs:4000, sample:['tale_lopatka','yaz_rest'], icon:'yaz_rest', emo:'👅',
+   tale:'После завтрака Язычок лёг отдохнуть на крылечке.',
    say:'Улыбнись, приоткрой ротик и положи широкий язычок на нижнюю губку. Пусть отдыхает. Держи!'},
-  {id:'chasiki', name:'Часики', group:'язык', kind:'count', count:10, beatMs:1300, words:['тик','так'], sample:'clock', emo:'🕰️',
+  {id:'chasiki', name:'Часики', group:'язык', kind:'count', count:10, beatMs:1300, words:['тик','так'], sample:['tale_chasiki','clock'], icon:'clock', emo:'🕰️',
+   tale:'Посмотрел Язычок на часики: пора гулять!',
    say:'Улыбнись и приоткрой ротик. Язычок ходит, как часики: в один уголок, в другой.'},
-  {id:'kacheli', name:'Качели', group:'язык', kind:'count', count:10, beatMs:1400, words:['вверх','вниз'], sample:'swing', emo:'🎠',
+  {id:'kacheli', name:'Качели', group:'язык', kind:'count', count:10, beatMs:1400, words:['вверх','вниз'], sample:['tale_kacheli','swing'], icon:'swing', emo:'🎠',
+   tale:'Во дворе Язычок сел на качели.',
    say:'Открой ротик. Язычок качается на качелях: вверх к верхним зубкам, вниз к нижним.'},
-  {id:'grib', name:'Грибок', group:'язык', kind:'timed', reps:3, holdMs:4000, sample:'mushroom', emo:'🍄',
+  {id:'grib', name:'Грибок', group:'язык', kind:'timed', reps:3, holdMs:4000, sample:['tale_grib','mushroom'], icon:'mushroom', emo:'🍄',
+   tale:'Пошёл дождик, и Язычок спрятался под грибок.',
    say:'Открой ротик. Присоси язычок к нёбу, как шляпку грибка, и держи.'},
-  {id:'horse', name:'Лошадка', group:'язык', kind:'clicks', count:10, sample:'horse', emo:'🐴', daily:true,
+  {id:'horse', name:'Лошадка', group:'язык', kind:'clicks', count:10, sample:['tale_horse','horse'], icon:'horse', emo:'🐴', daily:true,
+   tale:'Дождик кончился, и Язычок поскакал на лошадке!',
    say:'Поцокай язычком, как лошадка скачет: цок, цок, цок!'},
   {id:'candle', name:'Задуй свечку', group:'дыхание', kind:'blow', reps:3, blowMs:1500, sample:'candle', emo:'🕯️',
+   tale:'Вечером Язычок зажёг свечку. Пора её задуть.',
    say:'Набери воздуха и дуй на свечку долго-долго.'},
-  {id:'ball', name:'Футбол', group:'дыхание', kind:'ball', reps:3, blowMs:2500, sample:'goal', emo:'⚽',
-   say:'Губки трубочкой, и дуй на мяч. Забей гол!'},
+  {id:'boat', name:'Кораблик', group:'дыхание', kind:'sail', reps:3, blowMs:2500, sample:'pond', emo:'⛵',
+   tale:'После дождика во дворе большая лужа. Язычок пустил кораблик.',
+   say:'Губки трубочкой, и дуй на кораблик долго-долго. Пусть доплывёт до островка!'},
   {id:'vowel', name:'Тянем гласную', group:'речь', kind:'vowel', vowels:['а','у','о','и'], reps:3, voiceMs:2500, sample:'balloon', emo:'🎈',
+   tale:'Язычок запускает воздушный шарик и поёт ему песенку.',
    say:'Тяни звук долго-долго, и шарик полетит!'},
   {id:'steps', name:'Слоги-ступеньки', group:'речь', kind:'steps', reps:3, sample:'stairs', emo:'🪜',
-   words:[['машина','🚗','ма','ши','на'],['молоко','🥛','мо','ло','ко'],['собака','🐕','со','ба','ка'],
-          ['бананы','🍌','ба','на','ны'],['барабан','🥁','ба','ра','бан'],['рубашка','👕','ру','баш','ка'],
-          ['помидоры','🍅','по','ми','до','ры'],['карандаш','✏️','ка','ран','даш']],
+   // слово, картинка, значок, слоги
+   words:[['машина','w_mashina','🚗','ма','ши','на'],['молоко','w_moloko','🥛','мо','ло','ко'],['собака','w_sobaka','🐕','со','ба','ка'],
+          ['бананы','w_banany','🍌','ба','на','ны'],['барабан','drum','🥁','ба','ра','бан'],['рубашка','w_rubashka','👕','ру','баш','ка'],
+          ['помидоры','w_pomidory','🍅','по','ми','до','ры'],['карандаш','w_karandash','✏️','ка','ран','даш']],
+   tale:'Язычок шагает по лесенке и говорит слова по кусочкам.',
    say:'Шагай по ступенькам и говори по кусочку: на каждую ступеньку — кусочек слова.'},
   {id:'echo', name:'Послушай себя', group:'речь', kind:'echo', reps:3, recMs:3000, sample:'woodpecker', emo:'🐦',
-   words:[['машина','🚗'],['молоко','🥛'],['собака','🐕'],['бананы','🍌'],['рыба','🐟'],['луна','🌙'],['кошка','🐈'],['утка','🦆'],['лиса','🦊']],
+   words:[['машина','w_mashina','🚗'],['молоко','w_moloko','🥛'],['собака','w_sobaka','🐕'],['рыба','w_ryba','🐟'],['луна','w_luna','🌙'],
+          ['кошка','w_koshka','🐈'],['утка','w_utka','🦆'],['лиса','w_lisa','🦊'],['барабан','drum','🥁']],
+   tale:'Дятел любит повторять слова. Поиграем с ним!',
    say:'Послушай слово и скажи так же. Потом послушаем, как получилось!'}
 ];
 const EX = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
+
+// Живые записи слов (Wikimedia Commons, см. audio/ИСТОЧНИКИ.md). Нет записи — говорит синтез или запись папы.
+const WORD_AUDIO = {};
+// Упражнения, у которых есть ролик сказки tale/<id>.mp4 (заполняет js/tales.js). Нет ролика — картинка и голос.
+const TALES = new Set();
+// Упражнения, у которых есть 3D-ротик mouth/<id>.mp4 (заполняет js/mouth.js): показывает само движение губ и языка.
+// Загружено живое видео в уголке родителя — показываем его вместо ротика.
+const MOUTHS = new Set();
+// Участок «держим», секунды: пока ребёнок держит позу, ротик слева держит её вместе с ним.
+const MOUTH_HOLD = {okno:[1.6, 4.1], smile:[1.6, 4.1], tube:[1.6, 4.1], lopatka:[1.6, 4.1], grib:[1.6, 4.1]};
 
 // Фразы Язычка. Хвалим старание, никогда не говорим «неправильно».
 const SAY = {
@@ -79,15 +110,31 @@ const SAY = {
   start:'Начинаем зарядку для язычка!',
   praise:['Молодец!','Здорово!','Ты старался, молодец!','Отлично!','Умница!','Как красиво!'],
   rest:'Отдохни.', again:'Ещё разок!', go:'Начали!',
-  face:'Покажи личико.', tried:'Ты старался! Идём дальше.',
+  look:'Смотри, как надо.', face:'Покажи личико.', tried:'Ты старался! Идём дальше.',
   camOff:'Камера не включилась. Делаем вместе, а я буду считать.',
-  micOff:'Микрофон не включился. Сделаем вместе, а папа нажмёт.',
   end:'Ура! Зарядка закончена!', show:'Покажи папе, кто у нас появился!',
   endAgain:'Ура! Ещё одна зарядка! Ты сегодня большой молодец.',
-  allDone:'Весь двор уже собран! Ты настоящий друг Весёлого Язычка.',
+  flower:'И на лужайке вырос новый цветок!',
   smile:'Улыбка!', tube:'Трубочка!',
-  blowMore:'Дуй ещё!', candleOut:'Погасла! Молодец!', goal:'Гол!',
+  blowTap:'Дуй! А папа нажмёт на свечку, когда погаснет.', candleOut:'Погасла! Молодец!', candleAgain:'Свечка снова горит. Дуй ещё!',
+  boatTap:'Дуй на кораблик! А папа нажмёт на кораблик.', landed:'Приплыл!',
+  vowel:v => 'Тяни: ' + v + '-' + v + '-' + v + '!',
   listen:'Послушай.', yourTurn:'Теперь ты!', hear:'А теперь послушаем, как ты сказал.',
   stepsYou:'Теперь ты: нажимай на ступеньку и говори кусочек.',
-  free:'Поиграем!', bye:'До встречи!'
+  free:'Поиграем!'
 };
+
+// Что папа может записать своим голосом (уголок родителя). Не записано — говорит синтез.
+function recordables() {
+  const uniq = a => [...new Set(a)];
+  return [
+    ['Главное', [SAY.hello, SAY.start, ...SAY.praise, SAY.rest, SAY.again, SAY.look, SAY.go, SAY.face, SAY.tried, SAY.end, SAY.endAgain, SAY.show, SAY.flower, SAY.free]],
+    ['Сказка и упражнения', EXERCISES.flatMap(e => [e.tale, e.say])],
+    ['Команды в играх', uniq([SAY.smile, SAY.tube, ...EXERCISES.flatMap(e => e.kind === 'count' ? e.words : []), 'цок',
+      SAY.candleOut, SAY.candleAgain, SAY.blowTap, SAY.landed, SAY.boatTap, ...EX.vowel.vowels.map(SAY.vowel),
+      SAY.listen, SAY.yourTurn, SAY.hear, SAY.stepsYou, SAY.camOff])],
+    ['Слова', uniq([...EX.steps.words, ...EX.echo.words].map(w => w[0]))],
+    ['Слоги', uniq(EX.steps.words.flatMap(w => w.slice(3)))],
+    ['Кто пришёл во двор', UNLOCK_ORDER.map(k => ITEMS[k].arrive)]
+  ];
+}
