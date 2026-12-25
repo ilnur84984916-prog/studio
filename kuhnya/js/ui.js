@@ -118,7 +118,7 @@ K.empty = (t, s = '') => `<div class="empty"><b>${t}</b>${s ? `<p>${s}</p>` : ''
 K.seg = (act, items, cur) => `<div class="seg" role="group">${items.map(([v, t]) => `<button type="button" data-act="${act}" data-v="${K.esc(v)}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
 K.select = (inp, items, cur, label) => `<label class="sel"><span>${label}</span><select data-input="${inp}">${items.map(([v, t]) => `<option value="${K.esc(v)}" ${v === cur ? 'selected' : ''}>${K.esc(t)}</option>`).join('')}</select></label>`;
 K.searchBox = (inp, val, ph) => `<label class="search">${K.ic('search')}<input type="search" data-input="${inp}" value="${K.esc(val)}" placeholder="${ph}" aria-label="${ph}" autocomplete="off"></label>`;
-K.match = (text, q) => { const n = s => s.toLowerCase().replace(/ё/g, 'е'); return n(q).split(/\s+/).filter(Boolean).every(w => n(text).includes(w)); };
+K.match = (text, q) => { const n = s => s.toLowerCase().replace(/ё/g, 'е'); const t = n(text); return n(q).split(/\s+/).filter(Boolean).every(w => t.includes(w.length > 3 ? w.replace(/[аеиоуыэюяйь]{1,2}$/, '') : w)); }; // окончание не мешает: «рыба» находит «из рыбы»
 
 /* сортировка таблиц нажатием на заголовок; пустые значения всегда внизу */
 K.sorter = (rows, get, dir) => [...rows].sort((a, b) => {

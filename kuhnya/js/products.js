@@ -1,6 +1,6 @@
 /* Продукты и «Подорожало» */
 (() => {
-  const st = () => K.st.prod ||= { q: '', group: 'all', sort: 'имя', dir: 1 };
+  const st = () => K.st.prod ||= { q: '', group: 'use', sort: 'имя', dir: 1 };
   const last = p => (p.месяцы || []).at(-1), prev = p => (p.месяцы || []).at(-2), first = p => (p.месяцы || [])[0];
   const price = p => last(p)?.[1] ?? p.накладные?.[0]?.[1] ?? null;
   const ch = (a, b) => a && b && a[1] ? b[1] / a[1] - 1 : null;
@@ -12,9 +12,9 @@
 
   const cols = { имя: p => p.имя, группа: p => p.группа, цена: price, мес: chM, всё: chAll, блюд: p => (p.блюда || []).length };
   const list = () => {
-    const s = st(), rows = K.sorter(K.store.all('produkt').filter(p => (s.group === 'all' || p.группа === s.group) && (!s.q || K.match(`${p.имя} ${p.группа}`, s.q))), cols[s.sort], s.dir);
-    if (!rows.length) return K.empty('Ничего не нашлось', 'Попробуйте другое слово.');
-    if (!K.isWide()) return `<div class="card rows">${rows.map(p => `<a class="row" data-row="${K.esc(p.id)}" href="#/produkty/${K.esc(p.id)}"><span><b>${K.esc(p.имя)}</b><small>${K.esc(p.группа || '')} · ${(p.блюда || []).length ? K.count(p.блюда.length, K.BL) : 'не в блюдах'}</small></span><span class="r"><b>${per(p)}</b><small>${K.has(chM(p)) ? K.delta(chM(p)) : old(p) ? `цена: ${old(p)}` : 'за месяц нет данных'}</small></span></a>`).join('')}</div>`;
+    const s = st(), rows = K.sorter(K.store.all('produkt').filter(p => s.q ? K.match(`${p.имя} ${p.группа}`, s.q) : s.group === 'all' || (s.group === 'use' ? (p.блюда || []).length : p.группа === s.group)), cols[s.sort], s.dir);
+    K.found = rows.length; if (!rows.length) return K.empty('Ничего не нашлось', 'Попробуйте другое слово.');
+    if (!K.isWide()) return `<p class="mut sm pn">${K.count(rows.length, ['продукт', 'продукта', 'продуктов'])}${s.q ? ' по всему списку' : s.group === 'use' ? ' в блюдах' : ''}</p><div class="card rows">${rows.map(p => `<a class="row" data-row="${K.esc(p.id)}" href="#/produkty/${K.esc(p.id)}">${K.pic(p)}<span><b>${K.esc(p.имя)}</b><small>${K.esc(p.группа || '')} · ${(p.блюда || []).length ? K.count(p.блюда.length, K.BL) : 'не в блюдах'}</small></span><span class="r"><b>${per(p)}</b><small>${K.has(chM(p)) ? K.delta(chM(p)) : old(p) ? `цена: ${old(p)}` : 'за месяц нет данных'}</small></span></a>`).join('')}</div>`;
     const h = (k, t, c) => K.th('prod-sort', s, k, t, c);
     return `<div class="tw"><table class="tbl"><thead><tr>${h('имя', 'Продукт')}${h('группа', 'Группа', 'w2')}${h('цена', 'Цена', 'r')}${h('мес', 'За месяц', 'r')}${h('всё', 'За всё время', 'r w1')}${h('блюд', 'В блюдах', 'r w1')}</tr></thead><tbody>${rows.map(p => `<tr data-row="${K.esc(p.id)}"><td class="nm"><a href="#/produkty/${K.esc(p.id)}">${K.esc(p.имя)}</a></td><td class="w2">${K.esc(p.группа || '')}</td><td class="r">${per(p)}${old(p) ? `<small class="mut zg">${old(p)}</small>` : ''}</td><td class="r">${K.has(chM(p)) ? K.delta(chM(p)) : '<span class="mut">—</span>'}</td><td class="r w1">${K.has(chAll(p)) ? K.delta(chAll(p)) : '<span class="mut">—</span>'}</td><td class="r w1">${(p.блюда || []).length}</td></tr>`).join('')}</tbody></table></div>`;
   };
@@ -29,7 +29,7 @@
     const sup = {}; inv.forEach(([d, y, , s]) => { if (!s) return; const x = sup[s] ||= { n: 0 }; x.n++; x.d = d; x.y = y; });
     /* «дешевле» — только среди свежих цен: старая накладная поставщика ни о чём не говорит */
     const live = Object.values(sup).filter(x => K.parse(inv.at(-1)[0]) - K.parse(x.d) < 60 * 864e5), min = live.length > 1 ? Math.min(...live.map(x => x.y)) : null, dishes = (p.блюда || []).map(i => K.store.get(i)).filter(Boolean);
-    return `<div class="card"><h2 class="d-name">${K.esc(p.имя)}</h2><p class="mut">${K.esc(p.группа || '')}</p>
+    return `<div class="card"><div class="d-pic">${K.pic(p)}<div><h2 class="d-name">${K.esc(p.имя)}</h2><p class="mut">${K.esc(p.группа || '')}</p></div></div>
         <div class="facts three"><div><small>Цена${old(p) ? ', ' + old(p) : ''}</small><b>${per(p)}</b></div><div><small>За месяц</small><b>${K.has(chM(p)) ? K.delta(chM(p)) : K.ND}</b></div><div><small>За всё время</small><b>${K.has(chAll(p)) ? K.delta(chAll(p)) : K.ND}</b></div></div></div>
       <div class="card"><h3>${byInv ? 'Цена по накладным' : 'Цена по месяцам'}</h3>${pts.length > 1 ? K.chart('price', w => K.line(w, pts)) : `<p class="mut">${pts.length ? `Цена известна только один раз: ${pts[0].tip}. Линии пока нет.` : 'Накладных пока нет.'}</p>`}
         ${inv.length ? `<details><summary>Все накладные · ${inv.length}</summary><table class="mini"><tbody>${[...inv].reverse().map(([d, y, q, s]) => `<tr><td>${K.day(d)}</td><td>${K.esc(s || '—')}</td><td class="r">${K.has(q) ? `${K.num(q, 1)} ${K.esc(p.ед || '')}` : '—'}</td><td class="r">${K.rub(y, 1)}</td></tr>`).join('')}</tbody></table></details>` : ''}</div>
@@ -38,10 +38,10 @@
   };
 
   K.section({
-    id: 'produkty', title: 'Продукты', icon: 'box', kinds: ['produkt'], tab: true, group: 'Кухня', detailTitle: 'Продукт', detail,
+    id: 'produkty', title: 'Продукты', icon: 'box', kinds: ['produkt'], tab: true, group: 'Кухня', detailTitle: 'Продукт', detail, reset() { const s = st(); s.q = ''; s.group = 'use'; },
     render() {
       const s = st(), g = [...new Set(K.store.all('produkt').map(p => p.группа).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
-      return `<div class="stack"><div class="bar">${K.searchBox('prod-q', s.q, 'Найти продукт')}${K.select('prod-group', [['all', 'все'], ...g.map(x => [x, x])], s.group, 'Группа')}</div><div id="p-list">${list()}</div></div>`;
+      return `<div class="stack"><div class="bar">${K.searchBox('prod-q', s.q, 'Найти продукт')}${K.select('prod-group', [['use', 'всё, что в блюдах'], ['all', 'все подряд'], ...g.map(x => [x, x])], s.group, 'Показать')}</div><div id="p-list">${list()}</div></div>`;
     },
   });
 

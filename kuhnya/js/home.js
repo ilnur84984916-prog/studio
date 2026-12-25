@@ -44,7 +44,7 @@
         ? `<button type="button" class="r-k" data-act="home-kitchen" data-v="${k}">${K.ring(c[k].zelyonyi || 0, total(c[k]), { label: K.KUH[k] })}</button>`
         : `<div class="r-k">${K.ring(c[k].zelyonyi || 0, total(c[k]), { label: K.KUH[k] })}</div>`).join('')}</div></section>`;
   };
-  const toMenu = o => { K.st.menu = { ...(K.st.menu || {}), group: null, q: '', color: null, kitchen: 'all', ...o }; K.go('menu'); };
+  const toMenu = o => K.toMenu(o);
   K.acts['home-color'] = el => toMenu({ color: el.dataset.v });
   K.acts['home-kitchen'] = el => toMenu({ kitchen: el.dataset.v });
 
@@ -64,7 +64,7 @@
     const b = w.ближайшая;
     return `<section class="card h-week"><h2>За неделю <small>${K.span(w.с, w.по)}</small></h2>
       ${w.напечатано || w.вернулось ? `<div class="four">${cell('напечатано', w.напечатано)}${cell('вернулось', w.вернулось)}${cell('зачтено', w.зачтено)}${cell('уточнить', w.уточнить)}</div>` : '<p class="mut">На этой неделе листов не было.</p>'}
-      <a class="more-l" href="#/progress">${b ? `До готовой группы «${K.esc(b.группа)}» — ${K.count(b.осталось, K.BL)}` : 'Прогресс по неделям'} ${K.ic('right')}</a></section>`;
+      <a class="more-l" href="#/progress">${b ? `До готовой группы «${K.esc(K.grpText(b.группа))}» — ${K.count(b.осталось, K.BL)}` : 'Прогресс по неделям'} ${K.ic('right')}</a></section>`;
   };
 
   /* «… ждут цену: <продукт>» → список именно этих блюд, если они и правда нашлись */

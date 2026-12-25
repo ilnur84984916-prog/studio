@@ -10,7 +10,7 @@ K.store = {
     for (const r of recs) {
       if (!r || !r.id || !r.kind) continue;
       const x = { id: r.id, kind: r.kind, ...(r.data || {}) };
-      if (r.kind === 'blyudo') { x.имя = K.cap(x.имя); x.группа = K.cap(x.группа).replace(/,(?=[а-яё])/gi, ', '); if (x.состав) x.состав = x.состав.map(p => ({ ...p, имя: K.cap(p.имя) })); } // в таблице повара пишут и так, и так
+      if (r.kind === 'blyudo') { x.имя = K.cap(x.имя); x.группа = K.grp(x.кухня, x.группа); x.раздел = K.sectOf(x).id; if (x.состав) x.состав = x.состав.map(p => ({ ...p, имя: K.cap(p.имя) })); } // в таблице повара пишут и так, и так
       this.idx[r.id] = x; (this.kinds[r.kind] ||= []).push(x);
     }
   },
@@ -40,16 +40,16 @@ K.store = {
   },
   async pull() {
     const src = this.source, now = new Date().toISOString();
-    const all = !this.since || !this.full || Date.now() - Date.parse(this.full) > 7 * 864e5; // раз в неделю — всё заново
+    const t0 = Date.now(), all = !this.since || !this.full || Date.now() - Date.parse(this.full) > 7 * 864e5; // раз в неделю — всё заново
     try {
       const r = await src.load(this.recs, all ? 0 : this.since);
       if (this.source !== src) return 'vyshli';
       this.set(r.recs || r); this.since = r.since || 0; if (all) this.full = now;
-      this.at = now; this.offline = false; this.save();
+      this.at = now; this.offline = false; this.save(); K.log?.('данные', `пришли за ${((Date.now() - t0) / 1000).toFixed(1)} с`, all ? 'все' : 'новое');
     } catch (e) {
       if (this.source !== src) return 'vyshli';
       if (e.code === 'pin') return 'pin';
-      console.warn('Хранилище не ответило', e); this.offline = true;
+      console.warn('Хранилище не ответило', e); this.offline = true; K.log?.('данные', 'не пришли: ' + (e.code || e.message), `ждали ${Math.round((Date.now() - t0) / 1000)} с`);
       if (!this.recs.length) this.restore();
     }
   },

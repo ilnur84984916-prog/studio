@@ -1,23 +1,34 @@
 /* Меню и карточка блюда */
 (() => {
-  const def = { kitchen: 'all', q: '', group: null, color: 'all', sort: 'имя', dir: 1 };
+  const def = { kitchen: 'all', q: '', sect: null, group: null, color: 'all', sort: 'имя', dir: 1 };
   const st = () => { const s = K.st.menu = { ...def, ...(K.st.menu || {}) }; s.color ||= 'all'; s.sel ||= new Set(); return s; };
+  let drawn = null;
   const wide = matchMedia('(min-width:1024px)');
   wide.addEventListener('change', () => { if (K.cur.sec) K.route(true); });
   K.isWide = () => wide.matches;
 
   const inKitchen = () => { const s = st(); return K.store.all('blyudo').filter(b => s.kitchen === 'all' || b.кухня === s.kitchen); };
-  const found = () => {
-    const s = st();
-    return inKitchen().filter(b => (!s.group || b.группа === s.group) && (s.color === 'all' || b.цвет === s.color) && (!s.q || K.match(`${b.имя} ${b.группа} ${(b.не_хватает || []).join(' ')}`, s.q)));
-  };
+  const fits = b => st().color === 'all' || b.цвет === st().color;
+  const title = id => K.SECT.find(x => x.id === id)?.t || '';
+  const named = (b, q) => K.match(`${b.имя} ${b.группа} ${title(b.раздел)} ${(b.не_хватает || []).join(' ')}`, q);
+  /* поиск идёт по всему меню, а не внутри открытого раздела: иначе «рыба» в салатах ничего не находит */
+  const found = () => { const s = st(); return inKitchen().filter(b => fits(b) && (s.q ? named(b, s.q) : (!s.sect || b.раздел === s.sect) && (!s.group || b.группа === s.group))); };
+  const inside = () => { const s = st(); return s.q.trim().length < 3 ? [] : inKitchen().filter(b => fits(b) && !named(b, s.q) && (b.состав || []).some(x => K.match(`${x.имя} ${K.store.get(x.продукт)?.группа || ''}`, s.q))); };
   const changed = b => b.печать?.изменилось;
   const kits = () => { const has = [...new Set(K.store.all('blyudo').map(b => b.кухня))]; return Object.keys(K.KUH).filter(k => has.includes(k)); };
 
   const tiles = () => {
     const s = st(), g = {};
-    inKitchen().forEach(b => { const x = g[b.группа] ||= { n: 0, ok: 0 }; x.n++; if (b.цвет === 'zelyonyi') x.ok++; });
-    return Object.entries(g).sort((a, b) => b[1].n - a[1].n).map(([t, x]) => `<button type="button" class="tile" data-act="menu-group" data-v="${K.esc(t)}" aria-pressed="${s.group === t}">${K.ring(x.ok, x.n, { big: x.ok === x.n ? K.ic('check') : ' ' })}<span><b>${K.esc(t)}</b><small class="nw">готово ${x.ok} из ${x.n}</small></span></button>`).join('');
+    inKitchen().forEach(b => { const x = g[b.раздел] ||= { n: 0, ok: 0 }; x.n++; if (b.цвет === 'zelyonyi') x.ok++; });
+    return K.SECT.filter(({ id }) => g[id]).map(({ id, t }) => { const x = g[id]; return `<button type="button" class="tile" data-act="menu-sect" data-v="${id}" aria-pressed="${!s.q && s.sect === id}"><img src="img/menu/${id}.webp" alt="" width="56" height="56" loading="lazy" decoding="async" onerror="this.remove()"><span><b>${t}</b><small class="nw">готово ${x.ok} из ${x.n}</small><i class="pb"><i style="width:${x.ok / x.n * 100}%"></i></i></span></button>`; }).join('');
+  };
+  /* группы внутри раздела: «Вторые блюда» → из птицы, из рыбы… */
+  const inSect = () => { const g = {}; if (st().sect) inKitchen().filter(b => b.раздел === st().sect).forEach(b => { const x = g[b.группа] ||= { n: 0, k: new Set() }; x.n++; x.k.add(b.кухня); }); return Object.entries(g).sort((a, b) => b[1].n - a[1].n); };
+  const short = g => { const x = inSect().find(([t]) => t === g); return K.grpShort(g, x ? [...x[1].k] : []); };
+  const groups = () => {
+    const s = st(), g = inSect(); if (s.q || g.length < 2) return '';
+    const b = (v, t, n) => `<button type="button" data-act="menu-group" data-v="${K.esc(v)}" aria-pressed="${(s.group || '') === v}">${t} <small>${n}</small></button>`;
+    return b('', 'Все', g.reduce((a, x) => a + x[1].n, 0)) + g.map(([t, x]) => b(t, K.esc(short(t)), x.n)).join('');
   };
 
   const cb = b => `<label class="cb"><input type="checkbox" data-input="menu-check" value="${K.esc(b.id)}" ${st().sel.has(b.id) ? 'checked' : ''} aria-label="Отметить: ${K.esc(b.имя)}"></label>`;
@@ -32,26 +43,40 @@
     цвет: b => ['zelyonyi', 'zhyoltyi', 'krasnyi', 'seryi'].indexOf(b.цвет), имя: b => b.имя, группа: b => b.группа, кухня: b => K.KUH[b.кухня] || b.кухня,
     цена: b => b.цена, себ: b => b.себестоимость, ост: K.dish.left, доля: K.dish.share, печать: b => b.печать?.когда,
   };
-  const table = rows => {
+  const table = (rows, also = []) => {
     const s = st(), all = rows.length && rows.every(b => s.sel.has(b.id)), h = (k, t, c) => K.th('menu-sort', s, k, t, c);
     return `<div class="tw"><table class="tbl"><thead><tr><th class="cbx"><label class="cb"><input type="checkbox" data-input="menu-all" ${all ? 'checked' : ''} aria-label="Отметить все в списке"></label></th>
       ${h('имя', 'Блюдо')}${h('цвет', 'Калькуляция')}${h('группа', 'Группа', 'w3')}${s.kitchen === 'all' ? h('кухня', 'Кухня', 'w3') : ''}${h('цена', 'Цена', 'r')}${h('себ', 'Себестоимость', 'r w1')}${h('ост', 'Остаётся', 'r w2')}${h('доля', 'Доля продуктов', 'r w1')}${h('печать', 'Печать', 'w4')}</tr></thead>
-      <tbody>${rows.map(b => `<tr data-row="${K.esc(b.id)}"><td class="cbx">${cb(b)}</td><td class="nm"><a href="#/menu/${K.esc(b.id)}">${K.esc(b.имя)}</a></td><td>${K.chip(b.цвет)}</td><td class="w3">${K.esc(b.группа)}</td>${s.kitchen === 'all' ? `<td class="w3">${K.esc(K.KUH[b.кухня] || b.кухня)}</td>` : ''}<td class="r">${K.rub(b.цена)}</td><td class="r w1">${K.rub(b.себестоимость)}</td><td class="r w2">${K.rub(K.dish.left(b))}</td><td class="r w1">${K.pct(K.dish.share(b))}${b.дорогое ? ' <span class="tag hot" title="Продукты занимают слишком большую часть цены">₽</span>' : ''}</td><td class="w4">${b.печать?.когда ? K.day(b.печать.когда) + (changed(b) ? ' <span class="tag warm">изменилось</span>' : '') : '<span class="mut">—</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+      <tbody>${[...rows, ...(also.length ? [null] : []), ...also].map(b => !b ? `<tr class="sub"><td colspan="10">${rows.length ? 'Ещё есть в составе' : 'В названиях нет, но есть в составе'} · ${also.length}</td></tr>` : `<tr data-row="${K.esc(b.id)}"><td class="cbx">${cb(b)}</td><td class="nm"><a href="#/menu/${K.esc(b.id)}">${K.esc(b.имя)}</a></td><td>${K.chip(b.цвет)}</td><td class="w3">${K.esc(b.группа)}</td>${s.kitchen === 'all' ? `<td class="w3">${K.esc(K.KUH[b.кухня] || b.кухня)}</td>` : ''}<td class="r">${K.rub(b.цена)}</td><td class="r w1">${K.rub(b.себестоимость)}</td><td class="r w2">${K.rub(K.dish.left(b))}</td><td class="r w1">${K.pct(K.dish.share(b))}${b.дорогое ? ' <span class="tag hot" title="Продукты занимают слишком большую часть цены">₽</span>' : ''}</td><td class="w4">${b.печать?.когда ? K.day(b.печать.когда) + (changed(b) ? ' <span class="tag warm">изменилось</span>' : '') : '<span class="mut">—</span>'}</td></tr>`).join('')}</tbody></table></div>`;
   };
 
+  const flat = () => { const s = st(); return K.isWide() || s.sect || s.q || s.color !== 'all'; };
+  /* строка над списком на телефоне: где я и как вернуться */
+  const crumb = () => {
+    const s = st(); if (K.isWide() || !flat()) return '';
+    const n = found().length + (s.q ? inside().length : 0), back = (act, t) => `<button type="button" class="btn ghost" data-act="${act}">${K.ic('back')} ${t}</button>`;
+    return s.q ? back('menu-reset', 'Всё меню') + `<span>нашлось <b>${K.count(n, K.BL)}</b></span>` : s.sect ? back('menu-up', 'Разделы') + `<span><b>${title(s.sect)}</b><br>${K.count(n, K.BL)}</span><button type="button" class="ib pr-all" data-act="menu-set" data-v="group" aria-label="Отметить всё из этого списка для печати">${K.ic('print')}</button>` : back('menu-reset', 'Всё меню') + `<span><b>${K.COL[s.color]?.t || ''}</b> · ${K.count(n, K.BL)}</span>`;
+  };
+  /* длинный список на телефоне разбит подзаголовками */
+  const split = rows => {
+    const s = st(), key = b => s.sect ? short(b.группа) : title(b.раздел), g = {}; if (s.q || s.group) return cards(rows);
+    rows.forEach(b => (g[key(b)] ||= []).push(b)); const e = Object.entries(g), at = s.sect ? inSect().map(([t]) => short(t)) : K.SECT.map(x => x.t);
+    return e.length < 2 ? cards(rows) : e.sort((a, b) => at.indexOf(a[0]) - at.indexOf(b[0])).map(([t, l]) => `<h2 class="sub-h">${K.esc(t)} <small>${l.length}</small></h2>${cards(l)}`).join('');
+  };
   const list = () => {
-    const s = st(), rows = K.sorter(found(), cols[s.sort] || cols.имя, s.dir);
-    const flat = K.isWide() || s.group || s.q || s.color !== 'all';
-    if (!flat) return '';
-    const head = K.isWide() ? '' : `<div class="crumb">${s.group ? `<button type="button" class="btn ghost" data-act="menu-group" data-v="">${K.ic('back')} Все группы</button>` : ''}<span>${s.group ? `<b>${K.esc(s.group)}</b> · ` : ''}${K.count(rows.length, K.BL)}</span></div>`;
-    if (!rows.length) return head + K.empty('Ничего не нашлось', 'Попробуйте другое слово или снимите фильтр.');
-    return head + (K.isWide() ? table(rows) : cards(rows));
+    if (!flat()) return '';
+    const s = st(), by = l => K.sorter(l, cols[s.sort] || cols.имя, s.dir), rows = by(found()), also = s.q ? by(inside()) : [];
+    K.found = rows.length + also.length;
+    if (!K.found) return K.empty('Ничего не нашлось', s.color !== 'all' ? 'Попробуйте другое слово или снимите отбор «Показать».' : 'Попробуйте другое слово.');
+    return K.isWide() ? table(rows, also) : (rows.length ? split(rows) : '') + (also.length ? `<h2 class="sub-h">${rows.length ? 'Ещё есть в составе' : 'В названиях нет, но есть в составе'} <small>${also.length}</small></h2>${cards(also)}` : '');
   };
 
   const sets = () => {
     const s = st(), base = inKitchen(), red = base.filter(b => b.цвет === 'krasnyi').length, ch = base.filter(changed).length;
     const b = (v, t) => `<button type="button" data-act="menu-set" data-v="${v}">${K.ic('print')}${t}</button>`;
-    return (red ? b('red', `все красные · ${red}`) : '') + (ch ? b('changed', `изменилось после печати · ${ch}`) : '') + (s.group ? b('group', `вся группа «${K.esc(s.group)}»`) : '');
+    if (!K.isWide() && (s.sect || s.q)) return ''; // на телефоне внутри раздела для этого есть кнопка в строке раздела
+    const h = (red ? b('red', `все красные · ${red}`) : '') + (ch ? b('changed', `изменилось после печати · ${ch}`) : '') + (s.q ? '' : s.group ? b('group', `вся группа «${K.esc(s.group)}»`) : s.sect ? b('group', `весь раздел «${title(s.sect)}»`) : '');
+    return h && `<span class="mut">Отметить для печати:</span>${h}`;
   };
 
   /* блюда двух кухонь — два файла */
@@ -62,18 +87,28 @@
   };
 
   const refresh = () => {
-    K.paint('#m-list', list()); K.paint('#m-sets', sets());
-    K.$$('#m-tiles .tile').forEach(t => t.setAttribute('aria-pressed', t.dataset.v === st().group));
-    const phoneHide = !K.isWide() && (st().group || st().q || st().color !== 'all'); K.$('#m-tiles').hidden = !!phoneHide;
+    K.paint('#m-head', crumb()); K.paint('#m-groups', groups()); K.paint('#m-list', list()); K.paint('#m-sets', sets());
+    K.$$('#m-tiles .tile').forEach(t => t.setAttribute('aria-pressed', !st().q && t.dataset.v === st().sect));
+    K.$('#m-tiles').hidden = !K.isWide() && !!flat(); K.$('#m-jobs').hidden = !K.isWide() && !!flat();
     K.dock();
   };
+  const reset = () => { const s = st(); s.q = ''; s.color = 'all'; s.sect = s.group = null; };
+  const open = v => { const h = '#/menu' + (v ? '/r-' + v : ''); if (location.hash === h) { st().sect = v || null; K.route(true); } else location.hash = h; };
+  /* открыть меню сразу с отбором — с главной и из «Прогресса» */
+  K.toMenu = o => { const s = st(); reset(); s.kitchen = 'all'; Object.assign(s, o); if (s.group) s.sect = K.sectOf({ группа: s.group }).id; K.go('menu', s.sect && 'r-' + s.sect); };
 
-  K.acts['menu-kitchen'] = el => { const s = st(); s.kitchen = el.dataset.v; if (s.group && !inKitchen().some(b => b.группа === s.group)) s.group = null; K.route(true); };
-  K.acts['menu-group'] = el => { const s = st(), v = el.dataset.v; s.group = !v || s.group === v ? null : v; if (!v) { s.q = ''; s.color = 'all'; K.route(true); } else { refresh(); if (!K.isWide()) scrollTo(0, 0); } };
-  K.acts['menu-tiles'] = el => { st().allTiles = true; K.$('#m-tiles').classList.add('all'); el.remove(); };
+  K.acts['menu-kitchen'] = el => {
+    const s = st(), has = k => inKitchen().some(b => b[k[0]] === k[1]); s.kitchen = el.dataset.v;
+    if (s.group && !has(['группа', s.group])) s.group = null;
+    s.sect && !has(['раздел', s.sect]) ? open(null) : K.route(true);
+  };
+  K.acts['menu-sect'] = el => { const s = st(), v = el.dataset.v, again = !s.q && s.sect === v; s.q = ''; s.group = null; open(again ? null : v); };
+  K.acts['menu-group'] = el => { st().group = el.dataset.v || null; refresh(); };
+  K.acts['menu-up'] = () => K.back('#/menu');
+  K.acts['menu-reset'] = () => { reset(); open(null); };
   K.acts['menu-sort'] = el => { K.toggleSort(st(), el.dataset.v, ['имя', 'группа', 'кухня', 'цвет'].includes(el.dataset.v) ? 1 : -1); K.paint('#m-list', list()); };
   K.acts['menu-set'] = el => {
-    const s = st(), f = { red: b => b.цвет === 'krasnyi', changed, group: b => b.группа === s.group }[el.dataset.v];
+    const s = st(), f = { red: b => b.цвет === 'krasnyi', changed, group: b => s.group ? b.группа === s.group : b.раздел === s.sect }[el.dataset.v];
     inKitchen().filter(f).forEach(b => s.sel.add(b.id)); K.paint('#m-list', list()); K.dock();
   };
   K.acts['menu-clear'] = () => { st().sel.clear(); K.paint('#m-list', list()); K.dock(); };
@@ -132,7 +167,7 @@
     const lo = K.has(b.себестоимость) ? Math.max(5, Math.floor(b.себестоимость / 5) * 5) : 0, hi = Math.ceil(Math.max((b.цена || 0) * 1.6, b.себестоимость * 2.5) / 5) * 5;
     const start = b.цена || Math.round(b.себестоимость * 3 / 5) * 5;
     const part = b.цвет === 'krasnyi' && K.has(b.себестоимость); // посчитано не всё: цены или заготовки не хватает
-    return `<div class="card"><h2 class="d-name">${K.esc(b.имя)}</h2><p class="mut">${K.esc(K.KUH[b.кухня] || b.кухня)} · ${K.esc(b.группа)}</p>
+    return `<div class="card">${K.plate.hero(b)}<h2 class="d-name">${K.esc(b.имя)}</h2><p class="mut">${K.esc(K.KUH[b.кухня] || b.кухня)} · ${K.esc(b.группа)}</p>
         <p class="tags">${K.chip(b.цвет)}${costly(b)}${b.вид ? `<span class="tag">${K.esc(b.вид)}</span>` : ''}${reprint(b)}</p><p class="mut sm">${K.COL[b.цвет]?.full || ''}${b.печать?.когда ? ` · напечатано ${K.day(b.печать.когда)}` : ''}${b.повар?.кто ? ` · проверил ${K.esc(K.store.get(b.повар.кто)?.имя || b.повар.кто)}${b.повар.когда ? ' ' + K.day(b.повар.когда) : ''}` : ''}</p>
         <div class="facts"><div><small>Цена</small><b>${K.rub(b.цена)}</b></div><div><small>Себестоимость${part ? ', не вся' : ''}</small><b>${K.rub(b.себестоимость, 1)}</b></div><div><small>Остаётся с порции</small><b>${K.rub(left)}</b></div><div><small>Доля продуктов</small><b>${K.pct(share)}</b></div></div>
         <button type="button" class="btn full" data-act="print-one" data-v="${K.esc(b.id)}">${K.ic('print')} Напечатать</button></div>
@@ -148,11 +183,20 @@
   K.section({
     id: 'menu', title: 'Меню', icon: 'list', kinds: ['blyudo'], tab: true, group: 'Кухня', detailTitle: 'Блюдо', detail,
     render() {
-      const s = st(), ks = kits();
-      return `<div class="stack"><div class="bar">${ks.length > 1 ? K.seg('menu-kitchen', [['all', 'Все'], ...ks.map(k => [k, K.KUH[k]])], s.kitchen) : ''}${K.searchBox('menu-q', s.q, 'Найти блюдо')}${K.select('menu-color', [['all', 'все'], ...Object.entries(K.COL).map(([k, v]) => [k, v.t])], s.color, 'Показать')}</div>
-        <div class="tiles ${s.allTiles ? 'all' : ''}" id="m-tiles">${tiles()}</div>${new Set(inKitchen().map(b => b.группа)).size > 12 && !s.allTiles ? '<button type="button" class="more-l tl-more" data-act="menu-tiles">Показать все группы</button>' : ''}<div class="chips sets" id="m-sets">${sets()}</div>${jobs()}<div id="m-list">${list()}</div></div>`;
+      const s = st(), ks = kits(); drawn = s.sect;
+      return `<div class="stack"><div class="bar m-bar">${ks.length > 1 ? K.seg('menu-kitchen', [['all', 'Все'], ...ks.map(k => [k, K.KUH[k]])], s.kitchen) : ''}${K.searchBox('menu-q', s.q, 'Найти блюдо')}${K.select('menu-color', [['all', 'все блюда'], ...Object.entries(K.COL).map(([k, v]) => [k, v.t])], s.color, 'Показать')}</div>
+        <div class="tiles" id="m-tiles">${tiles()}</div><div class="crumb" id="m-head">${crumb()}</div><div class="chips grp" id="m-groups">${groups()}</div><div class="chips sets" id="m-sets">${sets()}</div><div id="m-jobs">${jobs()}</div><div id="m-list">${list()}</div></div>`;
     },
-    after() { K.$('#m-tiles').hidden = !K.isWide() && !!(st().group || st().q || st().color !== 'all'); },
+    after() { K.$('#m-tiles').hidden = K.$('#m-jobs').hidden = !K.isWide() && !!flat(); },
+    /* адрес: #/menu — разделы, #/menu/r-supy — раздел, #/menu/b_12 — карточка поверх списка. true — список надо перерисовать */
+    enter(id) {
+      const s = st(), here = K.cur.sec?.id === 'menu';
+      if (id && !id.startsWith('r-')) { const b = K.store.get(id); if (!here && b && !found().includes(b)) { reset(); s.kitchen = 'all'; } return false; }
+      const v = id ? id.slice(2) : null; if (v === s.sect && (!here || v === drawn)) return false;
+      s.sect = v; if (here) s.q = ''; if (!v || !inKitchen().some(b => b.раздел === v && b.группа === s.group)) s.group = null;
+      return here;
+    },
+    path: () => 'menu' + (st().sect ? '/r-' + st().sect : ''), reset,
     dock() { const n = st().sel.size; return n ? `<button type="button" class="btn" data-act="print-sel">${K.ic('print')} Напечатать ${K.count(n, K.BL)}</button><button type="button" class="btn quiet" data-act="menu-clear">Снять</button>` : ''; },
   });
 })();

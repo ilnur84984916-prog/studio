@@ -4,6 +4,17 @@ K.section = s => K.sections.push(s);
 K.open = s => !s.kinds || K.store.has(...s.kinds);
 K.cur = { sec: null, id: null };
 
+/* у каждого экрана в истории браузера свой номер и «откуда пришли»: по нему кнопка «назад» и стрелка в карточке возвращают ровно туда */
+K.step = { n: -1, h: null };
+K.track = () => {
+  const old = K.step, st = history.state;
+  if (st && st.k) { if (st.n !== old.n) K.log?.(old.h !== null && st.n < old.n ? 'назад' : 'экран', location.hash || '#/'); K.step = st; return; }
+  K.step = { k: 1, n: old.n + 1, from: old.h, h: location.hash || '#/' };
+  try { history.replaceState(K.step, ''); } catch (e) { /* без номера — просто откроем список */ }
+  K.log?.('экран', K.step.h, K.store.get(decodeURIComponent(K.step.h.split('/')[2] || ''))?.имя || '');
+};
+K.back = to => { K.step.from === to || (K.step.from && matchMedia('(max-width:639px)').matches) ? history.back() : location.hash = to; };
+
 /* «куда» из дел на сегодня → адрес экрана */
 K.link = to => {
   /* приходит номер записи («b_12»); замечания и обслуживание открываем списком — там счёт сразу по всем */
@@ -22,9 +33,10 @@ K.parseHash = () => {
 };
 
 K.route = force => {
-  const { sec, id } = K.parseHash();
-  if (force || K.cur.sec !== sec) {
-    const same = K.cur.sec === sec, box = K.scroller(), y = same ? box.scrollTop : 0;
+  const { sec, id } = K.parseHash(), moved = sec.enter?.(id);
+  K.track();
+  if (force || moved || K.cur.sec !== sec) {
+    const same = K.cur.sec === sec && !moved, box = K.scroller(), y = same ? box.scrollTop : 0;
     K.cur = { sec, id: null };
     K.nav(); K.top(); K.note();
     K.$('#view').className = 'view v-' + sec.id;
@@ -58,10 +70,10 @@ K.showDetail = (sec, id) => {
   } else box.innerHTML = '';
   K.mark();
 };
-K.acts['close-detail'] = () => K.go(K.cur.sec.id);
+K.acts['close-detail'] = () => K.back('#/' + (K.cur.sec.path?.() || K.cur.sec.id));
 K.redrawDetail = () => { const r = K.cur.id && K.store.get(K.cur.id); if (r) { const b = K.$('#detail'), y = b.scrollTop; K.showDetail(K.cur.sec, K.cur.id); b.scrollTop = y; } };
 
-const item = (s, cur) => `<a href="#/${s.id}" ${s === cur ? 'aria-current="page"' : ''}>${K.ic(s.icon)}<span>${s.short || s.title}</span>${s.badge?.() ? `<em>${s.badge()}</em>` : ''}</a>`;
+const item = (s, cur) => `<a href="#/${s.id}" data-nav="${s.id}" ${s === cur ? 'aria-current="page"' : ''}>${K.ic(s.icon)}<span>${s.short || s.title}</span>${s.badge?.() ? `<em>${s.badge()}</em>` : ''}</a>`;
 K.nav = () => {
   const on = K.sections.filter(K.open), cur = K.cur.sec, tabs = on.filter(s => s.tab), more = on.filter(s => !s.tab);
   const groups = [...new Set(on.map(s => s.group || ''))];
@@ -113,6 +125,9 @@ K.themeColor = () => K.$('meta[name=theme-color]').setAttribute('content', getCo
 K.dock = () => { const h = K.cur.sec?.dock?.() || ''; const d = K.$('#dock'); d.innerHTML = h; d.hidden = !h; document.body.classList.toggle('with-dock', !!h); };
 
 document.addEventListener('click', e => {
+  /* раздел из меню открывается с начала, без прежнего поиска и отбора */
+  const nav = e.target.closest('[data-nav]');
+  if (nav) { const s = K.sections.find(x => x.id === nav.dataset.nav); s.reset?.(); if (s === K.cur.sec && location.hash === nav.getAttribute('href')) { K.route(true); K.scroller().scrollTop = 0; } }
   const a = e.target.closest('[data-act]');
   if (a) { const f = K.acts[a.dataset.act]; if (f) { f(a, e); return; } }
   if (e.target.closest('dialog a')) K.closeDialog();

@@ -14,11 +14,11 @@
 
   /* text/plain — иначе браузер шлёт предварительный запрос, а пересылка на него не отвечает.
      Ответ бывает и через 30 секунд, поэтому ждём долго */
-  const call = async (pin, action, body = {}) => {
+  const call = async (pin, action, body = {}, keepalive = false) => {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), WAIT);
     let o;
     try {
-      const r = await fetch(K.API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...body, pin, action }), signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      const r = await fetch(K.API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...body, pin, action }), signal: stop.signal, keepalive, credentials: 'omit', referrerPolicy: 'no-referrer' });
       o = await r.json();
     } catch (e) { throw fail('net'); } finally { clearTimeout(t); }
     if (!o?.ok) throw fail(o?.error || 'server');
@@ -41,6 +41,9 @@
     return f;
   };
 
+  /* историю действий сайт только пишет; качать её на телефон незачем */
+  const kinds = () => [...new Set(['svodka', 'blyudo', 'dengi', 'produkt', 'korzina', 'nedelya', 'chelovek', 'delo', 'zamech', 'obsluzh', 'pechat', 'sdelano', 'otvet', ...K.sections.flatMap(s => s.kinds || [])])];
+
   const source = ({ pin, me, temp }, voshli) => {
     const tries = {}; // повтор после обрыва идёт под тем же номером, чтобы запись не задвоилась
     return {
@@ -48,7 +51,7 @@
       async load(old, since) {
         const map = new Map(since ? old.map(r => [r.id, r]) : []), seen = new Map();
         for (let from = since || 0, whole = false; ;) {
-          const o = await call(pin, 'get', whole ? { since: from } : { since: from, limit: PAGE });
+          const o = await call(pin, 'get', whole ? { since: from, kinds: kinds() } : { since: from, limit: PAGE, kinds: kinds() });
           let fresh = 0;
           for (const r of o.records || []) {
             if (seen.get(r.id) === r._u) continue;
@@ -69,6 +72,7 @@
         delete tries[key];
         return { id, data: more };
       },
+      async log(id, data, leaving) { const o = await call(pin, 'put', { records: [{ id, kind: 'istoriya', data }] }, !!leaving); if (o.full) throw fail('full'); if (!o.saved?.some(s => s.id === id)) throw fail('prava'); },
       async photo(id) { const o = await call(pin, 'fileget', { file: id }); if (!/^image\//.test(o.mime || '')) throw fail('server'); return `data:${o.mime};base64,${o.data}`; },
     };
   };
@@ -111,7 +115,7 @@
 
   /* выход стирает на устройстве и PIN, и копию данных */
   K.logout = msg => {
-    K.store.forget(); K.store.source = null; wipe(); K.closeDialog();
+    K.logEnd?.(); K.store.forget(); K.store.source = null; wipe(); K.closeDialog();
     K.cur = { sec: null, id: null }; K.$('#detail').hidden = true; K.$('#detail').innerHTML = ''; K.$('#scrim').hidden = true; K.$('#dock').hidden = true; K.$('#top').innerHTML = '';
     document.body.classList.remove('with-detail', 'with-dock'); K.start(msg);
   };

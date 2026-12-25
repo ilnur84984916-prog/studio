@@ -1,8 +1,8 @@
 /* Чтобы приложение открывалось и без связи. Хранит только файлы самого сайта; данные кухни и PIN сюда не попадают.
    Страницы и код — сначала из сети (новая версия видна сразу), без связи — сохранённые. Шрифт и картинки — сразу сохранённые. */
-const NAME = 'kuhnya-1', WAIT = 5000;
+const NAME = 'kuhnya-2', WAIT = 5000;
 const SHELL = ['./', 'style.css', 'screens.css', 'manifest.json', 'font/golos-cyrillic.woff2', 'font/golos-latin.woff2', 'img/app/192.png',
-  ...['ui', 'nastroyki', 'charts', 'store', 'app', 'home', 'plate', 'menu', 'products', 'profit', 'progress', 'people', 'vhod', 'start'].map(n => `js/${n}.js`)];
+  ...['ui', 'nastroyki', 'charts', 'store', 'razdely', 'app', 'home', 'plate', 'menu', 'products', 'profit', 'progress', 'people', 'vhod', 'istoriya', 'start'].map(n => `js/${n}.js`)];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 /* на том же адресе живут и другие сайты студии — чужие запасы не трогаем */
