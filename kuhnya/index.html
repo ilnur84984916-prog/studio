@@ -48,11 +48,13 @@
 <script src="js/plate.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/products.js"></script>
+<script src="js/zakupki.js"></script>
 <script src="js/profit.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/people.js"></script>
 <script src="js/vhod.js"></script>
 <script src="js/istoriya.js"></script>
 <script src="js/start.js"></script>
+<script>(()=>{const k='v:'+location.pathname,f=()=>fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(o=>{const w=localStorage.getItem(k);localStorage.setItem(k,o.v);if(w&&w!==o.v)location.reload()}).catch(()=>{});f();addEventListener('visibilitychange',()=>document.hidden||f())})()</script>
 </body>
 </html>

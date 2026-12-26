@@ -1,7 +1,7 @@
 /* Каркас: разделы, адреса (#/раздел/карточка), меню слева и снизу, карточка справа.
    Новый раздел (шаги 2–4) = свой файл с K.section({...}); в меню он появится сам, когда в данных есть его записи. */
 K.section = s => K.sections.push(s);
-K.open = s => !s.kinds || K.store.has(...s.kinds);
+K.open = s => (!s.kinds || K.store.has(...s.kinds)) && (!s.when || s.when());
 K.cur = { sec: null, id: null };
 
 /* у каждого экрана в истории браузера свой номер и «откуда пришли»: по нему кнопка «назад» и стрелка в карточке возвращают ровно туда */
@@ -53,6 +53,14 @@ K.soft = () => {
   const b = K.$('#detail'), y = b.scrollTop; K.route(true); b.scrollTop = y;
 };
 K.scroller = () => matchMedia('(min-width:1024px)').matches ? K.$('#main') : document.scrollingElement;
+
+/* перерисовать так, чтобы нажатая кнопка осталась под пальцем, а раскрытые списки — раскрытыми */
+K.stay = el => {
+  const q = `#view [data-act="${el.dataset.act}"][data-v="${CSS.escape(el.dataset.v)}"]`, y = el.getBoundingClientRect().top, open = K.$$('#view details[data-k][open]').map(d => d.dataset.k);
+  K.route(true);
+  K.$$('#view details[data-k]').forEach(d => { if (open.includes(d.dataset.k)) d.open = true; });
+  const n = K.$(q); if (n) { K.scroller().scrollTop += n.getBoundingClientRect().top - y; n.focus({ preventScroll: true }); }
+};
 
 /* перерисовать только часть экрана: поиск и список не теряют место */
 K.paint = (sel, html) => { const e = K.$(sel); if (e) { e.innerHTML = html; K.drawCharts(e); K.mark(); } };

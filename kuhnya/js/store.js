@@ -6,11 +6,11 @@ K.store = {
   source: null, recs: [], idx: {}, kinds: {}, at: null, since: 0, full: null, offline: false, busy: null,
 
   set(recs) {
-    this.recs = recs; this.idx = {}; this.kinds = {};
+    this.recs = recs; this.idx = {}; this.kinds = {}; const cakes = K.cakes(recs);
     for (const r of recs) {
       if (!r || !r.id || !r.kind) continue;
       const x = { id: r.id, kind: r.kind, ...(r.data || {}) };
-      if (r.kind === 'blyudo') { x.имя = K.cap(x.имя); x.группа = K.grp(x.кухня, x.группа); x.раздел = K.sectOf(x).id; if (x.состав) x.состав = x.состав.map(p => ({ ...p, имя: K.cap(p.имя) })); } // в таблице повара пишут и так, и так
+      if (r.kind === 'blyudo') { x.имя = K.cap(x.имя); x.группа = K.grp(x.кухня, x.группа); x.группа = K.bake(x, cakes); x.раздел = K.sectOf(x).id; if (x.состав) x.состав = x.состав.map(p => ({ ...p, имя: K.cap(p.имя) })); } // в таблице повара пишут и так, и так
       this.idx[r.id] = x; (this.kinds[r.kind] ||= []).push(x);
     }
   },
@@ -81,8 +81,15 @@ K.dish = {
     if (K.dish._src !== K.store.idx) {
       K.dish._src = K.store.idx; K.dish._m = {};
       for (const d of K.store.all('dengi')) { const b = d.блюдо || d.id.replace(/^d_([^_]+).*$/, 'b_$1'); (K.dish._m[b] ||= []).push(d); }
+      Object.values(K.dish._m).forEach(l => l.sort((a, b) => a.по < b.по ? 1 : a.по > b.по ? -1 : 0)); // свежая выгрузка первой
     }
     return K.dish._m[id] || [];
+  },
+  /* несколько выгрузок вместе: порции и деньги складываются, оценка — из последней. days — сколько дней во всех выбранных */
+  sum(ms, days) {
+    if (!days || !ms.length) return ms[0];
+    const add = f => ms.every(m => K.has(m[f])) ? ms.reduce((a, m) => a + m[f], 0) : null, n = add('продано'), p = add('прибыль');
+    return { ...ms[0], с: ms.at(-1).с, продано: n, выручка: add('выручка'), прибыль: p, в_месяц: n === null ? null : n / days * 30.4, с_порции: p === null || !n ? null : p / n };
   },
   left: b => K.has(b.цена) && K.has(b.себестоимость) ? b.цена - b.себестоимость : null,
   share: b => K.has(b.доля) ? b.доля : K.has(b.цена) && b.цена > 0 && K.has(b.себестоимость) ? b.себестоимость / b.цена : null,

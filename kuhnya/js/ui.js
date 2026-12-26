@@ -52,6 +52,13 @@ K.span = (a, b) => {
   return x.getMonth() === y.getMonth() ? `${x.getDate()}–${y.getDate()} ${MES3[y.getMonth()]}` : `${x.getDate()} ${MES3[x.getMonth()]} – ${y.getDate()} ${MES3[y.getMonth()]}`;
 };
 
+/* целые месяцы — словами: «сентябрь», «август – октябрь»; остальное — числами */
+K.perName = (a, b) => {
+  const x = K.parse(a), y = K.parse(b), m = d => K.month(K.iso(d).slice(0, 7));
+  if (x.getDate() !== 1 || new Date(y.getFullYear(), y.getMonth() + 1, 0).getDate() !== y.getDate()) return K.span(a, b);
+  return m(x) === m(y) ? m(x) : `${m(x)} – ${m(y)}`;
+};
+
 /* значки — линии 24×24 */
 const P = {
   home: '<path d="M4 11.2 12 4l8 7.2V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
@@ -81,6 +88,7 @@ const P = {
   calm: '<path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/>',
   phone: '<rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M12 7v6.500M9.200 11l2.800 2.800 2.800-2.800M10.500 18.300h3"/>',
   exit: '<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5"/><path d="M10 12h10M16 7.500l4.500 4.500-4.500 4.500"/>',
+  cart: '<path d="M3 4.500h2.300L7.600 15.500h10.200L20 8H6.200"/><circle cx="9" cy="19.500" r="1.300"/><circle cx="16.500" cy="19.500" r="1.300"/>',
   flag: '<path d="M6 21V4h11l-2 4 2 4H6"/>',
 };
 K.ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;

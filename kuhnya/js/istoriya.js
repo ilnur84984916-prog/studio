@@ -47,7 +47,7 @@
     const t = e.target; if (!(t instanceof Element) || t.closest('#login') || t.closest('input,select,textarea,label')) return;
     const el = t.closest('a,button,summary,[data-row]');
     /* «мимо» — нажатие там, где ничего не происходит: человек ждал, что нажмётся */
-    if (el) K.log('нажал', el.getAttribute('aria-label') || el.querySelector('b,.nm')?.textContent || el.textContent, el.dataset.act || el.getAttribute('href') || el.dataset.row || '');
+    if (el) K.log('нажал', el.dataset.n || el.getAttribute('aria-label') || el.querySelector('b,.nm')?.textContent || el.textContent, el.dataset.act || el.getAttribute('href') || el.dataset.row || '');
     else if (!t.closest('.plate') && !String(getSelection())) K.log('мимо', t.closest('h1,h2,h3,b,p,span,td,i,svg')?.textContent || '', (t.closest('[class]')?.getAttribute('class') || t.tagName));
   }, true);
   document.addEventListener('change', e => { const t = e.target; if (t.matches?.('select[data-input], input[type=range][data-input], input[type=checkbox][data-input]')) K.log('выбрал', t.closest('label')?.querySelector('span')?.textContent || t.getAttribute('aria-label') || t.dataset.input, t.type === 'checkbox' ? (t.checked ? 'да' : 'нет') : t.selectedOptions?.[0]?.textContent ?? t.value); });

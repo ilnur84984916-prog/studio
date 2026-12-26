@@ -154,7 +154,7 @@
   const whatIf = (b, p) => {
     const left = p - b.себестоимость, was = K.dish.left(b), m = K.dish.money(b.id)[0], d = K.has(was) ? Math.round((left - was) * 10) / 10 : null;
     return `<div class="wi"><div><small>цена</small><b>${K.rub(p)}</b></div><div><small>останется с порции</small><b>${K.rub(left)}</b>${d ? `<i class="${d > 0 ? 'plus' : 'minus'}">${K.signRub(d)}</i>` : ''}</div><div><small>доля продуктов</small><b>${K.pct(b.себестоимость / p)}</b></div></div>
-      ${d && m?.продано ? `<p class="mut">Если продажи не изменятся: ${K.signRub(d * m.продано)} за ${K.span(m.с, m.по)}.</p>` : ''}`;
+      ${d && m?.продано ? `<p class="mut">Если продажи не изменятся: ${K.signRub(d * m.продано)} за ${K.perName(m.с, m.по)}.</p>` : ''}`;
   };
   K.inputs['menu-price'] = el => { const b = K.store.get(el.dataset.id); K.$('#whatif').innerHTML = whatIf(b, +el.value); };
 
@@ -177,7 +177,7 @@
       ${parts.length ? `<div class="card"><h3>Состав порции</h3>${K.plate ? K.plate.button(b) : ''}${priced.length ? K.donut(slices, `<b>${K.rub(priced.reduce((s, x) => s + x.сумма, 0))}</b>${K.has(b.себестоимость) ? 'в порции' : 'пока известно'}`) : ''}
         <table class="mini"><thead><tr><th>Продукт</th><th class="r">Брутто</th><th class="r">Нетто</th><th class="r">Сумма</th></tr></thead><tbody>${table.map(x => `<tr><td><i class="sw ${color(x)}"></i>${x.продукт && K.store.get(x.продукт) ? `<a class="lnk" href="#/produkty/${K.esc(x.продукт)}">${K.esc(x.имя)}</a>` : K.esc(x.имя)}${x.заготовка ? '<small class="mut zg">заготовка</small>' : ''}</td><td class="r">${K.has(x.брутто) ? `${K.num(x.брутто, 1)} ${K.esc(x.ед || '')}` : '—'}</td><td class="r">${K.has(x.нетто) ? K.num(x.нетто, 1) : '—'}</td><td class="r">${K.has(x.сумма) ? K.rub(x.сумма, 1) : '<span class="nd">нет цены</span>'}</td></tr>`).join('')}</tbody></table></div>` : `<div class="card"><h3>Состав порции</h3><p class="mut">${b.вид ? `Состава здесь нет: ${K.esc(b.вид)}.` : 'Калькуляции пока нет, поэтому нет и состава.'}</p></div>`}
       ${K.has(b.себестоимость) && !b.проверить ? `<div class="card"><h3>Если цена будет…</h3>${part ? '<p class="mut sm">Посчитаны не все продукты — на деле останется меньше.</p>' : ''}<div id="whatif">${whatIf(b, start)}</div><input class="range" type="range" min="${lo}" max="${hi}" step="5" value="${start}" data-input="menu-price" data-id="${K.esc(b.id)}" aria-label="Новая цена"><p class="mut sm">Просто прикинуть: ничего не сохраняется.</p></div>` : ''}
-      ${money.length ? `<div class="card"><h3>Продажи</h3>${money.map(m => `<p class="mut sm">${K.span(m.с, m.по)}${K.has(m.в_месяц) ? ` · примерно ${K.num(m.в_месяц)} в месяц` : ''}${m.под_заказ ? ' · под заказ' : ''}</p><div class="facts three"><div><small>Продано</small><b>${K.has(m.продано) ? K.num(m.продано) : K.ND}</b></div><div><small>Выручка</small><b>${K.rub(m.выручка)}</b></div><div><small>Прибыль</small><b>${K.rub(m.прибыль)}</b></div></div>`).join('')}</div>` : ''}`;
+      ${money.length ? `<div class="card"><h3>Продажи</h3>${money.map(m => `<p class="mut sm">${K.cap(K.perName(m.с, m.по))}${K.has(m.в_месяц) ? ` · примерно ${K.num(m.в_месяц)} в месяц` : ''}${m.под_заказ ? ' · под заказ' : ''}</p><div class="facts three"><div><small>Продано</small><b>${K.has(m.продано) ? K.num(m.продано) : K.ND}</b></div><div><small>Выручка</small><b>${K.rub(m.выручка)}</b></div><div><small>Прибыль</small><b>${K.rub(m.прибыль)}</b></div></div>`).join('')}</div>` : ''}`;
   };
 
   K.section({
