@@ -15,23 +15,33 @@
   const days = v => { const [a, b] = ends(v); return Math.round((K.parse(b) - K.parse(a)) / 864e5) + 1; };
   const cross = (v, w) => { const [a, b] = ends(v), [c, d] = ends(w); return a <= d && c <= b; };
   const periods = () => [...new Set(K.store.all('dengi').filter(d => d.с && d.по).map(key))].sort((a, b) => ends(a)[1] < ends(b)[1] ? 1 : ends(a)[1] > ends(b)[1] ? -1 : days(b) - days(a));
-  const picked = () => { const s = st(), all = periods(); s.per = s.per.filter(v => all.includes(v)); if (!s.per.length && all.length) s.per = [all[0]]; return s.per.sort(); };
+  /* какие кухни есть в выгрузке: бывает, что за месяц пришла только одна */
+  let src, inPer;
+  const kits = v => {
+    if (src !== K.store.idx) { src = K.store.idx; inPer = {}; K.store.all('dengi').forEach(d => { const b = K.store.get(d.блюдо || d.id.replace(/^d_([^_]+).*$/, 'b_$1')); if (b) (inPer[key(d)] ||= new Set()).add(b.кухня); }); inPer.all = new Set(Object.values(inPer).flatMap(x => [...x])); }
+    return v ? inPer[v] || new Set() : inPer.all;
+  };
+  const only = v => { const k = [...kits(v)]; return k.length === 1 && kits().size > 1 ? 'только ' + (K.KUH[k[0]] || k[0]) : ''; };
+  /* пока человек не выбрал сам — последняя выгрузка, где есть все кухни */
+  const picked = () => { const s = st(), all = periods(), own = s.per.filter(v => all.includes(v)); return own.length ? own.sort() : all.length ? [all.find(v => kits(v).size === kits().size) || all[0]] : []; };
+  const lacks = () => { const s = st(), per = picked(); return [...kits()].filter(k => s.kitchen === 'all' || s.kitchen === k).map(k => [k, per.filter(v => !kits(v).has(k))]).filter(x => x[1].length); };
   K.acts['pr-per'] = el => {
     const s = st(), v = el.dataset.v, was = picked(), hit = was.filter(w => w !== v && cross(v, w));
     s.per = was.includes(v) ? (was.length > 1 ? was.filter(w => w !== v) : was) : [...was.filter(w => !hit.includes(w)), v];
     if (hit.length) K.toast(`Периоды пересекаются: «${hit.map(name).join('», «')}» убран, чтобы не посчитать одно и то же дважды`);
     K.stay(el);
   };
-  const period = () => {
+  const period = some => {
     const all = periods(), on = picked(); if (!all.length) return '';
-    if (all.length < 2) return `<span class="mut">Продажи: <b>${name(all[0])}</b>, одной суммой</span>`;
-    return `<div class="pers"><div class="chips" role="group" aria-label="Период продаж">${[...all].reverse().map(v => `<button type="button" data-act="pr-per" data-v="${K.esc(v)}" aria-pressed="${on.includes(v)}">${name(v)}</button>`).join('')}</div>
-      <p class="mut sm">${on.length > 1 ? `Сложено: <b>${on.map(name).join(' + ')}</b>. Советы по блюдам — по последнему из них.` : 'Нажмите несколько — продажи сложатся.'}</p></div>`;
+    if (all.length < 2) return `<span class="mut">Продажи: <b>${name(all[0])}</b>, одной суммой${only(all[0]) ? `, ${only(all[0])}` : ''}</span>`;
+    return `<div class="pers"><div class="chips" role="group" aria-label="Период продаж">${[...all].reverse().map(v => `<button type="button" data-act="pr-per" data-v="${K.esc(v)}" data-n="${name(v)}" aria-pressed="${on.includes(v)}">${name(v)}${only(v) ? ` <small>${K.esc(only(v))}</small>` : ''}</button>`).join('')}</div>
+      <p class="mut sm">${on.length > 1 ? `Сложено: <b>${on.map(name).join(' + ')}</b>. Советы по блюдам — по последнему из них.` : 'Нажмите несколько — продажи сложатся.'}${(some ? lacks() : []).map(([k, l]) => ` <b>${K.esc(K.KUH[k] || k)}</b>: за ${l.map(name).join(', ')} выгрузки нет.`).join('')}</p></div>`;
   };
 
   const rows = () => {
-    const s = st(), per = picked(), many = per.length > 1 ? per.reduce((n, v) => n + days(v), 0) : 0;
-    return K.store.all('blyudo').filter(b => s.kitchen === 'all' || b.кухня === s.kitchen).map(b => ({ b, m: K.dish.sum(K.dish.money(b.id).filter(m => per.includes(key(m))), many) })).filter(x => x.m);
+    /* дни считаем по каждой кухне отдельно: за какой-то период её выгрузки может не быть */
+    const s = st(), per = picked(), many = {}; kits().forEach(k => { const own = per.filter(v => kits(v).has(k)); many[k] = own.length > 1 ? own.reduce((n, v) => n + days(v), 0) : 0; });
+    return K.store.all('blyudo').filter(b => s.kitchen === 'all' || b.кухня === s.kitchen).map(b => ({ b, m: K.dish.sum(K.dish.money(b.id).filter(m => per.includes(key(m))), many[b.кухня]) })).filter(x => x.m);
   };
   const left = x => x.m.с_порции ?? K.dish.left(x.b), money = x => x.m.выручка ?? 0;
   const why = b => b.проверить || { seryi: 'нет калькуляции', krasnyi: 'не хватает данных' }[b.цвет] || 'себестоимость под вопросом';
@@ -67,12 +77,12 @@
       const f = k => all.filter(x => x.m.кучка === k).sort((p, r) => (r.m.прибыль ?? money(r)) - (p.m.прибыль ?? money(p)));
       const even = f('rovno'), check = f('proverit').sort((p, r) => money(r) - money(p));
       const cat = ({ id, t, l, g }) => { const on = s.sect === id; return `<button type="button" class="cat ${on ? 'on' : ''}" data-act="pr-cat" data-v="${id}" data-n="${t}" aria-expanded="${on}"><span>${t}</span><span class="cat-b"><i style="width:${(g.rev / max * 100).toFixed(1)}%"></i><small>${K.rub(g.rev)}</small></span><b>${of100(g)}${part(g) ? `<small>${part(g)}</small>` : ''}</b></button>${on ? inside(l) : ''}`; };
-      return `<div class="stack"><div class="bar">${ks.length > 1 ? K.seg('pr-kitchen', [['all', 'Все'], ...ks.map(k => [k, K.KUH[k]])], s.kitchen) : ''}${period()}</div>
-        ${cats.length ? `<section class="card"><h2>Категории <small>нажмите, чтобы раскрыть</small></h2><div class="cats"><div class="cat-h"><span></span><span>выручка</span><span>остаётся со\u00a0100\u00a0₽</span></div>${cats.map(cat).join('')}</div>
+      return `<div class="stack"><div class="bar">${ks.length > 1 ? K.seg('pr-kitchen', [['all', 'Все'], ...ks.map(k => [k, K.KUH[k]])], s.kitchen) : ''}${period(all.length > 0)}</div>
+        ${!all.length ? K.empty('Продаж нет', picked().length ? `${s.kitchen === 'all' ? 'Выгрузки' : `По кухне «${K.esc(K.KUH[s.kitchen])}» выгрузки`} за ${picked().map(name).join(', ')} нет. Выберите другой период.` : 'Выгрузка продаж ещё не пришла.') : `${cats.length ? `<section class="card"><h2>Категории <small>нажмите, чтобы раскрыть</small></h2><div class="cats"><div class="cat-h"><span></span><span>выручка</span><span>остаётся со\u00a0100\u00a0₽</span></div>${cats.map(cat).join('')}</div>
           <p class="mut sm">«Остаётся со 100 ₽» — только по блюдам, чьей себестоимости можно верить.</p></section>` : ''}
         <div class="piles">${PILES.map(([k, e, t, d, r]) => { const l = f(k); return `<section class="card pile"><h2><span aria-hidden="true">${e}</span> ${t} <small>${l.length}</small></h2><p class="do">${d}</p><p class="mut sm">${r}</p><div class="rows in">${l.length ? more(l, k) : '<p class="mut">Таких блюд нет.</p>'}</div></section>`; }).join('')}</div>
         ${even.length ? `<details class="card even" data-k="even"><summary><b>Работают ровно</b> <small class="mut">${K.count(even.length, K.BL)}, действия не нужно</small></summary><div class="rows in cols">${even.map(line).join('')}</div></details>` : ''}
-        ${check.length ? `<section class="card"><h2>Сначала проверить <small>${check.length}</small></h2><p class="mut">Калькуляции нет, она неполная или себестоимость не похожа на правду. Поэтому советов по этим блюдам нет. Сверху — те, что приносят больше выручки.</p><div class="rows in cols">${more(check, 'check')}</div></section>` : ''}</div>`;
+        ${check.length ? `<section class="card"><h2>Сначала проверить <small>${check.length}</small></h2><p class="mut">Калькуляции нет, она неполная или себестоимость не похожа на правду. Поэтому советов по этим блюдам нет. Сверху — те, что приносят больше выручки.</p><div class="rows in cols">${more(check, 'check')}</div></section>` : ''}`}</div>`;
     },
   });
 })();

@@ -7,7 +7,7 @@
     return Object.values(g).map(x => ({ ...x, left: x.n - x.ok })).sort((a, b) => (a.left === 0) - (b.left === 0) || a.left - b.left || b.ok - a.ok);
   };
   /* самые полезные листы: блюда, которые чаще всего берут, а калькуляция ещё не проверена */
-  const useful = () => K.store.all('blyudo').filter(b => b.цвет !== 'zelyonyi').map(b => ({ b, q: K.dish.money(b.id)[0]?.продано ?? -1 })).sort((a, b) => b.q - a.q).slice(0, 3).map(x => x.b);
+  const useful = () => K.store.all('blyudo').filter(b => b.цвет !== 'zelyonyi').map(b => ({ b, q: K.dish.money(b.id)[0]?.в_месяц ?? -1 })).sort((a, b) => b.q - a.q).slice(0, 3).map(x => x.b);
   K.acts['pg-group'] = el => { const [k, g] = el.dataset.v.split('|'); K.toMenu({ kitchen: k, group: g }); };
 
   const fold = (a, n = 9) => a.length <= n + 2 ? a.join('') : `${a.slice(0, n).join('')}<details><summary>Ещё ${K.count(a.length - n, ['группа', 'группы', 'групп'])}</summary>${a.slice(n).join('')}</details>`;

@@ -195,7 +195,7 @@ button.lnk { display: inline; padding: 0; min-height: 0; }
 @media (max-width: 1023px) { .todo:not(.open) .xtra { display: none; } } @media (min-width: 1024px) { .xmore { display: none; } }
 @media (min-width: 1024px) and (max-height: 740px) { .todo .xtra { display: none; } }
 .tile b, .cat > span:first-child { overflow-wrap: break-word; hyphens: auto; } .seg small { font-weight: 400; color: var(--ink2); }
-@media (max-width: 639px) { .v-zamech .seg button { padding: 4px 6px; font-size: 15px; line-height: 1.15; } .v-zamech .seg small { display: block; } .cat, .cat-h { grid-template-columns: minmax(0, 7.4em) minmax(0, 1fr) 4.8em; gap: 8px; } }
+@media (max-width: 639px) { .v-zamech .seg button { padding: 4px 6px; font-size: 15px; line-height: 1.15; } .v-zamech .seg small { display: block; } .cat, .cat-h { grid-template-columns: minmax(0, 8em) minmax(0, 1fr) 4.8em; gap: 8px; } }
 @media (min-width: 1024px) and (max-width: 1199px) { .look .ic { display: none; } .look a { font-size: 14px; } .home .hb { grid-template-columns: minmax(0, 1.5fr) minmax(24px, 1fr) 4.4em; } }
 @media (max-width: 639px) { .jobs summary { flex-wrap: wrap; } .jobs summary > span:first-child { flex: 1 0 100%; } }
 .inst:empty { display: none; } .login .inst .btn { min-height: 46px; }
@@ -226,5 +226,6 @@ button.lnk { display: inline; padding: 0; min-height: 0; }
 .zh { border-top: 0; padding-top: 0; color: var(--ink2); } .zh .zn { display: none; } .zg:hover, a.zr:hover { background: var(--fill); } .zg.on { background: var(--soft); } .zt { border-top: 2px solid var(--line2); }
 .zin { padding: 0 0 6px 12px; margin-bottom: 8px; border-left: 3px solid var(--green); } .zin .zn { font-weight: 500; } a.zr.on { box-shadow: inset 4px 0 var(--green); }
 .zk > .chips { margin-bottom: 10px; } .zk > .sm { margin-top: 12px; }
+@container view (max-width: 639px) { .cat > span:first-child::after { margin-left: 5px; } .zr.zg { padding-inline: 8px; margin-inline: -8px; width: calc(100% + 16px); } }
 @container view (min-width: 640px) { .zr { grid-template-columns: minmax(0, 1.8fr) repeat(var(--m), minmax(0, 1fr)); gap: 12px; } .zn { grid-column: auto; } .zh .zn { display: block; } .zr { padding-left: 8px; } .zin { padding-left: 6px; } }
 @container view (min-width: 900px) { .rows.cols > .row:nth-child(2) { border-top: 0; } }
