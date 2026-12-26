@@ -37,7 +37,7 @@
       try { await K.store.source.log(x.id, x.data); disk().setItem(KEY, JSON.stringify(read().filter(q => q.id !== x.id))); } catch (e) { return; }
     }
   };
-  K.logStart = () => { off = false; if (on()) setTimeout(() => on() && rest(), 6000); };
+  K.logStart = () => { off = false; if (on()) setTimeout(() => on() && rest(), 6000); setTimeout(() => send(), 20e3); }; // через 20 с — первая отметка: видно, какая версия открыта, даже если приложение сразу смахнули
   K.logEnd = () => { K.log('вышел'); send(true); s = null; try { disk().removeItem(KEY); } catch (e) { /* нечего */ } };
 
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { K.log('свернул'); send(true); } else if (s) K.log('вернулся'); });

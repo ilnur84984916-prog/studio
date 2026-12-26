@@ -94,7 +94,7 @@
       <label class="fld">Ваш PIN<input type="password" id="pin" inputmode="numeric" autocomplete="current-password" maxlength="64" required></label>
       <label class="chk"><input type="checkbox" id="keep" ${K.isApp() ? 'checked' : ''}><span>Больше не спрашивать на этом устройстве</span></label>
       <p class="say" id="say" role="alert">${K.esc(msg || '')}</p>
-      <button type="submit" class="btn full" id="go">Войти</button><div class="inst">${K.installBtn('btn ghost full')}</div></form>`;
+      <button type="submit" class="btn full" id="go">Войти</button><div class="inst">${K.installBtn('btn ghost full')}</div>${K.verBtn('')}</form>`;
     const f = K.$('#login'), inp = K.$('#pin'), say = K.$('#say'), go = K.$('#go');
     inp.focus({ preventScroll: true });
     f.onsubmit = async e => {

@@ -198,7 +198,7 @@ button.lnk { display: inline; padding: 0; min-height: 0; }
 @media (max-width: 639px) { .v-zamech .seg button { padding: 4px 6px; font-size: 15px; line-height: 1.15; } .v-zamech .seg small { display: block; } .cat, .cat-h { grid-template-columns: minmax(0, 8em) minmax(0, 1fr) 4.8em; gap: 8px; } }
 @media (min-width: 1024px) and (max-width: 1199px) { .look .ic { display: none; } .look a { font-size: 14px; } .home .hb { grid-template-columns: minmax(0, 1.5fr) minmax(24px, 1fr) 4.4em; } }
 @media (max-width: 639px) { .jobs summary { flex-wrap: wrap; } .jobs summary > span:first-child { flex: 1 0 100%; } }
-.inst:empty { display: none; } .login .inst .btn { min-height: 46px; }
+.inst:empty { display: none; } .ver { color: var(--ink2); } .ver small { display: block; font-size: 12.5px; line-height: 1.25; } .ver .ic { flex: none; } .login .ver { display: flex; gap: 8px; align-items: center; justify-self: center; min-height: 44px; font-size: 14px; } .login .ver .ic { width: 18px; height: 18px; } .side .ver { line-height: 1.2; } @media (max-width: 1199px) { .side .ver.nb { padding: 3px 0; font-size: 11px; min-height: 0; } .side .ver .ic, .side .ver small { display: none; } } .note .btn { margin: 0 0 0 auto; min-height: 44px; flex: none; } .login .inst .btn { min-height: 46px; }
 @media (max-width: 1199px) { .side [data-act=install] { display: none; } }
 
 .crumb:empty, .grp:empty { display: none; } .grp small { color: var(--ink2); font-weight: 400; margin-left: 2px; } .grp [aria-pressed=true] small { color: inherit; }

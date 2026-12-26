@@ -87,32 +87,32 @@ K.nav = () => {
   const groups = [...new Set(on.map(s => s.group || ''))];
   K.$('#side').innerHTML = `<a class="brand" href="#/${on[0].id}"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 4a12 12 0 0 1 12 12"/></svg><span>Платформа<br>кухни</span></a>`
     + groups.map(g => `<div class="ng">${g ? `<small>${g}</small>` : ''}${on.filter(s => (s.group || '') === g).map(s => item(s, cur)).join('')}</div>`).join('')
-    + `<div class="side-end"><button type="button" class="nb" data-act="theme">${K.ic(K.dark() ? 'sun' : 'moon')}<span>${K.dark() ? 'Светлая' : 'Тёмная'}</span></button><button type="button" class="nb" data-act="calm" aria-pressed="${document.documentElement.dataset.calm === '1'}">${K.ic('calm')}<span>Меньше движения</span></button>${K.installBtn('nb')}${K.exitBtn('nb')}</div>`;
+    + `<div class="side-end"><button type="button" class="nb" data-act="theme">${K.ic(K.dark() ? 'sun' : 'moon')}<span>${K.dark() ? 'Светлая' : 'Тёмная'}</span></button><button type="button" class="nb" data-act="calm" aria-pressed="${document.documentElement.dataset.calm === '1'}">${K.ic('calm')}<span>Меньше движения</span></button>${K.installBtn('nb')}${K.exitBtn('nb')}${K.verBtn('nb')}</div>`;
   K.$('#bottom').innerHTML = tabs.map(s => item(s, cur)).join('')
     + (more.length ? `<button type="button" data-act="more" ${more.includes(cur) ? 'aria-current="page"' : ''}>${K.ic('dots')}<span>Ещё</span></button>` : '');
 };
 K.acts.more = () => {
   const more = K.sections.filter(s => K.open(s) && !s.tab);
   K.dialog(`<div class="dlg-h"><h2>Ещё</h2><button type="button" class="ib" data-act="dlg-close" aria-label="Закрыть">${K.ic('x')}</button></div>
-    <div class="more">${more.map(s => item(s, K.cur.sec)).join('')}<button type="button" data-act="theme">${K.ic(K.dark() ? 'sun' : 'moon')}<span>${K.dark() ? 'Светлая тема' : 'Тёмная тема'}</span></button><button type="button" data-act="calm" aria-pressed="${document.documentElement.dataset.calm === '1'}">${K.ic('calm')}<span>Меньше движения</span></button>${K.installBtn('')}${K.exitBtn('')}</div>`);
+    <div class="more">${more.map(s => item(s, K.cur.sec)).join('')}<button type="button" data-act="theme">${K.ic(K.dark() ? 'sun' : 'moon')}<span>${K.dark() ? 'Светлая тема' : 'Тёмная тема'}</span></button><button type="button" data-act="calm" aria-pressed="${document.documentElement.dataset.calm === '1'}">${K.ic('calm')}<span>Меньше движения</span></button>${K.installBtn('')}${K.exitBtn('')}${K.verBtn('')}</div>`);
 };
 
 K.top = () => {
   const s = K.cur.sec, up = K.store.get('svodka')?.обновлено;
-  K.$('#top').innerHTML = `<div><h1>${s.head ? s.head() : s.title}</h1><p>${up ? `Данные от ${K.stamp(up)}` : ''}${K.store.source?.demo ? ' <span class="demo">числа придуманные</span>' : ''}</p></div>
+  K.$('#top').innerHTML = `<div><h1>${s.head ? s.head() : s.title}</h1><p>${[up && `Данные от ${K.stamp(up)}`, s === K.sections[0] && `версия ${K.VER}`].filter(Boolean).join(' · ')}${K.store.source?.demo ? ' <span class="demo">числа придуманные</span>' : ''}</p></div>
     <button type="button" class="btn ghost" data-act="refresh" aria-label="Обновить">${K.ic('refresh')}<span class="wide">Обновить</span></button>`;
   document.title = s.title + ' — Платформа кухни';
 };
 K.note = () => {
   const s = K.store;
-  K.$('#note').innerHTML = s.offline && s.recs.length ? `<div class="note">${K.ic('clock')}<span>Нет связи. Показываю последние данные${s.at ? ' — от ' + K.stamp(s.at) : ''}.</span></div>` : '';
+  K.$('#note').innerHTML = s.offline && s.recs.length ? `<div class="note">${K.ic('clock')}<span>Нет связи. Показываю последние данные${s.at ? ' — от ' + K.stamp(s.at) : ''}.</span></div>` : K.verNote();
 };
 K.acts.refresh = async el => {
   el.classList.add('spin'); const end = await K.store.refresh();
   if (end === 'vyshli') return;
   if (end === 'pin') { K.logout('Этот PIN больше не действует. Введите новый.'); return; }
   K.route(true);
-  K.toast(K.store.offline ? 'Нет связи — показаны последние данные' : 'Обновлено');
+  K.toast(K.store.offline ? 'Нет связи — показаны последние данные' : 'Обновлено'); K.verCheck(true);
 };
 
 K.dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };

@@ -7,7 +7,7 @@ K.start = async msg => {
     K.$('#view').innerHTML = K.empty('Хранилище ещё не подключено', 'Как только оно появится, здесь будет вход и все данные.');
     return;
   }
-  K.store.source = src; K.logStart?.();
+  K.store.source = src; K.logStart?.(); K.verStart();
   const old = K.store.restore();
   if (old && K.store.recs.length) { K.$('#shell').classList.remove('blank'); K.route(true); } else K.$('#view').innerHTML = '<div class="empty"><b>Загружаю…</b></div>';
   const end = await K.store.refresh();
