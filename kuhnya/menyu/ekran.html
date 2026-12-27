@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>Меню на экран</title>
+<style>
+@font-face { font-family: Golos; src: url(../font/golos-cyrillic.woff2) format("woff2"); font-weight: 400 900; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: Golos; src: url(../font/golos-latin.woff2) format("woff2"); font-weight: 400 900; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+@font-face { font-family: Golos; src: url(../font/golos-latin-ext.woff2) format("woff2"); font-weight: 400 900; unicode-range: U+0100-02BA, U+20A0-20AB, U+20AD-20C0; }
+/* всё в долях экрана: --e — одна точка макета 1920×1080 (или 1080×1920), на 4K она вдвое больше */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --e: calc(100vh / 1080); } .stoya { --e: calc(100vw / 1080); }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0b3e22; color: #fdf8ee; font-family: Golos, "Segoe UI", sans-serif; }
+.sl { position: absolute; inset: 0; visibility: hidden; padding: calc(64 * var(--e)) calc(120 * var(--e)) calc(96 * var(--e)); display: flex; flex-direction: column; } .sl.on { visibility: visible; }
+.v, .n { position: absolute; } .v { right: calc(14 * var(--e)); top: calc(14 * var(--e)); width: calc(270 * var(--e)); } .n { left: calc(14 * var(--e)); bottom: calc(14 * var(--e)); width: calc(200 * var(--e)); }
+.kaf { position: absolute; right: calc(48 * var(--e)); bottom: calc(30 * var(--e)); font-size: calc(26 * var(--e)); color: #a9c9b0; }
+.kol { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: calc(100 * var(--e)); } .kol.odna { grid-template-columns: minmax(0, calc(1180 * var(--e))); justify-content: center; }
+.k { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+h2 { height: calc(112 * var(--e)); font-size: calc(var(--h, 62) * var(--e)); font-weight: 800; line-height: 1.05; color: #fff; display: flex; align-items: center; flex: none; }
+.ryad { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(var(--n), minmax(0, calc(124 * var(--e)))); }
+.s { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: calc(28 * var(--e)); align-items: center; border-top: max(1px, calc(2 * var(--e))) solid #ffffff26; overflow: hidden; } .s:first-child { border-top: 0; }
+.t { min-width: 0; } .t b { display: block; font-weight: 600; font-size: calc(var(--f, 42) * var(--e)); line-height: 1.08; } .t small { display: block; font-size: calc(var(--m, 27) * var(--e)); color: #b9d6bf; line-height: 1.15; margin-top: calc(3 * var(--e)); }
+.c { font-weight: 800; font-size: calc(50 * var(--e)); color: #ffd978; white-space: nowrap; }
+em { font-style: normal; display: inline-block; font-weight: 700; font-size: calc(24 * var(--e)); line-height: 1; background: #ffd978; color: #0b3e22; border-radius: calc(20 * var(--e)); padding: calc(6 * var(--e)) calc(14 * var(--e)) calc(8 * var(--e)); vertical-align: middle; white-space: nowrap; }
+.krt { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, calc(620 * var(--e))); justify-content: center; gap: calc(40 * var(--e)); padding-top: calc(10 * var(--e)); }
+.kart { position: relative; background: #f8efe0; color: #16231b; border-radius: calc(40 * var(--e)); padding: calc(26 * var(--e)) calc(32 * var(--e)) calc(28 * var(--e)); min-width: 0; min-height: 0; display: flex; flex-direction: column; } .kart > img { flex: 1; min-height: 0; width: 100%; object-fit: contain; } .kart b { font-size: calc(var(--f, 44) * var(--e)); line-height: 1.1; text-wrap: balance; font-weight: 700; margin-top: calc(14 * var(--e)); } .kart small { font-size: calc(28 * var(--e)); color: #5b665f; margin-top: calc(6 * var(--e)); } .kart .c { color: #0b6b2c; font-size: calc(68 * var(--e)); line-height: 1.1; margin-top: calc(8 * var(--e)); } .kart em { position: absolute; left: calc(28 * var(--e)); top: calc(28 * var(--e)); background: #12803a; color: #fff; }
+.k > .kart { flex: 1; margin-bottom: calc(10 * var(--e)); }
+/* экран стоит: одна колонка, карточки лежат */
+.stoya .sl { padding: calc(70 * var(--e)) calc(70 * var(--e)) calc(230 * var(--e)); } .stoya .kol { grid-template-columns: minmax(0, 1fr); } .stoya h2 { height: calc(180 * var(--e)); --h: 76; padding-right: calc(190 * var(--e)); } .stoya .v { width: calc(210 * var(--e)); } .stoya .n { width: calc(190 * var(--e)); }
+.stoya .ryad { grid-template-rows: repeat(var(--n), minmax(0, calc(178 * var(--e)))); } .stoya .s { --f: 50; --m: 32; } .stoya .c { font-size: calc(58 * var(--e)); }
+.stoya .krt { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: minmax(0, calc(460 * var(--e))); justify-content: stretch; } .stoya .kart { display: grid; grid-template-columns: 44% minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr; column-gap: calc(36 * var(--e)); } .stoya .kart > img { grid-row: 1 / -1; height: 100%; } .stoya .kart > :not(img, em) { grid-column: 2; } .stoya .kart b { grid-row: 2; } .stoya .kart small { grid-row: 3; } .stoya .kart .c { grid-row: 4; }
+/* одно-два блюда на стоячем экране: карточка во всю ширину, картинка сверху */
+.stoya .malo { grid-auto-rows: minmax(0, calc(690 * var(--e))); } .stoya .malo .kart { display: flex; --f: 60; } .stoya .malo .kart > img { height: auto; } .stoya .malo .kart .c { font-size: calc(84 * var(--e)); } .stoya .malo .kart small { font-size: calc(34 * var(--e)); }
+</style>
+</head>
+<body>
+<script src="../js/risunki.js"></script>
+<script src="obshchee.js"></script>
+<script>
+(async () => {
+  const М = window.МЕНЮ, { esc } = Ф, стоя = innerHeight > innerWidth; document.documentElement.classList.toggle('stoya', стоя);
+  window.слайды = []; window.слайд = () => {};
+  if (!М) { Ф.пусто('Это вид меню для телевизора. Готовый ролик собирается на сайте: «Меню и видео» → «Собрать видеоменю».'); return; }
+  await Ф.шрифты(); const Р = await Ф.разделы(М); if (!Р.length) { Ф.пусто('В меню нет ни одного блюда с ценой.'); window.слайды = [{ сек: 5 }]; window.ГОТОВО = true; return; }
+  const В_КОЛ = стоя ? 8 : 7, КАРТ = стоя ? 4 : 3;
+  const мелко = x => [x.вес, x.описание].filter(Boolean).map(esc).join(' · '), нов = x => x.новинка ? ' <em>новинка</em>' : '';
+  const строка = x => `<div class="s"><div class="t"><b>${Ф.имя(x.имя)}${нов(x)}</b>${мелко(x) ? `<small>${мелко(x)}</small>` : ''}</div><span class="c">${Ф.цена(x.цена)}</span></div>`;
+  const карта = x => `<div class="kart"><img src="${esc(x.фото)}" alt=""><b>${Ф.имя(x.имя)}</b>${мелко(x) ? `<small>${мелко(x)}</small>` : ''}<span class="c">${Ф.цена(x.цена)}</span>${нов(x)}</div>`;
+
+  /* раздел: блюда с картинкой — крупными карточками, остальные — списком. На лежачем экране рядом две колонки, у каждой свой раздел */
+  const кадры = []; let ждёт = null;
+  const сдать = () => { if (ждёт) { кадры.push({ h: `<div class="kol odna">${ждёт.h('')}</div>`, n: ждёт.n }); ждёт = null; } };
+  const колонка = (р, n, тело) => {
+    const к = { р, n, h: прежний => `<div class="k"><h2><span>${р === прежний ? '' : esc(р)}</span></h2>${тело}</div>` };
+    if (стоя) { ждёт = к; сдать(); } else if (ждёт) { кадры.push({ h: `<div class="kol">${ждёт.h('')}${к.h(ждёт.р)}</div>`, n: ждёт.n + n }); ждёт = null; } else ждёт = к;
+  };
+  for (const р of Р) {
+    const ф = р.строки.filter(x => x.фото), о = р.строки.filter(x => !x.фото);
+    if (ф.length === 1 && !стоя) колонка(р.имя, 1, карта(ф[0]));
+    else if (ф.length) { сдать(); Ф.поровну(ф, КАРТ).forEach(l => кадры.push({ h: `<h2><span>${esc(р.имя)}</span></h2><div class="krt${стоя && l.length < 3 ? ' malo' : ''}">${l.map(карта).join('')}</div>`, n: l.length })); }
+    Ф.поровну(о, В_КОЛ).forEach(l => колонка(р.имя, l.length, `<div class="ryad" style="--n:${l.length}">${l.map(строка).join('')}</div>`));
+  }
+  сдать();
+  const фон = стоя ? 'ekran_v' : 'ekran';
+  document.body.innerHTML = кадры.map(к => `<section class="sl"><img class="v" src="../img/fon/${фон}_verh.webp" alt=""><img class="n" src="../img/fon/${фон}_niz.webp" alt="">${к.h}<span class="kaf">${esc(М.кафе || '')}${М.черновик ? ' · черновик' : ''}</span></section>`).join('');
+  await Promise.all([...document.images].map(i => i.decode().catch(() => {})));
+  /* длинное название уменьшаем, пока не поместится целиком: обрезанных названий на экране нет */
+  document.querySelectorAll('h2').forEach(h => { let f = стоя ? 76 : 62; while (f > 34 && (h.firstChild.offsetHeight > h.clientHeight - 12 * innerHeight / 1080 || h.firstChild.scrollWidth > h.clientWidth)) h.style.setProperty('--h', f -= 3); });
+  document.querySelectorAll('.s, .kart').forEach(e => { const b = e.querySelector('b'), т = e.querySelector('.t') || b, узко = () => т.scrollWidth > т.clientWidth + 1 || (e.matches('.s') ? т.offsetHeight > e.clientHeight : e.scrollHeight > e.clientHeight + 1 || b.offsetHeight > b.clientWidth * .5); let f = parseFloat(getComputedStyle(b).getPropertyValue('--f')) || (e.matches('.s') ? 42 : 44); while (узко() && f > 26) { f -= 2; e.style.setProperty('--f', f); if (f < 34) e.style.setProperty('--m', 23); } });
+  const сл = [...document.querySelectorAll('.sl')];
+  window.слайды = кадры.map(к => ({ сек: Math.min(12, Math.max(6, Math.round(4 + к.n * .55))) }));
+  window.слайд = i => сл.forEach((e, j) => e.classList.toggle('on', j === i)); window.слайд(0);
+  window.ГОТОВО = true;
+})();
+</script>
+</body>
+</html>

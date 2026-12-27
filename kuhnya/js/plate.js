@@ -21,7 +21,7 @@
     [/яблок|лимон|ягод|клюкв|вишн|банан|апельс|персик|ананас/, 'frukty'],
   ];
   const GROUPS = [[/мяс/, 'myaso'], [/птиц/, 'ptitsa'], [/рыб/, 'ryba'], [/молоч|сыр|яйц/, 'syr'], [/колбас/, 'kolbasa'], [/овощ/, 'ovoshchi'], [/тест/, 'testo'], [/фрукт|ягод/, 'frukty']];
-  const words = t => String(t || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim();
+  const words = RISUNKI.words;
   const pic = x => { const n = words(x.имя), g = words(K.store.get(x.продукт)?.группа); return (RULES.find(r => r[0].test(n)) || GROUPS.find(r => r[0].test(g)) || [0, 'ostalnoe'])[1]; };
   /* пометки поваров («п/ф», «нов», дата) в крупной подписи мешают; полное название — в таблице ниже */
   const plain = t => K.cap(String(t || '').replace(/(^|\s)(п\/ф|нов|л)\.?(?=\s|$)/gi, ' ').replace(/\s\d{2}[ .]\d{2}[ .]\d{2,4}/g, '').replace(/\sМ$/, '').replace(/\s+/g, ' ').trim()).replace(/\\/g, '/').replace(/,(?=[а-яё])/gi, ', ').replace(/\//g, '/\u200b').replace(/(^|\s)([а-яё]{1,2})\/\u200b(?=[а-яё]{1,2}(\s|$))/gi, '$1$2/\u2060') || t;
@@ -53,13 +53,7 @@
   K.pic = p => { const n = pic({ имя: p.имя, продукт: p.id }), no = n === 'ostalnoe' || /хоз|упак|посуд|инвент/i.test(p.группа || ''); return `<span class="pi" aria-hidden="true">${no ? '' : `<img src="${DIR}${n}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()">`}</span>`; };
 
   /* готовое блюдо: рисунок по названию, один на обе кухни. Нет рисунка — карточка как раньше, с кнопкой у состава */
-  const DISH = [
-    [/манты/, 'manty'], [/компот/, 'kompot_stakan'], [/(^| )морс( |$)/, 'mors'], [/бизнес ланч/, 'lanch'], [/^карт\S* пюре/, 'pyure'], [/треугольник/, 'treugolnik'], [/токмач|^лапша домашняя/, 'tokmach'], [/^плов/, 'plov'], [/губадия/, 'gubadiya'],
-    [/^капуст(а яз|ный салат)/, 'kapustnyi'], [/оливье/, 'olivye'], [/^самса/, 'samsa'], [/^(куриная котлета|котлета куриная)/, 'kotleta_kur'], [/^татарский суп/, 'tatarskiy_sup'], [/^борщ/, 'borshch'], [/^сельдь под шубой/, 'seld_shuba'], [/^кыстыб/, 'kystybyi'], [/^рис отварной/, 'ris'], [/^лагман \d/, 'lagman'], [/^цезарь/, 'tsezar'],
-    [/^паста с ветчиной/, 'pasta'], [/^тефтели/, 'tefteli'], [/горбуша/, 'gorbusha'], [/^свекла с/, 'svekla_orehi'], [/^запечен+ая телятина/, 'telyatina'], [/^солянка/, 'solyanka'], [/^макароны$/, 'makarony_garnir'], [/^(говяжья котлета|котлета говяж)/, 'kotleta_gov'], [/^пицца домашняя/, 'pizza_dom'], [/^гречка/, 'grechka'],
-    [/^сметанник/, 'smetannik'], [/^пельмени с бульоном/, 'pelmeni_bulon'], [/^шашлыки? из кур/, 'shashlyk_kur'], [/^мясо по татарски$/, 'myaso_tat'], [/^королевская ватрушка/, 'vatrushka'],
-  ];
-  K.dishPic = b => { const n = words(b.имя), r = DISH.find(r => r[0].test(n)); return r ? `img/dish/${r[1]}.webp` : null; };
+  K.DISHES = RISUNKI.list; K.dishPic = b => RISUNKI.find(b.имя);
   const TXT = el => el.classList.contains('hd') ? ['Разобрать блюдо', 'Собрать блюдо'] : ['Разобрать тарелку', 'Собрать тарелку'];
 
   K.plate = {

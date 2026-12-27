@@ -9,7 +9,7 @@
   const tried = () => { try { return JSON.parse(get('sessionStorage', TRY)); } catch (e) { return null; } };
 
   /* набранный ответ, приложенное фото и отмеченные блюда обновление стёрло бы — тогда ждём */
-  const hands = () => !!K.st.menu?.sel?.size || K.$$('textarea, input[type=text], input[type=password], input[type=file]').some(e => e.type === 'file' ? e.files.length : e.value.trim());
+  const hands = () => !!K.st.menu?.sel?.size || !!K.dirty?.() || K.$$('textarea, input[type=text], input[type=password], input[type=file]').some(e => e.type === 'file' ? e.files.length : e.value.trim() && e.value !== e.defaultValue);
   const later = () => touched || hands() || K.$('#dlg').open;
 
   const inside = () => {

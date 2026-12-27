@@ -87,6 +87,6 @@
   K.section({
     id: 'glavnaya', title: 'Главная', icon: 'home', tab: true, group: '',
     head: () => { const d = K.now(); return ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'][d.getDay()] + ', ' + K.dayLong(K.iso(d)); },
-    render: () => `<div class="home">${rings()}<div class="h-mid">${growth()}${week()}</div>${today()}</div>`,
+    render: () => `<div class="home">${rings()}<div class="h-mid">${growth()}${week()}</div>${today()}</div>`, after: () => K.menuWatch(),
   });
 })();

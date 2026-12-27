@@ -3,7 +3,7 @@
    load() отдаёт { recs, since } — записи {id, kind, data} и метку, с которой спрашивать новое; можно просто массив.
    Обновление — при открытии и по кнопке, без таймера. */
 K.store = {
-  source: null, recs: [], idx: {}, kinds: {}, at: null, since: 0, full: null, offline: false, busy: null,
+  source: null, recs: [], idx: {}, kinds: {}, at: null, since: 0, full: null, ver: null, offline: false, busy: null,
 
   set(recs) {
     this.recs = recs; this.idx = {}; this.kinds = {}; const cakes = K.cakes(recs);
@@ -21,14 +21,14 @@ K.store = {
   /* последние данные остаются в браузере, чтобы открыть сайт без связи; без «не спрашивать» — только до закрытия вкладки */
   disk() { return this.source?.temp ? sessionStorage : localStorage; },
   cacheKey() { return 'kuhnya.dannye.' + (this.source?.me || ''); },
-  save() { try { this.disk().setItem(this.cacheKey(), JSON.stringify({ at: this.at, since: this.since, full: this.full, recs: this.recs })); } catch (e) { /* не поместилось — работаем без копии */ } },
+  save() { try { this.disk().setItem(this.cacheKey(), JSON.stringify({ at: this.at, since: this.since, full: this.full, ver: this.ver, recs: this.recs })); } catch (e) { /* не поместилось — работаем без копии */ } },
   restore() {
-    try { const c = JSON.parse(this.disk().getItem(this.cacheKey())); if (c?.recs) { this.set(c.recs); this.at = c.at; this.since = c.since || 0; this.full = c.full || null; return true; } } catch (e) { /* копии нет */ }
+    try { const c = JSON.parse(this.disk().getItem(this.cacheKey())); if (c?.recs) { this.set(c.recs); this.at = c.at; this.since = c.since || 0; this.full = c.full || null; this.ver = c.ver || null; return true; } } catch (e) { /* копии нет */ }
     return false;
   },
   forget() {
     try { for (const d of [localStorage, sessionStorage]) Object.keys(d).filter(k => k.startsWith('kuhnya.dannye.')).forEach(k => d.removeItem(k)); } catch (e) { /* нечего */ }
-    this.set([]); this.at = this.full = null; this.since = 0; this.offline = false; this.busy = null;
+    this.set([]); this.at = this.full = this.ver = null; this.since = 0; this.offline = false; this.busy = null;
   },
 
   /* новый запрос не уходит, пока не вернулся прежний. Ответ 'pin' — вход больше не действует, 'vyshli' — человек уже вышел */
@@ -40,11 +40,11 @@ K.store = {
   },
   async pull() {
     const src = this.source, now = new Date().toISOString();
-    const t0 = Date.now(), all = !this.since || !this.full || Date.now() - Date.parse(this.full) > 7 * 864e5; // раз в неделю — всё заново
+    const t0 = Date.now(), all = !this.since || !this.full || this.ver !== K.VER || Date.now() - Date.parse(this.full) > 7 * 864e5; // раз в неделю и после обновления сайта — всё заново: новая версия может спрашивать виды записей, которых прежняя не знала
     try {
       const r = await src.load(this.recs, all ? 0 : this.since);
       if (this.source !== src) return 'vyshli';
-      this.set(r.recs || r); this.since = r.since || 0; if (all) this.full = now;
+      this.set(r.recs || r); this.since = r.since || 0; if (all) { this.full = now; this.ver = K.VER; }
       this.at = now; this.offline = false; this.save(); K.log?.('данные', `пришли за ${((Date.now() - t0) / 1000).toFixed(1)} с`, all ? 'все' : 'новое');
     } catch (e) {
       if (this.source !== src) return 'vyshli';
@@ -68,6 +68,11 @@ K.store = {
     if (this.source !== src) return r;
     this.set([...this.recs, { id: r.id, kind, data: { ...data, ...(r.data || {}) } }]); this.save();
     return r;
+  },
+  /* правка и пачка новых: list = [{ id?, data }], запись уходит целиком. Без id — новая */
+  async put(kind, list) {
+    const src = this.source, l = await src.put(kind, list); if (this.source !== src) return;
+    const m = new Map(this.recs.map(r => [r.id, r])); l.forEach(r => m.set(r.id, { id: r.id, kind, data: r.data })); this.set([...m.values()]); this.save();
   },
 };
 

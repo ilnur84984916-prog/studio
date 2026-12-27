@@ -49,7 +49,7 @@ K.route = force => {
 };
 /* показать новое, не сбивая человека: пока он в поле ввода — экран не трогаем */
 K.soft = () => {
-  if (!K.cur.sec || document.activeElement?.matches('#view input:not([type=checkbox]), #view select, #detail input')) return;
+  if (!K.cur.sec || document.activeElement?.matches('#view input:not([type=checkbox]), #view select, #detail input, #detail select, #detail textarea')) return;
   const b = K.$('#detail'), y = b.scrollTop; K.route(true); b.scrollTop = y;
 };
 K.scroller = () => matchMedia('(min-width:1024px)').matches ? K.$('#main') : document.scrollingElement;
@@ -67,7 +67,7 @@ K.paint = (sel, html) => { const e = K.$(sel); if (e) { e.innerHTML = html; K.dr
 K.mark = () => K.$$('[data-row]').forEach(r => r.classList.toggle('on', r.dataset.row === K.cur.id));
 
 K.showDetail = (sec, id) => {
-  const box = K.$('#detail'), was = !box.hidden, rec = id && sec.detail ? K.store.get(id) : null;
+  const box = K.$('#detail'), was = !box.hidden, rec = id && sec.detail ? sec.find ? sec.find(id) : K.store.get(id) : null;
   K.cur.id = rec ? id : null;
   document.body.classList.toggle('with-detail', !!rec);
   box.hidden = !rec; K.$('#scrim').hidden = !rec;
@@ -79,7 +79,7 @@ K.showDetail = (sec, id) => {
   K.mark();
 };
 K.acts['close-detail'] = () => K.back('#/' + (K.cur.sec.path?.() || K.cur.sec.id));
-K.redrawDetail = () => { const r = K.cur.id && K.store.get(K.cur.id); if (r) { const b = K.$('#detail'), y = b.scrollTop; K.showDetail(K.cur.sec, K.cur.id); b.scrollTop = y; } };
+K.redrawDetail = () => { const s = K.cur.sec, r = K.cur.id && (s.find ? s.find(K.cur.id) : K.store.get(K.cur.id)); if (r) { const b = K.$('#detail'), y = b.scrollTop; K.showDetail(K.cur.sec, K.cur.id); b.scrollTop = y; } };
 
 const item = (s, cur) => `<a href="#/${s.id}" data-nav="${s.id}" ${s === cur ? 'aria-current="page"' : ''}>${K.ic(s.icon)}<span>${s.short || s.title}</span>${s.badge?.() ? `<em>${s.badge()}</em>` : ''}</a>`;
 K.nav = () => {
@@ -106,6 +106,7 @@ K.top = () => {
 K.note = () => {
   const s = K.store;
   K.$('#note').innerHTML = s.offline && s.recs.length ? `<div class="note">${K.ic('clock')}<span>Нет связи. Показываю последние данные${s.at ? ' — от ' + K.stamp(s.at) : ''}.</span></div>` : K.verNote();
+  if (s.recs.length && K.cur.sec === K.sections[0]) K.$('#note').innerHTML += K.menuOld();
 };
 K.acts.refresh = async el => {
   el.classList.add('spin'); const end = await K.store.refresh();

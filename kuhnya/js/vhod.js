@@ -42,8 +42,9 @@
   };
 
   /* историю действий сайт только пишет; качать её на телефон незачем */
-  const kinds = () => [...new Set(['svodka', 'blyudo', 'dengi', 'produkt', 'korzina', 'nedelya', 'chelovek', 'delo', 'zamech', 'obsluzh', 'pechat', 'sdelano', 'otvet', ...K.sections.flatMap(s => s.kinds || [])])];
+  const kinds = () => [...new Set(['svodka', 'blyudo', 'dengi', 'produkt', 'korzina', 'nedelya', 'chelovek', 'delo', 'zamech', 'obsluzh', 'pechat', 'sdelano', 'otvet', 'menyu', 'cena', 'rolik', 'sosed', 'sosed_cena', 'ideya', 'iftar', 'soobshchenie', ...K.sections.flatMap(s => s.kinds || [])])];
 
+  const PRE = { pechat: 'r', sdelano: 's', otvet: 'a', rolik: 'v', menyu: 'm', soobshchenie: 'x', ideya: 'i' }, newId = kind => `${PRE[kind] || kind}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}`;
   const source = ({ pin, me, temp }, voshli) => {
     const tries = {}; // повтор после обрыва идёт под тем же номером, чтобы запись не задвоилась
     return {
@@ -64,7 +65,7 @@
         }
       },
       async create(kind, data, file) {
-        const key = JSON.stringify([kind, data]), id = tries[key] ||= `${{ pechat: 'r', sdelano: 's', otvet: 'a' }[kind] || kind}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, more = {};
+        const key = JSON.stringify([kind, data]), id = tries[key] ||= newId(kind), more = {};
         if (file) { const b = await shrink(file); more.фото = (await call(pin, 'file', { name: `${id}.${b.type === 'image/jpeg' ? 'jpg' : (file.name.split('.').pop() || 'img')}`, mime: b.type || 'application/octet-stream', data: await base64(b) })).file.id; }
         const o = await call(pin, 'put', { records: [{ id, kind, data: { ...data, ...more } }] });
         if (o.full) throw fail('full');
@@ -72,6 +73,17 @@
         delete tries[key];
         return { id, data: more };
       },
+      /* номера новым записям даём один раз: повтор после обрыва не заведёт блюда дважды */
+      async put(kind, list) {
+        list.forEach((r, i) => { r.id ||= tries[JSON.stringify([kind, r.data])] ||= newId(kind) + i.toString(36); });
+        for (let i = 0; i < list.length; i += 100) {
+          const l = list.slice(i, i + 100), o = await call(pin, 'put', { records: l.map(({ id, data }) => ({ id, kind, data })) }), got = new Set((o.saved || []).map(s => s.id));
+          if (o.full) throw fail('full'); if (l.some(r => !got.has(r.id))) throw fail('prava');
+        }
+        list.forEach(r => { delete tries[JSON.stringify([kind, r.data])]; }); return list;
+      },
+      /* разрешено ли сайту создавать записи этого вида: правила ведут не здесь */
+      async may(kind) { const r = (await call(pin, 'info')).rules || {}; return ['хозяин', 'все', 'люди'].includes((r.виды?.[kind] || r.обычно || {}).пишут); },
       async log(id, data, leaving) { const o = await call(pin, 'put', { records: [{ id, kind: 'istoriya', data }] }, !!leaving); if (o.full) throw fail('full'); if (!o.saved?.some(s => s.id === id)) throw fail('prava'); },
       async photo(id) { const o = await call(pin, 'fileget', { file: id }); if (!/^image\//.test(o.mime || '')) throw fail('server'); return `data:${o.mime};base64,${o.data}`; },
     };
