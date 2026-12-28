@@ -2,6 +2,7 @@
    Новый раздел (шаги 2–4) = свой файл с K.section({...}); в меню он появится сам, когда в данных есть его записи. */
 K.section = s => K.sections.push(s);
 K.open = s => (!s.kinds || K.store.has(...s.kinds)) && (!s.when || s.when());
+K.first = () => K.sections.find(K.open) || K.sections[0]; // у кого нет блюд, тот начинает со своего раздела
 K.cur = { sec: null, id: null };
 
 /* у каждого экрана в истории браузера свой номер и «откуда пришли»: по нему кнопка «назад» и стрелка в карточке возвращают ровно туда */
@@ -28,7 +29,7 @@ K.go = (sec, id) => { location.hash = '#/' + sec + (id ? '/' + encodeURIComponen
 
 K.parseHash = () => {
   const [sec, id] = location.hash.replace(/^#\/?/, '').split('/');
-  const s = K.sections.find(x => x.id === sec && K.open(x)) || K.sections[0];
+  const s = K.sections.find(x => x.id === sec && K.open(x)) || K.first();
   return { sec: s, id: s.id === sec && id ? decodeURIComponent(id) : null };
 };
 
@@ -99,14 +100,14 @@ K.acts.more = () => {
 
 K.top = () => {
   const s = K.cur.sec, up = K.store.get('svodka')?.обновлено;
-  K.$('#top').innerHTML = `<div><h1>${s.head ? s.head() : s.title}</h1><p>${[up && `Данные от ${K.stamp(up)}`, s === K.sections[0] && `версия ${K.VER}`].filter(Boolean).join(' · ')}${K.store.source?.demo ? ' <span class="demo">числа придуманные</span>' : ''}</p></div>
+  K.$('#top').innerHTML = `<div><h1>${s.head ? s.head() : s.title}</h1><p>${[up && `Данные от ${K.stamp(up)}`, s === K.first() && `версия ${K.VER}`].filter(Boolean).join(' · ')}${K.store.source?.demo ? ' <span class="demo">числа придуманные</span>' : ''}</p></div>
     <button type="button" class="btn ghost" data-act="refresh" aria-label="Обновить">${K.ic('refresh')}<span class="wide">Обновить</span></button>`;
   document.title = s.title + ' — Платформа кухни';
 };
 K.note = () => {
   const s = K.store;
   K.$('#note').innerHTML = s.offline && s.recs.length ? `<div class="note">${K.ic('clock')}<span>Нет связи. Показываю последние данные${s.at ? ' — от ' + K.stamp(s.at) : ''}.</span></div>` : K.verNote();
-  if (s.recs.length && K.cur.sec === K.sections[0]) K.$('#note').innerHTML += K.menuOld();
+  if (s.recs.length && K.cur.sec === K.sections[0] && s.has('blyudo')) K.$('#note').innerHTML += K.menuOld();
 };
 K.acts.refresh = async el => {
   el.classList.add('spin'); const end = await K.store.refresh();
