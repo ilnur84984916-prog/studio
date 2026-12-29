@@ -96,6 +96,8 @@ const P = {
   shop: '<path d="M4 9.500V20h16V9.500M3 9l2-5h14l2 5c0 1.500-1.200 2.500-3 2.500S15 10.500 15 9c0 1.500-1.200 2.500-3 2.500S9 10.500 9 9c0 1.500-1.200 2.500-3 2.500S3 10.500 3 9z"/><path d="M10 20v-5h4v5"/>',
   idea: '<path d="M9 17.500h6M10 20.500h4"/><path d="M8.700 14.500A6 6 0 1 1 15.300 14.500c-.5.400-.8.900-.8 1.500v1.500h-5V16c0-.6-.3-1.100-.8-1.500z"/>',
   crescent: '<path d="M17.500 16.500A7.500 7.500 0 1 1 13 4.200a6.200 6.200 0 1 0 4.500 12.300z"/><path d="m18 5.200.9 1.900 2.100.3-1.500 1.500.3 2.100-1.800-1-1.900 1 .4-2.100-1.500-1.500 2.100-.3z"/>',
+  calc: '<rect x="4.500" y="3" width="15" height="18" rx="2.500"/><path d="M8 7h8v3.500H8zM8.500 14h.01M12 14h.01M15.500 14h.01M8.500 17.500h.01M12 17.500h.01M15.500 17.500h.01"/>',
+  pot: '<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.500 12.500H5M19 12.500h2.500M4 10h16"/><path d="M9 7c-1-1 1-2 0-3.500M13.500 7c-1-1 1-2 0-3.500"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', again: '<path d="M4.500 12a7.500 7.500 0 1 0 2.500-5.600L4.500 9M4.500 4v5h5"/>',
   flag: '<path d="M6 21V4h11l-2 4 2 4H6"/>', bang: '<path d="M12 4.500v9.500"/><path d="M12 19h.01" stroke-width="3"/>',
   prev: '<path d="m14.500 6-6 6 6 6"/>', next: '<path d="m9.500 6 6 6-6 6"/>',
 };
@@ -157,13 +159,12 @@ K.dialog = html => { const d = K.$('#dlg'); d.innerHTML = html; if (!d.open) d.s
 K.calm = () => document.documentElement.dataset.calm === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 K.closeDialog = () => { const d = K.$('#dlg'); if (d.open) d.close(); };
 K.acts['dlg-close'] = K.closeDialog;
-K.acts.copy = async el => {
-  const v = el.dataset.v;
+K.clip = async v => {
   try { await navigator.clipboard.writeText(v); } catch (e) {
     const t = document.createElement('textarea'); t.value = v; document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
   }
-  K.toast('Скопировано: ' + v);
 };
+K.acts.copy = async el => { await K.clip(el.dataset.v); K.toast('Скопировано: ' + el.dataset.v); };
 
 /* подсказка у графиков: мышь и касание */
 (() => {

@@ -80,10 +80,13 @@
   };
 
   /* блюда двух кухонь — два файла */
-  const files = j => (Array.isArray(j.ссылки) && j.ссылки.length ? j.ссылки : [j.ссылка]).map(u => typeof u === 'string' ? u : u?.ссылка).filter(u => /^https?:\/\//.test(u || ''));
+  const files = j => (Array.isArray(j.ссылки) && j.ссылки.length ? j.ссылки : [j.ссылка]).map(u => typeof u === 'string' ? { u } : { u: u?.ссылка, k: K.KUH[u?.кухня] }).filter(x => /^https?:\/\//.test(x.u || ''));
+  /* подпись кнопки: кухня — если она записана; нет — номер, а рядом сказано, чьи это файлы */
+  const fileName = (x, i, a) => x.k ? `Открыть «${K.esc(x.k)}»` : `Открыть файл${a.length > 1 ? ' ' + (i + 1) : ''}`;
+  const whose = (j, f) => { const k = [...new Set((j.блюда || []).map(i => K.store.get(i)?.кухня).filter(Boolean))].map(x => K.KUH[x] || x); return f.length > 1 && f.some(x => !x.k) && k.length > 1 ? `отдельно ${k.map(x => `«${K.esc(x)}»`).join(' и ')}` : ''; };
   const jobs = () => {
-    const j = [...K.store.all('pechat')].sort((a, b) => a.id < b.id ? -1 : 1).at(-1); if (!j) return '';
-    return `<p class="job">${K.ic('print')}<span>Последняя печать: ${K.count((j.блюда || []).length, K.BL)} · ${{ готово: 'готово', ошибка: 'не вышло' + (j.почему ? ': ' + K.esc(j.почему) : '') }[j.статус] || 'готовится'}</span>${files(j).map((u, i, a) => `<a class="lnk" href="${K.esc(u)}" target="_blank" rel="noopener">Открыть файл${a.length > 1 ? ' ' + (i + 1) : ''}</a>`).join('')}</p>`;
+    const j = [...K.store.all('pechat')].sort((a, b) => a.id < b.id ? -1 : 1).at(-1); if (!j) return ''; const f = files(j), w = whose(j, f);
+    return `<p class="job">${K.ic('print')}<span>Последняя печать: ${K.count((j.блюда || []).length, K.BL)} · ${{ готово: 'готово', ошибка: 'не вышло' + (j.почему ? ': ' + K.esc(j.почему) : '') }[j.статус] || 'готовится'}${w ? ', ' + w : ''}</span>${f.map((x, i, a) => `<a class="lnk" href="${K.esc(x.u)}" target="_blank" rel="noopener">${fileName(x, i, a)}</a>`).join('')}</p>`;
   };
 
   const refresh = () => {
@@ -131,7 +134,7 @@
     const j = K.store.get(id), box = K.$('#dlg').open && K.$(`#pr-wait[data-v="${id}"]`), ok = j?.статус === 'готово', bad = j?.статус === 'ошибка', f = j ? files(j) : [];
     const say = bad ? `Не вышло${j.почему ? ': ' + j.почему : ''}` : !ok ? 'Ещё готовится. Загляните в «Меню» чуть позже и нажмите «Обновить»' : own ? 'Файл готов' : 'Отправлено на печать';
     K.soft();
-    if (box) { K.$('#dlg h2').textContent = ok ? 'Файл готов' : bad ? 'Не вышло' : 'Ещё готовится'; box.innerHTML = f.length ? f.map((u, i) => `<a class="btn" href="${K.esc(u)}" target="_blank" rel="noopener">${K.ic('print')} Открыть файл${f.length > 1 ? ' ' + (i + 1) : ''}</a>`).join('') : `<p>${K.esc(say)}.</p>`; }
+    if (box) { K.$('#dlg h2').textContent = ok ? 'Файл готов' : bad ? 'Не вышло' : 'Ещё готовится'; const w = j ? whose(j, f) : ''; box.innerHTML = f.length ? (w ? `<p class="mut">Файлов ${f.length}: ${w}.</p>` : '') + f.map((x, i, a) => `<a class="btn" href="${K.esc(x.u)}" target="_blank" rel="noopener">${K.ic('print')} ${fileName(x, i, a)}</a>`).join('') : `<p>${K.esc(say)}.</p>`; }
     else K.toast(say + (own && ok ? ' — ссылка в «Меню»' : ''));
   };
   const send = async (el, to) => {
@@ -169,7 +172,7 @@
     const part = b.цвет === 'krasnyi' && K.has(b.себестоимость); // посчитано не всё: цены или заготовки не хватает
     return `<div class="card">${K.plate.hero(b)}<h2 class="d-name">${K.esc(b.имя)}</h2><p class="mut">${K.esc(K.KUH[b.кухня] || b.кухня)} · ${K.esc(b.группа)}</p>
         <p class="tags">${K.chip(b.цвет)}${costly(b)}${b.вид ? `<span class="tag">${K.esc(b.вид)}</span>` : ''}${reprint(b)}</p><p class="mut sm">${K.COL[b.цвет]?.full || ''}${b.печать?.когда ? ` · напечатано ${K.day(b.печать.когда)}` : ''}${b.повар?.кто ? ` · проверил ${K.esc(K.store.get(b.повар.кто)?.имя || b.повар.кто)}${b.повар.когда ? ' ' + K.day(b.повар.когда) : ''}` : ''}</p>
-        <div class="facts"><div><small>Цена</small><b>${K.rub(b.цена)}</b></div><div><small>Себестоимость${part ? ', не вся' : ''}</small><b>${K.rub(b.себестоимость, 1)}</b></div><div><small>Остаётся с порции</small><b>${K.rub(left)}</b></div><div><small>Доля продуктов</small><b>${K.pct(share)}</b></div></div>
+        <div class="facts"><div><small>Цена${b.цена_за ? `, ${K.perName(...b.цена_за)}` : ''}</small><b>${K.rub(b.цена)}</b></div><div><small>Себестоимость${part ? ', не вся' : ''}</small><b>${K.rub(b.себестоимость, 1)}</b></div><div><small>Остаётся с порции</small><b>${K.rub(left)}</b></div><div><small>Доля продуктов</small><b>${K.pct(share)}</b></div></div>
         <button type="button" class="btn full" data-act="print-one" data-v="${K.esc(b.id)}">${K.ic('print')} Напечатать</button></div>
       ${b.проверить ? `<div class="card miss warm"><h3>Этой себестоимости пока верить нельзя</h3><p>${K.esc(K.cap(b.проверить))}.</p></div>` : ''}
       ${(b.не_хватает || []).length ? `<div class="card miss"><h3>Чего не хватает</h3><ul>${b.не_хватает.map(x => `<li>${K.esc(x)}</li>`).join('')}</ul></div>` : ''}
@@ -177,7 +180,7 @@
       ${parts.length ? `<div class="card"><h3>Состав порции</h3>${K.plate ? K.plate.button(b) : ''}${priced.length ? K.donut(slices, `<b>${K.rub(priced.reduce((s, x) => s + x.сумма, 0))}</b>${K.has(b.себестоимость) ? 'в порции' : 'пока известно'}`) : ''}
         <table class="mini"><thead><tr><th>Продукт</th><th class="r">Брутто</th><th class="r">Нетто</th><th class="r">Сумма</th></tr></thead><tbody>${table.map(x => `<tr><td><i class="sw ${color(x)}"></i>${x.продукт && K.store.get(x.продукт) ? `<a class="lnk" href="#/produkty/${K.esc(x.продукт)}">${K.esc(x.имя)}</a>` : K.esc(x.имя)}${x.заготовка ? '<small class="mut zg">заготовка</small>' : ''}</td><td class="r">${K.has(x.брутто) ? `${K.num(x.брутто, 1)} ${K.esc(x.ед || '')}` : '—'}</td><td class="r">${K.has(x.нетто) ? K.num(x.нетто, 1) : '—'}</td><td class="r">${K.has(x.сумма) ? K.rub(x.сумма, 1) : '<span class="nd">нет цены</span>'}</td></tr>`).join('')}</tbody></table></div>` : `<div class="card"><h3>Состав порции</h3><p class="mut">${b.вид ? `Состава здесь нет: ${K.esc(b.вид)}.` : 'Калькуляции пока нет, поэтому нет и состава.'}</p></div>`}
       ${K.has(b.себестоимость) && !b.проверить ? `<div class="card"><h3>Если цена будет…</h3>${part ? '<p class="mut sm">Посчитаны не все продукты — на деле останется меньше.</p>' : ''}<div id="whatif">${whatIf(b, start)}</div><input class="range" type="range" min="${lo}" max="${hi}" step="5" value="${start}" data-input="menu-price" data-id="${K.esc(b.id)}" aria-label="Новая цена"><p class="mut sm">Просто прикинуть: ничего не сохраняется.</p></div>` : ''}
-      ${money.length ? `<div class="card"><h3>Продажи</h3>${money.map(m => `<p class="mut sm">${K.cap(K.perName(m.с, m.по))}${K.has(m.в_месяц) ? ` · примерно ${K.num(m.в_месяц)} в месяц` : ''}${m.под_заказ ? ' · под заказ' : ''}</p><div class="facts three"><div><small>Продано</small><b>${K.has(m.продано) ? K.num(m.продано) : K.ND}</b></div><div><small>Выручка</small><b>${K.rub(m.выручка)}</b></div><div><small>Прибыль</small><b>${K.rub(m.прибыль)}</b></div></div>`).join('')}</div>` : ''}`;
+      ${K.priceLog(b.id)}${money.length ? `<div class="card"><h3>Продажи</h3>${money.map(m => `<p class="mut sm">${K.cap(K.perName(m.с, m.по))}${K.has(m.в_месяц) ? ` · примерно ${K.num(m.в_месяц)} в месяц` : ''}${m.под_заказ ? ' · под заказ' : ''}</p><div class="facts three"><div><small>Продано</small><b>${K.has(m.продано) ? K.num(m.продано) : K.ND}</b></div><div><small>Выручка</small><b>${K.rub(m.выручка)}</b></div><div><small>Прибыль</small><b>${K.rub(m.прибыль)}</b></div></div>`).join('')}</div>` : ''}`;
   };
 
   K.section({

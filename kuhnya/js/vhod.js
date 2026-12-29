@@ -42,17 +42,19 @@
   };
 
   /* историю действий сайт только пишет; качать её на телефон незачем */
-  const kinds = () => [...new Set(['svodka', 'blyudo', 'dengi', 'produkt', 'korzina', 'nedelya', 'chelovek', 'delo', 'zamech', 'obsluzh', 'pechat', 'sdelano', 'otvet', 'menyu', 'cena', 'rolik', 'sosed', 'sosed_cena', 'ideya', 'iftar', 'soobshchenie', ...K.sections.flatMap(s => s.kinds || [])])];
+  const kinds = () => [...new Set(['svodka', 'blyudo', 'dengi', 'produkt', 'korzina', 'nedelya', 'chelovek', 'delo', 'zamech', 'obsluzh', 'pechat', 'sdelano', 'otvet', 'menyu', 'cena', 'rolik', 'sosed', 'sosed_cena', 'ideya', 'iftar', 'nabor', 'soobshchenie', ...K.sections.flatMap(s => s.kinds || [])])];
 
-  const PRE = { pechat: 'r', sdelano: 's', otvet: 'a', rolik: 'v', menyu: 'm', soobshchenie: 'x', ideya: 'i' }, newId = kind => `${PRE[kind] || kind}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}`;
+  const PRE = { pechat: 'r', sdelano: 's', otvet: 'a', rolik: 'v', menyu: 'm', soobshchenie: 'x', ideya: 'i', nabor: 'nb' }, newId = kind => `${PRE[kind] || kind}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}`;
   const source = ({ pin, me, temp }, voshli) => {
     const tries = {}; // повтор после обрыва идёт под тем же номером, чтобы запись не задвоилась
     return {
       me, temp, voshli, files: true, exit: true,
-      async load(old, since) {
+      /* only — тяжёлые виды по одному (K.extra); без него — всё, что нужно остальному сайту */
+      async load(old, since, only) {
+        const kinds_ = only || kinds();
         const map = new Map(since ? old.map(r => [r.id, r]) : []), seen = new Map();
         for (let from = since || 0, whole = false; ;) {
-          const o = await call(pin, 'get', whole ? { since: from, kinds: kinds() } : { since: from, limit: PAGE, kinds: kinds() });
+          const o = await call(pin, 'get', whole ? { since: from, kinds: kinds_ } : { since: from, limit: PAGE, kinds: kinds_ });
           let fresh = 0;
           for (const r of o.records || []) {
             if (seen.get(r.id) === r._u) continue;
@@ -82,9 +84,12 @@
         }
         list.forEach(r => { delete tries[JSON.stringify([kind, r.data])]; }); return list;
       },
+      async remove(kind, id) { const o = await call(pin, 'put', { records: [{ id, kind, _del: true }] }); if (!o.saved?.some(s => s.id === id)) throw fail('prava'); },
       /* разрешено ли сайту создавать записи этого вида: правила ведут не здесь */
       async may(kind) { const r = (await call(pin, 'info')).rules || {}; return ['хозяин', 'все', 'люди'].includes((r.виды?.[kind] || r.обычно || {}).пишут); },
       async log(id, data, leaving) { const o = await call(pin, 'put', { records: [{ id, kind: 'istoriya', data }] }, !!leaving); if (o.full) throw fail('full'); if (!o.saved?.some(s => s.id === id)) throw fail('prava'); },
+      /* файл для просмотра на странице: лист меню или ролик */
+      async file(id) { const o = await call(pin, 'fileget', { file: id }); if (!/^(image\/(webp|jpeg|png)|video\/mp4)$/.test(o.mime || '')) throw fail('server'); const s = atob(o.data), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new Blob([b], { type: o.mime }); },
       async photo(id) { const o = await call(pin, 'fileget', { file: id }); if (!/^image\//.test(o.mime || '')) throw fail('server'); return `data:${o.mime};base64,${o.data}`; },
     };
   };
@@ -127,8 +132,8 @@
 
   /* выход стирает на устройстве и PIN, и копию данных */
   K.logout = msg => {
-    K.logEnd?.(); K.store.forget(); K.store.source = null; wipe(); K.closeDialog();
-    K.cur = { sec: null, id: null }; K.$('#detail').hidden = true; K.$('#detail').innerHTML = ''; K.$('#scrim').hidden = true; K.$('#dock').hidden = true; K.$('#top').innerHTML = '';
+    K.logEnd?.(); K.mediaForget?.(); K.store.forget(); K.store.source = null; wipe(); K.closeDialog();
+    K.cur = { sec: null, id: null }; K.$('#detail').hidden = true; K.$('#detail').innerHTML = ''; K.$('#scrim').hidden = true; K.$('#dock').hidden = true; K.big(false); K.$('#top').innerHTML = '';
     document.body.classList.remove('with-detail', 'with-dock'); K.start(msg);
   };
   K.acts['exit-yes'] = () => K.logout();

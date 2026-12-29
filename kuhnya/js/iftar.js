@@ -47,6 +47,8 @@
       ${(r.сеты || []).length ? `<div class="rows in">${r.сеты.map(s => `<div class="row"><span><b>${K.esc(s.имя || 'Сет')}</b>${s.входит ? `<small>${K.txt(s.входит)}</small>` : ''}</span>${K.has(s.цена) ? `<b>${K.rub(s.цена)}</b>` : ''}</div>`).join('')}</div>` : ''}
       ${r.входит ? `<p><span class="mut">Входит:</span> ${K.txt(r.входит)}</p>` : ''}${r.условия ? `<p><span class="mut">Условия:</span> ${K.txt(r.условия)}</p>` : ''}${(r.адреса || []).length ? `<p><span class="mut">Где:</span> ${r.адреса.map(K.esc).join('; ')}</p>` : ''}<p class="sm">${source(r)}${r.смотрели ? `<span class="mut"> · смотрели ${K.day(r.смотрели)}</span>` : ''}</p></div>`;
 
+  K.ift = { all: groups, range, mid, past, za, links, source }; // «Собрать набор» ставит нашу цену между ними
+
   K.section({
     id: ID, title: 'Ифтар', icon: 'crescent', kinds: ['iftar'], group: 'Кухня', head: () => 'Ифтар у соседей', detailTitle: 'Ифтар',
     find: id => groups().find(x => x.id === id) || null, reset() { K.st.iftar = null; },

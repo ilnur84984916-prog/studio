@@ -45,9 +45,27 @@ K.route = force => {
     sec.after?.(); K.drawCharts(K.$('#view'));
     box.scrollTop = y;
   }
+  K.big(!!sec.big?.());
   K.showDetail(sec, id);
   K.dock();
 };
+/* страница на весь экран — карта на кухню: без меню сайта, и экран не гаснет, пока она открыта. Браузер так не умеет — просто погаснет как обычно */
+(() => {
+  let want = false, lock = null, asking = false;
+  const hold = async () => {
+    if (!want || lock || asking || document.hidden || !navigator.wakeLock) return; asking = true;
+    try { const l = await navigator.wakeLock.request('screen'); if (want) { lock = l; l.addEventListener('release', () => { if (lock === l) lock = null; }); } else l.release(); } catch (e) { /* не дали — не страшно */ } finally { asking = false; }
+  };
+  K.big = on => { document.body.classList.toggle('kk-on', on); want = on; if (on) hold(); else if (lock) { lock.release().catch(() => {}); lock = null; } };
+  document.addEventListener('visibilitychange', hold);
+})();
+
+/* напечатать кусок, а не весь экран */
+K.printOut = html => {
+  let e = K.$('#print'); if (!e) { e = document.createElement('div'); e.id = 'print'; document.body.append(e); }
+  e.innerHTML = html; document.body.classList.add('printing'); addEventListener('afterprint', () => { document.body.classList.remove('printing'); e.innerHTML = ''; }, { once: true }); window.print();
+};
+
 /* показать новое, не сбивая человека: пока он в поле ввода — экран не трогаем */
 K.soft = () => {
   if (!K.cur.sec || document.activeElement?.matches('#view input:not([type=checkbox]), #view select, #detail input, #detail select, #detail textarea')) return;
@@ -113,6 +131,7 @@ K.acts.refresh = async el => {
   el.classList.add('spin'); const end = await K.store.refresh();
   if (end === 'vyshli') return;
   if (end === 'pin') { K.logout('Этот PIN больше не действует. Введите новый.'); return; }
+  await K.cur.sec?.again?.();
   K.route(true);
   K.toast(K.store.offline ? 'Нет связи — показаны последние данные' : 'Обновлено'); K.verCheck(true);
 };
@@ -149,5 +168,5 @@ document.addEventListener('input', e => { const f = K.inputs[e.target.dataset?.i
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !K.$('#dlg').open && K.cur.id) K.acts['close-detail']();
 });
-addEventListener('hashchange', () => { if (K.store.recs.length) K.route(); });
+addEventListener('hashchange', () => { if (K.store.recs.length || K.extra.has('karta')) K.route(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (K.cur.sec) K.nav(); K.themeColor(); });

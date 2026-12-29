@@ -13,6 +13,18 @@ K.store = {
       if (r.kind === 'blyudo') { x.имя = K.cap(x.имя); x.группа = K.grp(x.кухня, x.группа); x.группа = K.bake(x, cakes); x.раздел = K.sectOf(x).id; if (x.состав) x.состав = x.состав.map(p => ({ ...p, имя: K.cap(p.имя) })); } // в таблице повара пишут и так, и так
       this.idx[r.id] = x; (this.kinds[r.kind] ||= []).push(x);
     }
+    this.till();
+  },
+  /* «цена» блюда бывает средней за несколько месяцев, в которые её поднимали. Пока у блюда нет «цена_от» (дата настоящей цены), берём ценник из последнего месяца продаж.
+     Ценник не целый — цену меняли посреди этого месяца, какой она стала, не видно: оставляем как есть */
+  till() {
+    const last = {};
+    for (const d of this.all('dengi')) { if (!d.с || !d.по || d.с.slice(0, 7) !== d.по.slice(0, 7)) continue; const b = d.блюдо || d.id.replace(/^d_([^_]+).*$/, 'b_$1'); if (!last[b] || last[b].по < d.по) last[b] = d; }
+    for (const [id, d] of Object.entries(last)) {
+      const x = this.idx[id]; if (!x || x.kind !== 'blyudo' || x.цена_от || !(d.ценник > 0) || !Number.isInteger(d.ценник)) continue;
+      x.цена_за = [d.с, d.по]; if (x.цена === d.ценник) continue;
+      x.цена_была = x.цена ?? null; x.цена = d.ценник; if (K.has(x.доля) && K.has(x.себестоимость)) { x.доля = x.себестоимость / x.цена; if (x.доля < .35) x.дорогое = false; }
+    }
   },
   all(kind) { return this.kinds[kind] || []; },
   get(id) { return this.idx[id]; },
@@ -28,7 +40,7 @@ K.store = {
   },
   forget() {
     try { for (const d of [localStorage, sessionStorage]) Object.keys(d).filter(k => k.startsWith('kuhnya.dannye.')).forEach(k => d.removeItem(k)); } catch (e) { /* нечего */ }
-    this.set([]); this.at = this.full = this.ver = null; this.since = 0; this.offline = false; this.busy = null;
+    K.extra.box = {}; this.set([]); this.at = this.full = this.ver = null; this.since = 0; this.offline = false; this.busy = null;
   },
 
   /* новый запрос не уходит, пока не вернулся прежний. Ответ 'pin' — вход больше не действует, 'vyshli' — человек уже вышел */
@@ -73,6 +85,37 @@ K.store = {
   async put(kind, list) {
     const src = this.source, l = await src.put(kind, list); if (this.source !== src) return;
     const m = new Map(this.recs.map(r => [r.id, r])); l.forEach(r => m.set(r.id, { id: r.id, kind, data: r.data })); this.set([...m.values()]); this.save();
+  },
+  async remove(kind, id) {
+    const src = this.source; await src.remove(kind, id); if (this.source !== src) return;
+    this.set(this.recs.filter(r => r.id !== id)); this.save();
+  },
+};
+
+/* Рецепты заготовок и карты для кухни: их много, а нужны они на двух страницах. Грузятся при открытии этих страниц и по «Обновить»,
+   лежат на устройстве отдельной копией — карта открывается и без связи */
+K.extra = {
+  box: {},
+  of(kind) { return this.box[kind] ||= { recs: [], idx: {}, since: 0, full: null, at: null, fresh: false, offline: false, busy: null, read: false }; },
+  key(kind) { return `kuhnya.dannye.${K.store.source?.me || ''}.${kind}`; },
+  put(b, recs) { b.recs = recs; b.idx = Object.fromEntries(recs.map(r => [r.id, r.data])); },
+  /* копия с устройства — сразу, до ответа хранилища */
+  kept(kind) {
+    const b = this.of(kind); if (b.read || !K.store.source) return b; b.read = true;
+    try { const c = JSON.parse(K.store.disk().getItem(this.key(kind))); if (c?.recs) { this.put(b, c.recs); b.since = c.ver === K.VER ? c.since || 0 : 0; b.full = c.full; b.at = c.at; } } catch (e) { /* копии нет */ } return b;
+  },
+  has(kind) { return this.kept(kind).recs.length > 0; },
+  need(kind, again) {
+    const b = this.kept(kind), src = K.store.source; if (!src || (b.fresh && !again)) return Promise.resolve(b);
+    return b.busy ||= (async () => {
+      const all = !b.since || !b.full || Date.now() - Date.parse(b.full) > 7 * 864e5, now = new Date().toISOString();
+      try {
+        const r = await src.load(b.recs, all ? 0 : b.since, [kind]); if (K.store.source !== src) return b;
+        this.put(b, (r.recs || r).filter(x => x.kind === kind)); b.since = r.since || 0; if (all) b.full = now; b.at = now; b.fresh = true; b.offline = false;
+        try { K.store.disk().setItem(this.key(kind), JSON.stringify({ recs: b.recs, since: b.since, full: b.full, at: b.at, ver: K.VER })); } catch (e) { /* не поместилось — без копии */ }
+      } catch (e) { if (K.store.source === src) b.offline = true; }
+      return b;
+    })().finally(() => { b.busy = null; });
   },
 };
 
