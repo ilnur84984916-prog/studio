@@ -132,5 +132,5 @@
   /* до 5 % в любую сторону — «как у соседей» */
   const verdict = v => !v.p || v.m === null ? '' : v.p[1] < v.m * .95 ? '<span class="tag ok">мы дешевле</span>' : v.p[0] > v.m * 1.05 ? '<span class="tag warm">мы дороже</span>' : '<span class="tag">как у соседей</span>';
   const range = (a, b) => Math.round(a) === Math.round(b) ? K.rub(a) : `${K.num(a)}–${K.rub(b)}`;
-  K.smysl = { kind, of, brand, label, food, SEC, grams, isSet, isWhole, versus, verdict, range };
+  K.smysl = { kind, of, brand, label, food, SEC, grams, measure, isSet, isWhole, versus, verdict, range };
 })();

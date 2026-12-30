@@ -104,24 +104,24 @@ K.redrawDetail = () => { const s = K.cur.sec, r = K.cur.id && (s.find ? s.find(K
 
 const item = (s, cur) => `<a href="#/${s.id}" data-nav="${s.id}" ${s === cur ? 'aria-current="page"' : ''}>${K.ic(s.icon)}<span>${s.short || s.title}</span>${s.badge?.() ? `<em>${s.badge()}</em>` : ''}</a>`;
 K.nav = () => {
-  const on = K.sections.filter(K.open), cur = K.cur.sec, tabs = on.filter(s => s.tab), more = on.filter(s => !s.tab), home = K.first();
+  const list = K.sections.filter(K.open), on = list.filter(s => !s.foot), foot = list.filter(s => s.foot), cur = K.cur.sec, tabs = on.filter(s => s.tab), more = list.filter(s => !s.tab), home = K.first();
   const groups = [...new Set(on.map(s => s.group || ''))];
   K.$('#side').innerHTML = `<a class="brand" href="#/${home.id}"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 4a12 12 0 0 1 12 12"/></svg><span>Платформа<br>кухни</span></a>`
     + groups.map(g => `<div class="ng">${g ? `<small>${g}</small>` : ''}${on.filter(s => (s.group || '') === g).map(s => item(s, cur)).join('')}</div>`).join('')
-    + `<div class="side-end"><button type="button" class="nb" data-act="theme">${K.ic(K.dark() ? 'sun' : 'moon')}<span>${K.dark() ? 'Светлая' : 'Тёмная'}</span></button><button type="button" class="nb" data-act="calm" aria-pressed="${document.documentElement.dataset.calm === '1'}">${K.ic('calm')}<span>Меньше движения</span></button>${K.installBtn('nb')}${K.exitBtn('nb')}${K.verBtn('nb')}</div>`;
+    + `<div class="side-end${on.length > 8 ? ' many' : ''}">${foot.map(s => item(s, cur)).join('')}<button type="button" class="nb" data-act="theme" title="${K.dark() ? 'Светлая' : 'Тёмная'} тема">${K.ic(K.dark() ? 'sun' : 'moon')}<span>${K.dark() ? 'Светлая' : 'Тёмная'}</span></button><button type="button" class="nb" data-act="calm" aria-pressed="${document.documentElement.dataset.calm === '1'}">${K.ic('calm')}<span>Меньше движения</span></button>${on.length > 8 ? '' : K.podskBtn('nb')}${K.installBtn('nb')}${K.exitBtn('nb')}${K.verBtn('nb')}</div>`;
   K.$('#bottom').innerHTML = tabs.map(s => item(s, cur)).join('')
     + `<button type="button" data-act="more" ${more.includes(cur) ? 'aria-current="page"' : ''}>${K.ic('dots')}<span>Ещё</span></button>`; // выход, тема и установка — только там, поэтому кнопка есть у всех
 };
 K.acts.more = () => {
   const more = K.sections.filter(s => K.open(s) && !s.tab);
   K.dialog(`<div class="dlg-h"><h2>Ещё</h2><button type="button" class="ib" data-act="dlg-close" aria-label="Закрыть">${K.ic('x')}</button></div>
-    <div class="more">${more.map(s => item(s, K.cur.sec)).join('')}<button type="button" data-act="theme">${K.ic(K.dark() ? 'sun' : 'moon')}<span>${K.dark() ? 'Светлая тема' : 'Тёмная тема'}</span></button><button type="button" data-act="calm" aria-pressed="${document.documentElement.dataset.calm === '1'}">${K.ic('calm')}<span>Меньше движения</span></button>${K.installBtn('')}${K.exitBtn('')}${K.verBtn('')}</div>`);
+    <div class="more">${more.map(s => item(s, K.cur.sec)).join('')}<button type="button" data-act="theme">${K.ic(K.dark() ? 'sun' : 'moon')}<span>${K.dark() ? 'Светлая тема' : 'Тёмная тема'}</span></button><button type="button" data-act="calm" aria-pressed="${document.documentElement.dataset.calm === '1'}">${K.ic('calm')}<span>Меньше движения</span></button>${K.podskBtn('')}${K.installBtn('')}${K.exitBtn('')}${K.verBtn('')}</div>`);
 };
 
 K.top = () => {
   const s = K.cur.sec, up = K.store.get('svodka')?.обновлено;
-  K.$('#top').innerHTML = `<div><h1>${s.head ? s.head() : s.title}</h1><p>${[up && `Данные от ${K.stamp(up)}`, s === K.first() && `версия ${K.VER}`].filter(Boolean).join(' · ')}${K.store.source?.demo ? ' <span class="demo">числа придуманные</span>' : ''}</p></div>
-    <button type="button" class="btn ghost" data-act="refresh" aria-label="Обновить">${K.ic('refresh')}<span class="wide">Обновить</span></button>`;
+  K.$('#top').innerHTML = `<div><h1>${s.head ? s.head() : s.title}</h1><p>${[up && !s.foot && `Данные от ${K.stamp(up)}`, s === K.first() && `версия ${K.VER}`].filter(Boolean).join(' · ')}${K.store.source?.demo ? ' <span class="demo">числа придуманные</span>' : ''}</p></div>
+    <div class="top-b">${s.foot ? '' : K.pomBtn()}<button type="button" class="btn ghost" data-act="refresh" aria-label="Обновить">${K.ic('refresh')}<span class="wide">Обновить</span></button></div>`;
   document.title = s.title + ' — Платформа кухни';
 };
 K.note = () => {

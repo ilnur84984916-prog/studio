@@ -66,7 +66,7 @@
 
   const card = () => {
     const s = st(), x = last(), d = all()[x.id], up = s.path.at(-2), c = calc(x.id, x.n);
-    return `<div class="kk"><div class="kk-a"><button type="button" class="btn ghost kk-back" data-act="kk-back">${K.ic('back')} ${up ? K.esc(K.cap(all()[up.id]?.имя || 'Назад')) : 'Все блюда'}</button>
+    return `<div class="kk"><div class="kk-a"><div class="kk-h"><button type="button" class="btn ghost kk-back" data-act="kk-back">${K.ic('back')} ${up ? K.esc(K.cap(all()[up.id]?.имя || 'Назад')) : 'Все блюда'}</button>${K.pomBtn()}</div>
         <h1>${K.esc(K.cap(d.имя))}</h1>${zag(x.id) ? '<p class="mut kk-k">Заготовка</p>' : d.кухня ? `<p class="mut kk-k">${K.KUH[d.кухня] || ''}</p>` : ''}
         ${c.проверено === false ? '<p class="kk-w thin">Черновик: веса ещё не проверил повар</p>' : ''}${warn()}${amount()}<div class="kk-e" id="kk-e">${progress()}</div></div>
       <div class="kk-r" id="kk-r">${body()}</div></div>`;

@@ -44,7 +44,7 @@
   /* историю действий сайт только пишет; качать её на телефон незачем */
   const kinds = () => [...new Set(['svodka', 'blyudo', 'dengi', 'produkt', 'korzina', 'nedelya', 'chelovek', 'delo', 'zamech', 'obsluzh', 'pechat', 'sdelano', 'otvet', 'menyu', 'cena', 'rolik', 'sosed', 'sosed_cena', 'ideya', 'iftar', 'nabor', 'soobshchenie', ...K.sections.flatMap(s => s.kinds || [])])];
 
-  const PRE = { pechat: 'r', sdelano: 's', otvet: 'a', rolik: 'v', menyu: 'm', soobshchenie: 'x', ideya: 'i', nabor: 'nb' }, newId = kind => `${PRE[kind] || kind}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}`;
+  const PRE = { pechat: 'r', sdelano: 's', otvet: 'a', rolik: 'v', menyu: 'm', soobshchenie: 'x', ideya: 'i', nabor: 'nb', podyom_da: 'pda' }, newId = kind => `${PRE[kind] || kind}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}`;
   const source = ({ pin, me, temp }, voshli) => {
     const tries = {}; // повтор после обрыва идёт под тем же номером, чтобы запись не задвоилась
     return {
@@ -139,7 +139,7 @@
   K.acts['exit-yes'] = () => K.logout();
   K.acts.exit = () => K.dialog(`<div class="dlg-h"><h2>Выйти?</h2><button type="button" class="ib" data-act="dlg-close" aria-label="Закрыть">${K.ic('x')}</button></div>
     <p>На этом устройстве сотрутся код и копия данных. В хранилище всё останется.</p><button type="button" class="btn" data-act="exit-yes">Выйти</button><button type="button" class="btn ghost" data-act="dlg-close">Остаться</button>`);
-  K.exitBtn = cls => K.store.source?.exit ? `<button type="button" class="${cls}" data-act="exit">${K.ic('exit')}<span>Выйти</span></button>` : '';
+  K.exitBtn = cls => K.store.source?.exit ? `<button type="button" class="${cls}" data-act="exit" title="Выйти">${K.ic('exit')}<span>Выйти</span></button>` : '';
 
   K.acts.photo = async el => {
     K.dialog(`<div class="dlg-h"><h2>Фото</h2><button type="button" class="ib" data-act="dlg-close" aria-label="Закрыть">${K.ic('x')}</button></div><div id="ph"><p class="mut">Загружаю…</p></div>`);

@@ -4,7 +4,8 @@
   const PAY = ['выплата', 'выплаты', 'выплат'], nPay = z => (z.выплаты || []).length;
   const age = z => K.has(z.с) ? Math.max(0, K.daysAgo(z.с)) : null;
   const ageTag = z => { const d = age(z); if (d === null) return ''; return `<span class="tag ${d > 7 ? 'hot' : d > 2 ? 'warm' : ''}">${d === 0 ? 'сегодня' : K.count(d, ['день', 'дня', 'дней'])}</span>`; };
-  const live = z => z.статус !== 'ispravleno';
+  const live = z => z.статус !== 'ispravleno', buh = z => /^бухгалтер/i.test(z.кому || ''); // у кухни правка не в ПланФакте — и слова в подсказках другие
+  const aged = (z, q) => { const t = ageTag(z); return !t ? '' : q ? `<span class="wq">${t}${K.vp('skolko_zhdyot')}</span>` : t.replace('<span', `<span${K.vh('skolko_zhdyot')}`); };
   /* у кого ход: код человека из данных в коде сайта не держим */
   const mine = z => live(z) && !!z.мяч && z.мяч === K.store.source?.me;
   const opts = z => (z.выбор || []).map(v => typeof v === 'string' ? v : v.текст || v.имя || '').filter(Boolean);
@@ -32,18 +33,18 @@
   /* «Сейчас → Должно быть»: показываем только то, что отличается */
   const keysOf = z => { const now = z.сейчас || {}, need = z.надо || {}, ch = Object.keys(need).filter(k => need[k] !== now[k]); return { now, need, ch, same: Object.keys(now).filter(k => !ch.includes(k)) }; };
   const val = v => { const m = String(v ?? '').replace(/[\s\u00a0]/g, '').replace(',', '.').match(/^(\d+(?:\.\d+)?)(₽|ч|кг|г|шт\.?|мл|л)?$/); return m ? { n: +m[1], u: m[2] || '' } : null; };
-  const tiles = (z, big) => {
+  const tiles = (z, big, q = '') => {
     const { now, need, ch } = keysOf(z); if (!ch.length) return '';
-    return (big ? ch : ch.slice(0, 1)).map(k => { const a = now[k], b = need[k], x = val(a), y = val(b), d = x && y && x.u === y.u ? Math.abs(x.n - y.n) : 0, name = /^сумма$/i.test(k) ? '' : ` · ${K.esc(k.toLowerCase())}`, long = Math.max(String(a ?? '').length, String(b ?? '').length) > 14 ? ' long' : '';
-      return `<div class="fx-t${big ? ' big' : ''}${long}"><div class="now"><small>Сейчас${name}</small><b>${K.has(a) ? K.txt(a) : '—'}</b></div><span class="fx-a">${big && d ? `<small>разница</small><b>${K.num(d, 2)}${x.u ? '\u00a0' + x.u : ''}</b>` : ''}${K.ic('right')}</span><div class="need"><small>Должно быть</small><b>${K.has(b) ? K.txt(b) : '—'}</b></div></div>`; }).join('');
+    return (big ? ch : ch.slice(0, 1)).map((k, i) => { const a = now[k], b = need[k], x = val(a), y = val(b), d = x && y && x.u === y.u ? Math.abs(x.n - y.n) : 0, name = /^сумма$/i.test(k) ? '' : ` · ${K.esc(k.toLowerCase())}`, long = Math.max(String(a ?? '').length, String(b ?? '').length) > 14 ? ' long' : '';
+      return `<div class="fx-t${big ? ' big' : ''}${long}" data-pa><div class="now"><small>Сейчас${name}${i ? '' : q}</small><b>${K.has(a) ? K.txt(a) : '—'}</b></div><span class="fx-a">${big && d ? `<small>разница</small><b>${K.num(d, 2)}${x.u ? '\u00a0' + x.u : ''}</b>` : ''}${K.ic('right')}</span><div class="need"><small>Должно быть</small><b>${K.has(b) ? K.txt(b) : '—'}</b></div></div>`; }).join('');
   };
   const PATH = [['bang', 'Поправить'], ['clock', 'На проверке'], ['check', 'Сошлось']];
   const path = z => { const n = stage(z); return `<ol class="fx-p">${PATH.map(([i, t], k) => `<li class="${k === n ? 'on s' + n : k < n ? 'was' : ''}" ${k === n ? 'aria-current="step"' : ''}><i>${K.ic(k < n ? 'check' : i)}</i>${t}</li>`).join('')}</ol>`; };
 
   /* кнопки — только у того, за кем ход: ответ из списка либо «Исправила» и «Вопрос». Задали вопрос — ответить текстом */
-  const buttons = z => { const o = opts(z), b = (v, i, cls, act = 'z-answer') => `<button type="button" class="btn ${cls}" data-act="${act}" data-v="${K.esc(z.id)}" data-i="${i}">${v}</button>`;
+  const buttons = (z, q = true) => { const o = opts(z), w = (x, key) => q ? `<span class="wq" data-pa>${x}${key}</span>` : x, b = (v, i, cls, act = 'z-answer') => `<button type="button" class="btn ${cls}" data-act="${act}" data-v="${K.esc(z.id)}" data-i="${i}">${v}</button>`;
     if (o.length) return o.map((v, i) => b(K.esc(v) + (/^(отправить|вернуть)/i.test(v) ? '…' : ''), i, i ? 'ghost' : '')).join('');
-    return z.вопрос ? b('Ответить', 'Ответ', '', 'z-text') : b(K.ic('check') + 'Исправила', 'Исправила', '', 'z-done') + b('Вопрос', 'Вопрос', 'ghost', 'z-text'); };
+    return z.вопрос ? b('Ответить', 'Ответ', '', 'z-text') : w(b(K.ic('check') + 'Исправила', 'Исправила', '', 'z-done'), buh(z) ? K.vp('ispravila') : K.vp('ispravila_kuhnya')) + w(b('Вопрос', 'Вопрос', 'ghost', 'z-text'), K.vp('vopros')); };
   const answer = z => {
     const o = opts(z), a = reply(z); if (!live(z) || stage(z)) return '';
     if (!mine(z)) return o.length ? `<div class="card"><h3>Варианты ответа</h3><ul class="opts">${o.map(v => `<li>${K.esc(v)}</li>`).join('')}</ul><p class="mut sm">Выбирает тот, за кем ход.</p></div>` : '';
@@ -78,23 +79,26 @@
   /* о ком и за какой день; если это не про человека — где искать */
   const about = z => { const d = z.дни || []; return z.человек ? `${z.человек}${d.length ? ' · ' + (d.length > 1 ? `${K.day(d[0])} и ещё ${d.length - 1}` : K.dayLong(d[0])) : ''}` : ''; };
   const step1 = z => { const s = (z.шаги || [])[0]; return s && !keysOf(z).ch.length ? `<p class="fx-s"><span>Что сделать</span>${K.txt(K.brief(s, 170))}</p>` : ''; };
-  const zcard = z => { const h = `#/zamech/${K.esc(z.id)}`, o = opts(z), act = mine(z) && !sending(z) && !stage(z);
-    return `<article class="card z" data-row="${K.esc(z.id)}"><a href="${h}"><b>${K.txt(title(z))}</b>${about(z) ? `<small>${K.esc(about(z))}</small>` : ''}</a>${tiles(z)}${step1(z)}<p class="meta">${z.статус === 'novoe' ? '<span class="tag ok">новое</span>' : ''}${ageTag(z)}${mine(z) && !sending(z) ? '' : `<span class="tag">${ball(z)}</span>`}${zf().who === 'all' && z.кому && many() && mine(z) ? `<span class="tag">${K.esc(z.кому)}</span>` : ''}${nPay(z) > 1 ? `<span class="tag">${K.count(nPay(z), PAY)}</span>` : ''}<a class="lnk" href="${h}">Подробнее</a></p>${act ? `<div class="ans">${o.length > 2 ? `<a class="btn ghost" href="${h}">Выбрать ответ</a>` : buttons(z)}</div>` : ''}</article>`; };
+  const aboutNow = z => buh(z) ? K.vp('seychas') : K.vp('seychas_kuhnya');
+  const zcard = (z, i) => { const q = i === 0, h = `#/zamech/${K.esc(z.id)}`, o = opts(z), act = mine(z) && !sending(z) && !stage(z);
+    return `<article class="card z" data-row="${K.esc(z.id)}"><a href="${h}"><b>${K.txt(title(z))}</b>${about(z) ? `<small>${K.esc(about(z))}</small>` : ''}</a>${tiles(z, false, q ? aboutNow(z) : '')}${step1(z)}<p class="meta">${z.статус === 'novoe' ? '<span class="tag ok">новое</span>' : ''}${aged(z, q)}${mine(z) && !sending(z) ? '' : `<span class="tag">${ball(z)}</span>`}${zf().who === 'all' && z.кому && many() && mine(z) ? `<span class="tag">${K.esc(z.кому)}</span>` : ''}${nPay(z) > 1 ? `<span class="tag">${K.count(nPay(z), PAY)}</span>` : ''}<a class="lnk" href="${h}">Подробнее</a></p>${act ? `<div class="ans">${o.length > 2 ? `<a class="btn ghost" href="${h}">Выбрать ответ</a>` : buttons(z, q)}</div>` : ''}</article>`; };
   const zline = z => `<a class="card z1" data-row="${K.esc(z.id)}" href="#/zamech/${K.esc(z.id)}"><i class="${stage(z) === 2 ? 'ok' : 'svr'}">${K.ic(stage(z) === 2 ? 'check' : 'clock')}</i><span><b>${K.txt(title(z))}</b><small>${[K.esc(about(z)), stage(z) === 2 ? closed(z) : ball(z)].filter(Boolean).join(' · ')}</small></span>${K.ic('next')}</a>`;
 
   /* как закроется: строка из данных; если её нет — только то, что знаем точно */
-  const how = z => z.закроется || (mine(z) && opts(z).length ? '' : opts(z).length ? 'После ответа замечание закроется само' + (nPay(z) > 1 ? ' — сразу по всем выплатам.' : '.') : !/^бухгалтер/i.test(z.кому || '') ? '' : mine(z) ? 'Поправьте в ПланФакте и нажмите «Исправила»: сверю, обычно за 10–15 минут. Не нажмёте — закроется само при следующей сверке.' : stage(z) ? 'Сверяю с ПланФактом. Сошлось — закроется само.' : 'Когда бухгалтер поправит и нажмёт «Исправила», программа сверит с ПланФактом и закроет.');
+  const how = z => z.закроется || (mine(z) && opts(z).length ? '' : opts(z).length ? 'После ответа замечание закроется само' + (nPay(z) > 1 ? ' — сразу по всем выплатам.' : '.') : !buh(z) ? '' : mine(z) ? 'Поправьте в ПланФакте и нажмите «Исправила»: сверю, обычно за 10–15 минут. Не нажмёте — закроется само при следующей сверке.' : stage(z) ? 'Сверяю с ПланФактом. Сошлось — закроется само.' : 'Когда бухгалтер поправит и нажмёт «Исправила», программа сверит с ПланФактом и закроет.');
+  /* сама программа: ссылки прямо на операцию у ПланФакта пока нет. Кнопка «Показать в ПланФакте» помощника встанет в этот же ряд */
+  const pf = (hint = '') => `<div class="pf"><a class="btn ghost" href="https://app.planfact.io/" target="_blank" rel="noopener">${K.ic('out')}Открыть ПланФакт</a>${hint ? `<small>${hint}</small>` : ''}</div>`;
   /* верх карточки — общий с «Людьми и часами»: что поправить, было → надо, операция, что сделать, кнопки, путь */
   const fixCard = (z, who = '') => {
     const { now, same } = keysOf(z), t = full(z), s = z.шаги || [], n = stage(z), pick = mine(z) && opts(z).length > 0; // ждёт решения, а не правки
-    return `<div class="card fx"><p class="tags">${n === 2 ? `<span class="tag ok">${closed(z)}</span>` : n === 1 ? `<span class="tag st svr">${K.ic('clock')}На проверке</span>` : `${pick ? `<span class="tag st warm">${K.ic('q')}Ждёт вашего решения</span>` : `<span class="tag st hot">${K.ic('bang')}Поправить</span>`}${mine(z) ? '' : `<span class="tag">${ball(z)}</span>`}${ageTag(z)}`}${z.кому && many() && mine(z) && opts(z).length ? `<span class="tag">${K.esc(z.кому)}</span>` : ''}</p>
-        <h2 class="d-name z-name">${K.txt(title(z))}</h2>${who || (about(z) ? `<p class="mut">${K.esc(about(z))}</p>` : '')}${tiles(z, true)}${t ? `<p class="fx-w">${K.txt(t)}</p>` : ''}${same.length ? `<dl class="fx-k">${same.map(k => `<div><dt>${K.esc(k)}</dt><dd>${K.has(now[k]) ? K.txt(now[k]) : '—'}</dd></div>`).join('')}</dl>` : ''}
+    return `<div class="card fx"><p class="tags">${n === 2 ? `<span class="tag ok">${closed(z)}</span>` : n === 1 ? `<span class="wq"><span class="tag st svr">${K.ic('clock')}На проверке</span>${buh(z) ? K.vp('proverka') : K.vp('proverka_kuhnya')}</span>` : `${pick ? `<span class="tag st warm">${K.ic('q')}Ждёт вашего решения</span>` : `<span class="tag st hot">${K.ic('bang')}Поправить</span>`}${mine(z) ? '' : `<span class="tag">${ball(z)}</span>`}${aged(z, true)}`}${z.кому && many() && mine(z) && opts(z).length ? `<span class="tag">${K.esc(z.кому)}</span>` : ''}</p>
+        <h2 class="d-name z-name">${K.txt(title(z))}</h2>${who || (about(z) ? `<p class="mut">${K.esc(about(z))}</p>` : '')}${tiles(z, true, n < 2 ? aboutNow(z) : '')}${t ? `<p class="fx-w">${K.txt(t)}</p>` : ''}${same.length ? `<dl class="fx-k">${same.map(k => `<div><dt>${K.esc(k)}</dt><dd>${K.has(now[k]) ? K.txt(now[k]) : '—'}</dd></div>`).join('')}</dl>` : ''}
         ${z.вопрос ? `<p class="fx-q"><b>Вопрос:</b> ${K.txt(z.вопрос)}</p>` : ''}${z.ответ ? `<p class="sm">Ответ: <b>${K.esc(z.ответ)}</b></p>` : ''}${z.проверка ? `<p class="fx-q">${K.txt(z.проверка)}</p>` : ''}${z.где ? `<p class="mut sm">Где: ${K.txt(z.где)}</p>` : ''}</div>
-      ${nPay(z) ? `<div class="card"><h3>${nPay(z) > 1 ? K.count(nPay(z), PAY) : 'Операция'}</h3><p class="mut sm">Нажмите — скопируется.</p><ul class="pays">${z.выплаты.map(v => `<li>${v.операция ? copy(String(v.операция), 'номер операции') : ''}${v.дата ? copy(K.parse(v.дата).toLocaleDateString('ru-RU'), 'дату') : ''}${K.has(v.сумма) ? copy(String(v.сумма), 'сумму') : ''}${v.комментарий ? `<small class="mut">${K.esc(v.комментарий)}</small>` : ''}</li>`).join('')}</ul></div>` : ''}
-      ${s.length ? `<div class="card"><h3>Что сделать</h3>${s.length > 1 ? `<ol class="stepsl">${s.map(x => `<li>${K.txt(x)}</li>`).join('')}</ol>` : `<p>${K.txt(s[0])}</p>`}</div>` : ''}
-      ${answer(z)}${pick ? how(z) ? `<div class="card how"><h3>Как закроется</h3><p>${K.txt(how(z))}</p></div>` : '' : `<div class="card"><h3>Путь поправки</h3>${path(z)}${n < 2 && how(z) ? `<p class="mut sm">${K.txt(how(z))}</p>` : ''}</div>`}`;
+      ${nPay(z) ? `<div class="card"><h3>${nPay(z) > 1 ? K.count(nPay(z), PAY) : 'Операция'}${K.vp('operaciya')}</h3><p class="mut sm">Нажмите — скопируется.</p><ul class="pays">${z.выплаты.map(v => `<li>${v.операция ? copy(String(v.операция), 'номер операции') : ''}${v.дата ? copy(K.parse(v.дата).toLocaleDateString('ru-RU'), 'дату') : ''}${K.has(v.сумма) ? copy(String(v.сумма), 'сумму') : ''}${v.комментарий ? `<small class="mut">${K.esc(v.комментарий)}</small>` : ''}</li>`).join('')}</ul>${pf('Операции → поиск по сумме, дата рядом')}</div>` : ''}
+      ${s.length ? `<div class="card"><h3>Что сделать</h3>${s.length > 1 ? `<ol class="stepsl">${s.map(x => `<li>${K.txt(x)}</li>`).join('')}</ol>` : `<p>${K.txt(s[0])}</p>`}${!nPay(z) && buh(z) && n < 2 && /планфакт/i.test([z.что, z.где, ...s].join(' ')) ? pf() : ''}</div>` : ''}
+      ${answer(z)}${pick ? how(z) ? `<div class="card how"><h3>Как закроется${buh(z) ? K.vp('zakroetsya') : K.vp('zakroetsya_kuhnya')}</h3><p>${K.txt(how(z))}</p></div>` : '' : `<div class="card"><h3>Путь поправки${n > 1 ? '' : buh(z) ? K.vp('zakroetsya') : K.vp('zakroetsya_kuhnya')}</h3>${path(z)}${n < 2 && how(z) ? `<p class="mut sm">${K.txt(how(z))}</p>` : ''}</div>`}`;
   };
-  K.fix = { live, stage, title, copy, card: fixCard };
+  K.fix = { live, stage, title, copy, card: fixCard, path, buh, wait: z => mine(z) && !sending(z) && !stage(z) };
 
   K.section({
     id: 'zamech', title: 'Замечания', icon: 'note', kinds: ['zamech'], group: 'Люди и порядок', detailTitle: 'Замечание', get tab() { return !K.store.has('blyudo'); },
@@ -103,9 +107,9 @@
       const every = K.store.all('zamech'), who = [...new Set(every.map(z => z.кому).filter(Boolean))]; if (!who.includes(zf().who)) zf().who = 'all';
       const all = every.filter(z => zf().who === 'all' || z.кому === zf().who).sort((a, b) => (age(b) ?? 0) - (age(a) ?? 0)), n = w => every.filter(z => live(z) && (w === 'all' || z.кому === w)).length;
       const you = all.filter(z => mine(z) && !sending(z) && !stage(z)), chk = all.filter(z => live(z) && (stage(z) === 1 || sending(z))), oth = all.filter(z => live(z) && !you.includes(z) && !chk.includes(z)), fin = all.filter(z => !live(z));
-      const part = (t, l, f, cls = 'grid') => l.length ? `<section><h2 class="sh">${t} <small>${l.length}</small></h2><div class="${cls}">${l.map(f).join('')}</div></section>` : '';
+      const part = (t, l, f, cls = 'grid', q = '') => l.length ? `<section><h2 class="sh">${t} <small>${l.length}</small>${q}</h2><div class="${cls}">${l.map(f).join('')}</div></section>` : '';
       return `<div class="stack">${who.length > 1 ? `<div class="bar">${K.seg('z-who', [['all', `Все <small>${n('all')}</small>`], ...who.map(w => [w, `${K.esc(w)} <small>${n(w)}</small>`])], zf().who)}</div>` : ''}${you.length || oth.length ? '' : K.empty('Всё поправлено', chk.length ? 'Осталось дождаться проверки.' : 'Открытых замечаний нет.')}
-        ${part('Ждут вас', you, zcard)}${part('Ждут других', oth, zcard)}${part('На проверке', chk, zline)}${fin.length ? `<details class="fin"><summary>Исправлено <small>${fin.length}</small></summary><div class="grid">${fin.map(zline).join('')}</div></details>` : ''}</div>`;
+        ${part('Ждут вас', you, zcard, 'grid', you.some(z => !opts(z).length) ? K.vp('zhdut') : K.vp('zhdut_reshenie'))}${part('Ждут других', oth, (z, i) => zcard(z, you.length ? -1 : i))}${part('На проверке', chk, zline, 'grid', chk.some(buh) ? K.vp('proverka') : K.vp('proverka_kuhnya'))}${fin.length ? `<details class="fin"><summary>Исправлено <small>${fin.length}</small></summary><div class="grid">${fin.map(zline).join('')}</div></details>` : ''}</div>`;
     },
     detail: z => fixCard(z),
   });
