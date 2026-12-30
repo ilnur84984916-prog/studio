@@ -116,6 +116,7 @@
 
   K.section({
     id: ID, title: 'Карта на кухню', icon: 'pot', group: 'Кухня', when: () => K.extra.has('karta') || K.store.has('blyudo'),
+    get short() { return K.store.has('blyudo') ? '' : 'Карты'; }, start: () => !K.store.has('blyudo'), get tab() { return !K.store.has('blyudo'); }, // у кого нет меню блюд, тот начинает с карт, и они внизу под пальцем
     enter(id) {
       const s = st(), first = K.cur.sec?.id !== ID; if (first) { s.q = ''; s.tried = false; }
       if (!id || id.startsWith('r-')) { s.path = []; s.at = id ? id.slice(2) : ''; }

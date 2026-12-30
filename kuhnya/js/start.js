@@ -8,12 +8,13 @@ K.start = async msg => {
     return;
   }
   K.store.source = src; K.logStart?.(); K.verStart();
-  const old = K.store.restore();
-  if ((old && K.store.recs.length) || K.extra.has('karta')) { K.$('#shell').classList.remove('blank'); K.route(true); } else K.$('#view').innerHTML = '<div class="empty"><b>Загружаю…</b></div>';
+  const old = K.store.restore(), have = (old && K.store.recs.length) || K.extra.has('karta'), came = K.zastavka({ after: src.voshli, empty: !have }); src.voshli = false;
+  if (have) { K.$('#shell').classList.remove('blank'); K.route(true); } else K.$('#view').innerHTML = '<div class="empty"><b>Загружаю…</b></div>';
   const end = await K.store.refresh();
+  if (end || !K.store.recs.length) came();
   if (end === 'vyshli') return;
-  if (end === 'pin') { K.logout('Этот PIN больше не действует. Введите новый.'); return; }
-  if (!K.store.recs.length) await K.extra.need('karta'); // вход «Кухня»: видит только карты — сразу на них
+  if (end === 'pin') { K.logout('Этот код больше не действует. Введите новый.'); return; }
+  await K.needKarta(); // кто видит карты, но не блюда, — начинает с них
   if (!K.store.recs.length && !K.extra.has('karta')) {
     K.$('#shell').classList.add('blank');
     K.$('#view').innerHTML = K.store.offline
@@ -22,8 +23,7 @@ K.start = async msg => {
     return;
   }
   K.$('#shell').classList.remove('blank');
-  K.route(true);
-  if (src.voshli) { src.voshli = false; K.plate.lid(); } // крышка — один раз, сразу после PIN
+  K.route(true); came(); K.zastavkaAhead();
 };
 K.acts.restart = () => K.start();
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* без него сайт работает, только не открывается без связи */ }));

@@ -2,7 +2,9 @@
    Новый раздел (шаги 2–4) = свой файл с K.section({...}); в меню он появится сам, когда в данных есть его записи. */
 K.section = s => K.sections.push(s);
 K.open = s => (!s.kinds || K.store.has(...s.kinds)) && (!s.when || s.when());
-K.first = () => K.sections.find(K.open) || K.sections[0]; // у кого нет блюд, тот начинает со своего раздела
+K.first = () => { const on = K.sections.filter(K.open); return on.find(s => s.start?.()) || on[0] || K.sections[0]; }; // у кого нет блюд, тот начинает со своего раздела
+/* карты тяжёлые, поэтому сами грузятся только тем, у кого нет ни блюд, ни людей: для них это главный экран */
+K.needKarta = () => K.store.has('blyudo', 'lyudi') ? null : K.extra.need('karta');
 K.cur = { sec: null, id: null };
 
 /* у каждого экрана в истории браузера свой номер и «откуда пришли»: по нему кнопка «назад» и стрелка в карточке возвращают ровно туда */
@@ -102,13 +104,13 @@ K.redrawDetail = () => { const s = K.cur.sec, r = K.cur.id && (s.find ? s.find(K
 
 const item = (s, cur) => `<a href="#/${s.id}" data-nav="${s.id}" ${s === cur ? 'aria-current="page"' : ''}>${K.ic(s.icon)}<span>${s.short || s.title}</span>${s.badge?.() ? `<em>${s.badge()}</em>` : ''}</a>`;
 K.nav = () => {
-  const on = K.sections.filter(K.open), cur = K.cur.sec, tabs = on.filter(s => s.tab), more = on.filter(s => !s.tab);
+  const on = K.sections.filter(K.open), cur = K.cur.sec, tabs = on.filter(s => s.tab), more = on.filter(s => !s.tab), home = K.first();
   const groups = [...new Set(on.map(s => s.group || ''))];
-  K.$('#side').innerHTML = `<a class="brand" href="#/${on[0].id}"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 4a12 12 0 0 1 12 12"/></svg><span>Платформа<br>кухни</span></a>`
+  K.$('#side').innerHTML = `<a class="brand" href="#/${home.id}"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M16 4a12 12 0 0 1 12 12"/></svg><span>Платформа<br>кухни</span></a>`
     + groups.map(g => `<div class="ng">${g ? `<small>${g}</small>` : ''}${on.filter(s => (s.group || '') === g).map(s => item(s, cur)).join('')}</div>`).join('')
     + `<div class="side-end"><button type="button" class="nb" data-act="theme">${K.ic(K.dark() ? 'sun' : 'moon')}<span>${K.dark() ? 'Светлая' : 'Тёмная'}</span></button><button type="button" class="nb" data-act="calm" aria-pressed="${document.documentElement.dataset.calm === '1'}">${K.ic('calm')}<span>Меньше движения</span></button>${K.installBtn('nb')}${K.exitBtn('nb')}${K.verBtn('nb')}</div>`;
   K.$('#bottom').innerHTML = tabs.map(s => item(s, cur)).join('')
-    + (more.length ? `<button type="button" data-act="more" ${more.includes(cur) ? 'aria-current="page"' : ''}>${K.ic('dots')}<span>Ещё</span></button>` : '');
+    + `<button type="button" data-act="more" ${more.includes(cur) ? 'aria-current="page"' : ''}>${K.ic('dots')}<span>Ещё</span></button>`; // выход, тема и установка — только там, поэтому кнопка есть у всех
 };
 K.acts.more = () => {
   const more = K.sections.filter(s => K.open(s) && !s.tab);
@@ -130,8 +132,8 @@ K.note = () => {
 K.acts.refresh = async el => {
   el.classList.add('spin'); const end = await K.store.refresh();
   if (end === 'vyshli') return;
-  if (end === 'pin') { K.logout('Этот PIN больше не действует. Введите новый.'); return; }
-  await K.cur.sec?.again?.();
+  if (end === 'pin') { K.logout('Этот код больше не действует. Введите новый.'); return; }
+  await K.needKarta(); await K.cur.sec?.again?.();
   K.route(true);
   K.toast(K.store.offline ? 'Нет связи — показаны последние данные' : 'Обновлено'); K.verCheck(true);
 };

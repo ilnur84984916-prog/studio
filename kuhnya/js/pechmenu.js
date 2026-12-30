@@ -28,15 +28,21 @@
   const lost = r => r.статус === 'delaem' && Date.now() - born(r) > HOUR, busy = r => r?.статус === 'delaem' && !lost(r);
   /* блюда, чья цена в последнем готовом PDF уже не та */
   const stale = k => {
-    const r = jobs(k, 'pdf').find(x => x.статус === 'gotovo' && x.снимок); if (!r) return [];
+    const r = lastPdf(k); if (!r) return [];
     const wait = r.цены === 'novye' ? Object.fromEntries(raises(k).map(c => [c.блюдо, raised(c)])) : {};
     return Object.entries(r.снимок).map(([id, was]) => { const x = K.store.get(id); if (!x || x.скрыто) return null; const b = x.kind === 'blyudo' ? x.id : x.блюдо, now = x.kind === 'blyudo' ? x.цена : price(x); return K.has(now) && K.has(was?.ц) && +now !== +was.ц && !(b && +wait[b] === +was.ц) ? { имя: x.имя, было: +was.ц, стало: +now } : null; }).filter(Boolean);
   };
-  /* сборка на сервере берёт цену из записи блюда, а там пока средняя: у этих блюд в PDF и видео встанет не цена кассы. Разработка поправит запись — пропадёт само */
-  const behind = k => dishes(k).filter(b => 'цена_была' in b).length;
-  K.menuOld = () => kits().map(k => { const n = stale(k).length, now = busy(jobs(k, 'pdf')[0]); return n && behind(k) ? `<div class="note">${K.ic('file')}<span>${kits().length > 1 ? `<b>${K.KUH[k]}.</b> ` : ''}В готовом PDF старые цены: ${K.count(n, K.BL)}. Гостям его не показывайте.</span></div>` : n ? `<div class="note">${K.ic('file')}<span>${kits().length > 1 ? `<b>${K.KUH[k]}.</b> ` : ''}В меню старые цены: ${K.count(n, K.BL)}.</span>${now ? '<span class="mut">собирается…</span>' : `<button type="button" class="btn quiet" data-act="mv-old" data-v="${k}">Обновить меню</button>`}</div>` : ''; }).join('');
+  /* сборка на сервере берёт цену из записи блюда, а там пока средняя: в PDF и видео встала бы не цена кассы. Поэтому черновик и обе кнопки «Собрать» спрятаны (Ильнур, 29.12); разработка поправит записи — вернутся сами */
+  const behind = k => dishes(k).some(b => 'цена_была' in b);
+  /* последний PDF — пробный черновик, а настоящее меню лежит в «Меню для гостей»: старые цены в нём не повод для тревоги на главной */
+  const lastPdf = k => jobs(k, 'pdf').find(x => x.статус === 'gotovo' && x.снимок), trial = k => !!(K.pricesReady(k) && lastPdf(k)?.черновик);
+  K.menuOld = () => kits().filter(k => !behind(k) && !trial(k)).map(k => { const n = stale(k).length, now = busy(jobs(k, 'pdf')[0]); return n ? `<div class="note">${K.ic('file')}<span>${kits().length > 1 ? `<b>${K.KUH[k]}.</b> ` : ''}В меню старые цены: ${K.count(n, K.BL)}.</span>${now ? '<span class="mut">собирается…</span>' : `<button type="button" class="btn quiet" data-act="mv-old" data-v="${k}">Обновить меню</button>`}</div>` : ''; }).join('');
 
   const diff = l => (l || []).map(([n, a, b]) => `<li><span>${K.esc(n)}</span><b>${K.has(a) && K.has(b) ? `${K.num(a)} → ${K.rub(b)}` : K.has(b) ? `новое · ${K.rub(b)}` : 'убрали'}</b></li>`).join('');
+  const old = k => {
+    const l = stale(k), real = trial(k), r = lastPdf(k); if (!l.length) return '';
+    return `<details class="card soft mvs" data-k="stale"><summary>${real ? `В черновике от ${K.day(String(r.когда || '').slice(0, 10))} старые цены` : 'В меню старые цены'}: ${K.count(l.length, K.BL)}</summary>${real ? '<p class="sm">Это пробный PDF, гостям его не показывайте. В настоящем меню цены верные, оно в разделе «Меню для гостей».</p>' : ''}<ul class="mvd">${diff(l.map(x => [x.имя, x.было, x.стало]))}</ul></details>`;
+  };
   const names = l => (l || []).map(x => typeof x === 'string' ? x : Array.isArray(x) ? x[0] : x?.имя).filter(Boolean);
   const job = r => {
     const [t, how] = WHAT[r.что] || ['Заказ', ''], note = [r.цены === 'novye' ? 'новые цены' : '', r.черновик ? 'черновик, названия из кассы' : '', r.шаблон === 'zapasnoy' ? 'простой вид' : ''].filter(Boolean).join(' · ');
@@ -71,15 +77,13 @@
   const head = t => `<div class="dlg-h"><h2>${t}</h2><button type="button" class="ib" data-act="dlg-close" aria-label="Закрыть">${K.ic('x')}</button></div>`;
   const pick = (name, list) => `<div class="pick">${list.map(([v, t, s], i) => `<label><input type="radio" name="${name}" value="${v}" ${i ? '' : 'checked'}><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></label>`).join('')}</div>`;
   const chosen = n => K.$(`#dlg input[name=${n}]:checked`)?.value;
-  const ask = (what, el, sure) => {
-    const k = kit(), n = raises(k).length, w = behind(k);
-    if (w && !sure) { K.dialog(`${head('Пока лучше не собирать')}<p>${what === 'pdf' ? 'В PDF' : 'В видеоменю'} сейчас встанут старые цены: ${K.count(w, K.BL)}. На сайте цены уже как в кассе, а программу, которая собирает меню, ещё не поправили.</p>${K.pricesReady(k)}<p class="mut sm">Поправят — это окно пропадёт само.</p><button type="button" class="btn" data-act="dlg-close">Понятно</button> <button type="button" class="btn ghost" data-act="mv-sure" data-v="${what}">Собрать черновик</button>`); return; }
+  const ask = (what, el) => {
+    const k = kit(), n = raises(k).length; if (behind(k)) return;
     if (what === 'pdf' && !n) return order(el, what, 'seichas');
     K.dialog(`${head(what === 'pdf' ? 'Собрать PDF' : 'Собрать видеоменю')}${n ? `<h3>Цены</h3>${pick('mvp', [['seichas', 'Как сейчас', 'из кассы'], ['novye', 'Новые, утверждённые', `изменятся у ${K.num(n)} ${K.plural(n, ['блюда', 'блюд', 'блюд'])}`]])}` : ''}
       ${what === 'videomenu' ? `<h3>Экран</h3>${pick('mve', [['1920x1080', 'Телевизор', 'лежит горизонтально'], ['1080x1920', 'Вертикальный экран', 'стоит или повёрнут'], ['3840x2160', 'Телевизор 4K', 'файл больше, собирается дольше']])}` : ''}
       <button type="button" class="btn" data-act="mv-go" data-v="${what}">Собрать</button>`);
   };
-  K.acts['mv-sure'] = el => ask(el.dataset.v, el, true);
   K.acts['mv-pdf'] = el => ask('pdf', el); K.acts['mv-video'] = el => ask('videomenu', el);
   K.acts['mv-go'] = el => order(el, el.dataset.v, chosen('mvp') || 'seichas', chosen('mve') || '1920x1080');
   K.acts['mv-old'] = el => { const s = st(); s.kitchen = el.dataset.v; s.order = null; if (K.cur.sec?.id !== ID) K.go(ID); setTimeout(() => ask('pdf'), 60); };
@@ -100,7 +104,7 @@
   const list = k => {
     const l = items(k), s = st();
     if (!l.length) {
-      const d = fromTill(k); return `<section class="card soft">${K.pricesReady(k) ? '<h3>Здесь — черновик по названиям из кассы</h3><p>Настоящее меню, как на стойке и на экранах, — в разделе <a href="#/ceny">«Меню для гостей»</a>: там и файлы, и подъём цен.</p>' : `<h3>Меню «${K.KUH[k]}» ещё не составлено</h3><p>PDF и видео уже можно собрать: выйдет черновик, названия — как в кассе. Пришлёте своё меню в тему студии — названия, порядок и вес возьмём из него.</p>`}</section>
+      const d = fromTill(k); return `<section class="card soft">${K.pricesReady(k) ? '<h3>Здесь — список блюд из кассы</h3><p>Настоящее меню, как на стойке и на экранах, — в разделе <a href="#/ceny">«Меню для гостей»</a>: там и файлы, и подъём цен.</p>' : `<h3>Меню «${K.KUH[k]}» ещё не составлено</h3><p>${behind(k) ? '' : 'PDF и видео уже можно собрать: выйдет черновик, названия — как в кассе. '}Пришлёте своё меню в тему студии — названия, порядок и вес возьмём из него.</p>`}</section>
         ${bySect(d).map(([t, x]) => `<details class="card even" data-k="s-${K.esc(t)}"><summary><b>${K.esc(t)}</b> <small class="mut">${K.count(x.length, K.BL)}</small></summary><div class="rows in cols">${x.map(y => `<div class="row mvr">${thumb(y)}<span><b>${K.esc(y.имя)}</b>${drawn(y.фото) ? '<span class="mvt"><span class="tag">рисунок</span></span>' : ''}</span><span class="r">${cost(y)}</span></div>`).join('')}</div></details>`).join('')}`;
     }
     if (s.order) { const m = new Map(l.map(x => [x.id, x])), o = bySect(s.order.map(i => m.get(i)).filter(Boolean)); return `<section class="card soft"><p>Стрелками поставьте разделы и блюда как нужно, потом сохраните.</p></section>${o.map(([t, x], i) => `<section class="card"><h2 class="mvh"><span>${K.esc(t)}</span>${arrows('sect', t, i, o.length, t)}</h2><div class="rows in">${x.map(moveRow).join('')}</div></section>`).join('')}`; }
@@ -191,10 +195,10 @@
     detail: card, find: id => { if (id === 'novoe') return items().length ? { ...EMPTY, id } : null; const r = K.store.get(id); return r?.kind === 'menyu' ? r : null; }, afterDetail: rights,
     reset() { const s = st(); s.order = null; s.draft = null; },
     render() {
-      const k = kit(), s = st(), n = items(k).length, ks = kits(), b = (act, w, ic, t) => { const on = busy(jobs(k, w)[0]); return `<button type="button" class="btn" data-act="${act}" ${on ? 'disabled' : ''}>${K.ic(ic)} ${on ? 'Собирается…' : t}</button>`; };
+      const k = kit(), s = st(), n = items(k).length, ks = kits(), hold = behind(k), b = (act, w, ic, t) => { const on = busy(jobs(k, w)[0]); return `<button type="button" class="btn" data-act="${act}" ${on ? 'disabled' : ''}>${K.ic(ic)} ${on ? 'Собирается…' : t}</button>`; };
       if (s.order) return `<div class="stack mv">${list(k)}</div>`;
-      return `<div class="stack mv">${K.pricesReady(k)}<div class="bar">${ks.length > 1 ? K.seg('mv-kitchen', ks.map(q => [q, K.KUH[q]]), k) : ''}<div class="mvgo">${b('mv-pdf', 'pdf', 'file', 'Собрать PDF')}${b('mv-video', 'videomenu', 'film', 'Собрать видеоменю')}</div></div>
-        ${stale(k).length ? `<details class="card soft mvs" data-k="stale"><summary>В меню старые цены: ${K.count(stale(k).length, K.BL)}</summary><ul class="mvd">${diff(stale(k).map(x => [x.имя, x.было, x.стало]))}</ul></details>` : ''}${board(k)}
+      return `<div class="stack mv">${K.pricesReady(k)}<div class="bar">${ks.length > 1 ? K.seg('mv-kitchen', ks.map(q => [q, K.KUH[q]]), k) : ''}${hold ? '' : `<div class="mvgo">${b('mv-pdf', 'pdf', 'file', 'Собрать PDF')}${b('mv-video', 'videomenu', 'film', 'Собрать видеоменю')}</div>`}</div>
+        ${hold ? K.pricesReady(k) ? '' : '<p class="mut sm">PDF и видеоменю пока спрятаны: программа ставит в них средние цены, а не цены кассы.</p>' : trial(k) ? board(k) + old(k) : old(k) + board(k)}
         <div class="mvgo thin"><button type="button" class="btn ghost" data-act="mv-new">+ Новинка</button>${n ? '<button type="button" class="btn ghost" data-act="mv-order">Порядок</button>' : ''}</div>${list(k)}</div>`;
     },
     dock: () => st().order ? '<button type="button" class="btn" data-act="mv-order-ok">Сохранить порядок</button><button type="button" class="btn quiet" data-act="mv-order-no">Отмена</button>' : '',

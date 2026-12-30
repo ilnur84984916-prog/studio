@@ -51,7 +51,7 @@
     const max = Math.max(1, ...ms.map(m => r[m]?.s || 0));
     return ms.map(m => { const c = r[m]; return !c ? '<span class="zc mut">—</span>' : c.cut ? '<span class="zc mut"><small>не всё</small></span>' : `<span class="zc" data-tip="${K.esc(K.cap(K.month(m)))}: ${K.rub(c.s)}${K.has(c.q) ? ', ' + qty(c, u) : price ? ', количество неизвестно' : ''}"><b>${K.isWide() || c.s < 1e4 ? K.rub(c.s) : c.s < 999500 ? K.num(c.s / 1e3) + '\u00a0тыс.' : K.num(c.s / 1e6, 2) + '\u00a0млн'}</b>${K.has(c.q) ? `<small>${qty(c, u)}${price && c.q && K.isWide() ? ` · по ${K.rub(c.s / c.q)}` : ''}</small>` : price && K.isWide() ? '<small>количества нет</small>' : ''}<i style="width:${(c.s / max * 100).toFixed(1)}%"></i></span>`; }).join('');
   };
-  const item = (p, ms) => `<a class="zr" data-row="${K.esc(p.id)}" href="#/zakupki/${K.esc(p.id)}"><span class="zn">${K.esc(p.имя)}</span>${cells(K.buys(p), ms, p.ед, true)}</a>`;
+  const item = (p, ms) => `<a class="zr" data-row="${K.esc(p.id)}" href="#/zakupki/${K.esc(p.id)}"><span class="zn zp">${K.pic(p)}<span>${K.esc(p.имя)}</span></span>${cells(K.buys(p), ms, p.ед, true)}</a>`;
   const items = (l, ms, n = 12) => { const s = l.map(p => [p, known(K.buys(p))]).sort((a, b) => b[1] - a[1]).map(x => x[0]); return s.slice(0, n).map(p => item(p, ms)).join('') + (s.length > n ? `<details data-k="zk"><summary>Ещё ${K.count(s.length - n, PR)}</summary>${s.slice(n).map(p => item(p, ms)).join('')}</details>` : ''); };
 
   const list = () => {
