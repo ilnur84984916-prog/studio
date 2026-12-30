@@ -33,8 +33,9 @@ K.store = {
   /* последние данные остаются в браузере, чтобы открыть сайт без связи; без «не спрашивать» — только до закрытия вкладки */
   disk() { return this.source?.temp ? sessionStorage : localStorage; },
   cacheKey() { return 'kuhnya.dannye.' + (this.source?.me || ''); },
-  save() { try { this.disk().setItem(this.cacheKey(), JSON.stringify({ at: this.at, since: this.since, full: this.full, ver: this.ver, recs: this.recs })); } catch (e) { /* не поместилось — работаем без копии */ } },
+  save() { if (this.source?.view) return; try { this.disk().setItem(this.cacheKey(), JSON.stringify({ at: this.at, since: this.since, full: this.full, ver: this.ver, recs: this.recs })); } catch (e) { /* не поместилось — работаем без копии */ } },
   restore() {
+    if (this.source?.view) return false; // чужой кабинет живёт только на экране
     try { const c = JSON.parse(this.disk().getItem(this.cacheKey())); if (c?.recs) { this.set(c.recs); this.at = c.at; this.since = c.since || 0; this.full = c.full || null; this.ver = c.ver || null; return true; } } catch (e) { /* копии нет */ }
     return false;
   },
@@ -97,7 +98,7 @@ K.store = {
 K.extra = {
   box: {},
   of(kind) { return this.box[kind] ||= { recs: [], idx: {}, since: 0, full: null, at: null, fresh: false, offline: false, busy: null, read: false }; },
-  key(kind) { return `kuhnya.dannye.${K.store.source?.me || ''}.${kind}`; },
+  key(kind) { return `kuhnya.dannye.${K.store.source?.dom || K.store.source?.me || ''}.${kind}`; },
   put(b, recs) { b.recs = recs; b.idx = Object.fromEntries(recs.map(r => [r.id, r.data])); },
   /* копия с устройства — сразу, до ответа хранилища */
   kept(kind) {
@@ -120,7 +121,7 @@ K.extra = {
 };
 
 /* почему не записалось — человеческими словами */
-K.why = e => ({ pin: 'код больше не действует — выйдите и войдите заново', full: 'в хранилище кончилось место', prava: 'на это нет прав', big: 'фото слишком большое' }[e?.code] || 'нет связи. Попробуйте ещё раз');
+K.why = e => ({ pin: 'код больше не действует — выйдите и войдите заново', full: 'в хранилище кончилось место', prava: 'на это нет прав', big: 'фото слишком большое', prosmotr: 'вы только смотрите чужой кабинет' }[e?.code] || 'нет связи. Попробуйте ещё раз');
 
 /* частые выборки */
 K.dish = {

@@ -23,7 +23,7 @@ K.start = async msg => {
     return;
   }
   K.$('#shell').classList.remove('blank');
-  K.route(true); came(); K.zastavkaAhead();
+  K.route(true); came(); K.zastavkaAhead(); K.kab.look();
 };
 K.acts.restart = () => K.start();
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* без него сайт работает, только не открывается без связи */ }));

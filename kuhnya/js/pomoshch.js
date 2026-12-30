@@ -43,7 +43,7 @@
 
   /* ---------- что уже показано ---------- */
   let mem = null; const read = () => { if (mem) return mem; try { mem = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { mem = {}; } return mem; };
-  const put = (k, v) => { read()[`${me()}:${k}`] = v; try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* до закрытия страницы помним и так */ } };
+  const put = (k, v) => { if (K.store.source?.view) return; read()[`${me()}:${k}`] = v; try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* до закрытия страницы помним и так */ } };
   const got = k => read()[`${me()}:${k}`], asks = () => { try { return localStorage.getItem(OFF) !== '1'; } catch (e) { return false; } };
   const done = (k, whole) => { if (whole) put(k, 'da'); else if (got(k) !== 'da') put(k, 'net'); if (K.cur.sec?.id === ID) K.route(true); };
 
@@ -55,7 +55,7 @@
   const hide = () => { const e = K.$('#pz'); if (e) e.hidden = true; document.body.classList.remove('pz-on'); };
   const moved = () => { const k = key(); if (at && at !== k) { at = null; hide(); } else if (K.cur.id || !K.$('#dock').hidden) hide(); };
   const invite = () => {
-    const k = key(), v = got(k); if (!K.POM[k] || at === k || !asks() || v === 'da' || v === 'net' || (k === 'zamech' && K.prov.seen()) || !K.$('#dock').hidden) return;
+    const k = key(), v = got(k); if (K.store.source?.view || !K.POM[k] || at === k || !asks() || v === 'da' || v === 'net' || (k === 'zamech' && K.prov.seen()) || !K.$('#dock').hidden) return;
     const l = K.prov.plan(k); if (l.length < 2) return;
     at = k; put(k, v === 1 ? 'net' : 1);
     box().innerHTML = `<p class="pz-h"><i aria-hidden="true">?</i><b>${k === 'karta_blyudo' ? 'Впервые открыли карту?' : 'Впервые в этом разделе?'}</b></p><p>Покажу за ${K.count(l.length, ['шаг', 'шага', 'шагов'])}, что здесь где</p><div><button type="button" class="btn" data-act="pom">Показать</button><button type="button" class="btn ghost" data-act="pom-no">Не надо</button></div>`;

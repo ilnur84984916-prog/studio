@@ -115,13 +115,13 @@ K.nav = () => {
 K.acts.more = () => {
   const more = K.sections.filter(s => K.open(s) && !s.tab);
   K.dialog(`<div class="dlg-h"><h2>Ещё</h2><button type="button" class="ib" data-act="dlg-close" aria-label="Закрыть">${K.ic('x')}</button></div>
-    <div class="more">${more.map(s => item(s, K.cur.sec)).join('')}<button type="button" data-act="theme">${K.ic(K.dark() ? 'sun' : 'moon')}<span>${K.dark() ? 'Светлая тема' : 'Тёмная тема'}</span></button><button type="button" data-act="calm" aria-pressed="${document.documentElement.dataset.calm === '1'}">${K.ic('calm')}<span>Меньше движения</span></button>${K.podskBtn('')}${K.installBtn('')}${K.exitBtn('')}${K.verBtn('')}</div>`);
+    <div class="more">${more.map(s => item(s, K.cur.sec)).join('')}${K.kab.btn('')}<button type="button" data-act="theme">${K.ic(K.dark() ? 'sun' : 'moon')}<span>${K.dark() ? 'Светлая тема' : 'Тёмная тема'}</span></button><button type="button" data-act="calm" aria-pressed="${document.documentElement.dataset.calm === '1'}">${K.ic('calm')}<span>Меньше движения</span></button>${K.podskBtn('')}${K.installBtn('')}${K.exitBtn('')}${K.verBtn('')}</div>`);
 };
 
 K.top = () => {
   const s = K.cur.sec, up = K.store.get('svodka')?.обновлено;
   K.$('#top').innerHTML = `<div><h1>${s.head ? s.head() : s.title}</h1><p>${[up && !s.foot && `Данные от ${K.stamp(up)}`, s === K.first() && `версия ${K.VER}`].filter(Boolean).join(' · ')}${K.store.source?.demo ? ' <span class="demo">числа придуманные</span>' : ''}</p></div>
-    <div class="top-b">${s.foot ? '' : K.pomBtn()}<button type="button" class="btn ghost" data-act="refresh" aria-label="Обновить">${K.ic('refresh')}<span class="wide">Обновить</span></button></div>`;
+    <div class="top-b">${K.kab.btn('btn ghost kab-b')}${s.foot ? '' : K.pomBtn()}<button type="button" class="btn ghost" data-act="refresh" aria-label="Обновить">${K.ic('refresh')}<span class="wide">Обновить</span></button></div>`;
   document.title = s.title + ' — Платформа кухни';
 };
 K.note = () => {

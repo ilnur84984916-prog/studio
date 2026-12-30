@@ -25,8 +25,8 @@
     return o;
   };
 
-  /* запись приходит плоской ({id, kind, …поля}) или с полями в data — сайту всё равно */
-  const norm = ({ id, kind, _u, _by, _del, data, ...rest }) => ({ id, kind, data: data && typeof data === 'object' && !Array.isArray(data) ? { ...rest, ...data } : rest });
+  /* запись приходит плоской ({id, kind, …поля}) или с полями в data — сайту всё равно. by — чей ответ: нужно «Кабинетам» */
+  const norm = ({ id, kind, _u, _by, _del, data, ...rest }) => ({ id, kind, ...(kind === 'otvet' && _by ? { by: _by } : {}), data: data && typeof data === 'object' && !Array.isArray(data) ? { ...rest, ...data } : rest });
 
   const base64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => no(fail('big')); r.readAsDataURL(blob); });
   /* фото с телефона уменьшаем: быстрее уходит и не занимает место */
@@ -87,6 +87,7 @@
       async remove(kind, id) { const o = await call(pin, 'put', { records: [{ id, kind, _del: true }] }); if (!o.saved?.some(s => s.id === id)) throw fail('prava'); },
       /* разрешено ли сайту создавать записи этого вида: правила ведут не здесь */
       async may(kind) { const r = (await call(pin, 'info')).rules || {}; return ['хозяин', 'все', 'люди'].includes((r.виды?.[kind] || r.обычно || {}).пишут); },
+      info: () => call(pin, 'info'), // люди и права — для «Кабинетов» хозяина
       async log(id, data, leaving) { const o = await call(pin, 'put', { records: [{ id, kind: 'istoriya', data }] }, !!leaving); if (o.full) throw fail('full'); if (!o.saved?.some(s => s.id === id)) throw fail('prava'); },
       /* файл для просмотра на странице: лист меню или ролик */
       async file(id) { const o = await call(pin, 'fileget', { file: id }); if (!/^(image\/(webp|jpeg|png)|video\/mp4)$/.test(o.mime || '')) throw fail('server'); const s = atob(o.data), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new Blob([b], { type: o.mime }); },
@@ -139,7 +140,7 @@
   K.acts['exit-yes'] = () => K.logout();
   K.acts.exit = () => K.dialog(`<div class="dlg-h"><h2>Выйти?</h2><button type="button" class="ib" data-act="dlg-close" aria-label="Закрыть">${K.ic('x')}</button></div>
     <p>На этом устройстве сотрутся код и копия данных. В хранилище всё останется.</p><button type="button" class="btn" data-act="exit-yes">Выйти</button><button type="button" class="btn ghost" data-act="dlg-close">Остаться</button>`);
-  K.exitBtn = cls => K.store.source?.exit ? `<button type="button" class="${cls}" data-act="exit" title="Выйти">${K.ic('exit')}<span>Выйти</span></button>` : '';
+  K.exitBtn = cls => K.store.source?.view ? K.kab.home(cls) : K.store.source?.exit ? `<button type="button" class="${cls}" data-act="exit" title="Выйти">${K.ic('exit')}<span>Выйти</span></button>` : '';
 
   K.acts.photo = async el => {
     K.dialog(`<div class="dlg-h"><h2>Фото</h2><button type="button" class="ib" data-act="dlg-close" aria-label="Закрыть">${K.ic('x')}</button></div><div id="ph"><p class="mut">Загружаю…</p></div>`);

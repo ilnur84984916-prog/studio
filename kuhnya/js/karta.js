@@ -4,8 +4,9 @@
 (() => {
   const ID = 'karta', PORTIONS = [1, 10, 50], KILOS = [1000, 5000, 10000], RECENT = 6;
   const all = () => K.extra.of('karta').idx;
-  const get = (k, z) => { try { return JSON.parse(localStorage.getItem('kuhnya.karta.' + k)) ?? z; } catch (e) { return z; } };
-  const put = (k, v) => { try { localStorage.setItem('kuhnya.karta.' + k, JSON.stringify(v)); } catch (e) { /* не запомнили */ } };
+  const view = () => K.store.source?.view; // в чужом кабинете — чисто, как на новом устройстве, и свою память не трогаем
+  const get = (k, z) => { if (view()) return K.st.kmem?.[k] ?? z; try { return JSON.parse(localStorage.getItem('kuhnya.karta.' + k)) ?? z; } catch (e) { return z; } };
+  const put = (k, v) => { if (view()) { (K.st.kmem ||= {})[k] = v; return; } try { localStorage.setItem('kuhnya.karta.' + k, JSON.stringify(v)); } catch (e) { /* не запомнили */ } };
   const st = () => K.st.karta ||= { q: '', at: '', path: [], y: {}, ask: null };
 
   /* ---------- блюда ---------- */
@@ -26,8 +27,8 @@
   const last = () => st().path.at(-1), key = () => join(st().path);
 
   /* отметки «положил» — у каждого количества свои: стало порций больше — веса другие, старые галочки не обманут */
-  const marks = () => { try { return JSON.parse(sessionStorage.getItem('kuhnya.karta.metki')) || {}; } catch (e) { return {}; } };
-  const setMarks = m => { try { sessionStorage.setItem('kuhnya.karta.metki', JSON.stringify(m)); } catch (e) { K.st.kmarks = m; } };
+  const marks = () => { if (view()) return K.st.kmarks || {}; try { return JSON.parse(sessionStorage.getItem('kuhnya.karta.metki')) || {}; } catch (e) { return {}; } };
+  const setMarks = m => { if (view()) { K.st.kmarks = m; return; } try { sessionStorage.setItem('kuhnya.karta.metki', JSON.stringify(m)); } catch (e) { K.st.kmarks = m; } };
 
   /* карта заведена на весь противень: сколько порций выходит, говорит человек — до этого не умножаем */
   const yields = id => +get('vyhod', {})[id] || 0;

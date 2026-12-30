@@ -3,7 +3,7 @@
    входе сотрудника, у которого есть что поправить. Пока идут шаги, сайт под затемнением не нажимается: ничего случайно не отправится. */
 (() => {
   const KEY = 'kuhnya.provedi', me = () => K.store.source?.me || '';
-  const seen = () => { try { return (localStorage.getItem(KEY) || '').includes(`|${me()}|`); } catch (e) { return true; } }; // память закрыта — не показываем каждый раз заново
+  const seen = () => { if (K.store.source?.view) return true; try { return (localStorage.getItem(KEY) || '').includes(`|${me()}|`); } catch (e) { return true; } }; // память закрыта — не показываем каждый раз заново
   const mark = () => { try { if (!seen()) localStorage.setItem(KEY, (localStorage.getItem(KEY) || '|') + me() + '|'); } catch (e) { /* не запомнили */ } };
   const vis = s => K.$$(s).find(e => e.getClientRects().length && e.getBoundingClientRect().width && (!e.checkVisibility || e.checkVisibility({ contentVisibilityAuto: true })));
   const open = id => K.sections.some(s => s.id === id && K.open(s)), my = () => K.store.all('zamech').filter(K.fix.wait);
@@ -38,7 +38,7 @@
     /* несколько мест рядом — одно окошко на все; заголовок шире своих слов: светим только слова */
     const box = () => { const q = l.map(x => { if (!s.line) return x.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(x); return g.getBoundingClientRect(); }); return { left: Math.min(...q.map(r => r.left)), top: Math.min(...q.map(r => r.top)), right: Math.max(...q.map(r => r.right)), bottom: Math.max(...q.map(r => r.bottom)) }; };
     spot.classList.remove('no'); const w = c.offsetWidth, h = c.offsetHeight;
-    if (l[0].closest('#view, #top')) { const r = box(); K.scroller().scrollTop += r.top - Math.max(14, Math.min(150, (H - (r.bottom - r.top) - h) / 2)); } else l[0].scrollIntoView({ block: 'nearest' });
+    if (l[0].closest('#view, #top')) { const r = box(); K.scroller().scrollTop += r.top - Math.max(14, Math.min(150, (H - (r.bottom - r.top) - h) / 2)) - (K.$('#kab')?.offsetHeight || 0); } else l[0].scrollIntoView({ block: 'nearest' });
     const r = box(), L = Math.max(2, r.left - p), T = Math.max(2, r.top - p), R = Math.min(W - 2, r.right + p); let B = Math.min(H - 2, r.bottom + p);
     const x = Math.min(Math.max((L + R) / 2 - w / 2, m), W - w - m), y = Math.min(Math.max(T, m), H - h - m), fits = ([a, b]) => a >= m - 1 && b >= m - 1 && a + w <= W - m + 1 && b + h <= H - m + 1;
     let at = [[x, B + m], [x, T - h - m], [R + m, y], [L - w - m, y]].find(fits);
