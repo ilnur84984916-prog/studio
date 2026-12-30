@@ -1,0 +1,86 @@
+/* Подъём цен одной цепочкой: «утверждаю» → лист A3 → касса вечером → экраны → лист на баре.
+   Ход ведёт сценарий (записи podyom), сайт его показывает и пишет только слова хозяина: podyom_da { номер, что }. В кассу сайт не ходит.
+   Пока касса не прошла, день новых цен не называем. */
+(() => {
+  const st = () => K.st.podyom ||= { busy: null, say: {} }, SCREENS = ['экран_1', 'экран_2', 'экран_3'], GO = ['лист', 'касса', 'агент', 'зал', 'стоп'];
+  const at = s => K.has(s?.когда) ? +s.когда || Date.parse(s.когда) || 0 : 0, hm = t => t ? K.stamp(t) : '';
+  const age = p => Math.max(0, ...Object.values(p.шаги || {}).map(at));
+  /* у номера бывает и подъём, и возврат прежних цен; прогоны сценария «на пробу» не показываем */
+  const list = n => K.store.all('podyom').filter(p => p.номер === n && !p.проба).sort((a, b) => age(b) - age(a)), run = n => list(n)[0] || null;
+  const did = (p, k) => k === 'экраны' ? SCREENS.every(e => at(p?.шаги?.[e])) : !!at(p?.шаги?.[k]);
+  /* цены этого номера уже действуют: касса поменяла их и назад не возвращали. Прежние выпуски шли без цепочки — им верим по статусу */
+  const force = w => { const l = list(w.номер); return w.статус === 'утверждено' && (!l.length || l.some(p => !p.возврат && did(p, 'касса') && p.шаг !== 'вернули')) && !l.some(p => p.возврат && did(p, 'касса')); };
+  const since = w => { const p = list(w.номер).find(p => !p.возврат && did(p, 'касса')); return w.действует_с || (p ? K.iso(new Date(at(p.шаги.касса))) : w.с); };
+  /* ждёт — нужно его слово; идёт — шаги; готово — ещё две недели на виду, чтобы было откуда вернуть цены */
+  const phase = w => { const p = run(w.номер); if (w.статус === 'отменено') return null; if (!p || p.шаг === 'вопрос') return w.статус === 'проба' ? 'ждёт' : null; return GO.includes(p.шаг) ? 'идёт' : p.шаг === 'готово' && Date.now() - at(p.шаги?.готово) < 14 * 864e5 ? 'готово' : null; };
+
+  /* ---------- слова хозяина ---------- */
+  const born = r => parseInt(String(r.id).split('_').at(-1).slice(0, -4), 36) || 0;
+  const sent = (n, what) => K.store.all('podyom_da').filter(r => r.номер === n && r.что === what).sort((a, b) => born(b) - born(a))[0] || null;
+  /* кнопка и всё, что с ней случилось: записываю → записано → ответ сценария */
+  const btn = (n, what, text, cls = '') => {
+    const key = `${n}:${what}`, s = st(), r = sent(n, what), wait = r && !r.ответ;
+    if (s.busy === key) return `<button type="button" class="btn full ${cls}" disabled>Записываю…</button>`;
+    if (wait) return `<p class="pd-s" role="status">${K.ic('clock')}<span><b>Записано${hm(born(r)) ? ' ' + hm(born(r)) : ''}</b><small>${r.взято ? 'Принято, выполняется.' : 'Ответа пока нет. Он появится здесь: нажмите «Обновить» чуть позже.'}</small></span></p>`;
+    return `${r?.ответ ? `<p class="pd-s" role="status">${K.ic('note')}<span>${K.esc(r.ответ)}<small>${hm(born(r))}</small></span></p>` : ''}${s.say[key] ? `<p class="pd-s hot" role="alert">${K.ic('bang')}<span>${K.esc(s.say[key])}</span></p>` : ''}<button type="button" class="btn full ${cls}" data-act="${what === 'отмена' || what === 'вернуть' ? 'pd-ask' : 'pd-go'}" data-v="${key}">${text}</button>`;
+  };
+  const cut = v => { const i = v.indexOf(':'); return [+v.slice(0, i), v.slice(i + 1)]; }, wave = n => K.store.all('volna').find(w => w.номер === n);
+  /* пока человек смотрит на лист и экраны, их не перерисовываем — меняем только низ карточки */
+  const redraw = n => { const e = K.$(`#pd-${n}`), w = wave(n); if (!e || !w) return; if (e.dataset.step === mark(w)) K.paint(`#pd-${n} .pd-b`, foot(w)); else K.soft(); };
+  const mark = w => { const p = run(w.номер); return JSON.stringify([phase(w), w.статус, p?.шаг, p?.шаги, p?.почему]); };
+  const send = async v => {
+    const [n, what] = cut(v), s = st(); if (s.busy) return; s.busy = v; delete s.say[v]; redraw(n);
+    try { await K.store.create('podyom_da', { номер: n, что: what }); K.toast('Записано'); } catch (e) { s.say[v] = `Не записалось: ${K.why(e)}.`; s.busy = null; redraw(n); return; }
+    s.busy = null; const was = mark(wave(n)); redraw(n);
+    K.store.follow(() => sent(n, what)?.ответ || (wave(n) && mark(wave(n)) !== was), [6, 12, 25], () => redraw(n));
+  };
+  K.acts['pd-go'] = el => send(el.dataset.v);
+  K.acts['pd-yes'] = el => { K.closeDialog(); send(el.dataset.v); };
+  K.acts['pd-ask'] = el => {
+    const v = el.dataset.v, [n, what] = cut(v), back = what === 'вернуть', l = rows(wave(n));
+    K.dialog(`<div class="dlg-h"><h2>${back ? 'Точно вернуть прежние цены?' : `Отменить подъём № ${n}?`}</h2><button type="button" class="ib" data-act="dlg-close" aria-label="Закрыть">${K.ic('x')}</button></div>
+      ${back ? `<p>Снова будет так — в кассе, на экранах и на листе:</p><ul class="cn-l">${l.map(x => `<li><span>${nm(x)}</span><b class="nw">${K.num(x.стало)} → ${K.rub(x.было)}</b></li>`).join('')}</ul>` : '<p>Цены останутся прежними. Понадобится поднять снова — студия заведёт новый номер.</p>'}
+      <button type="button" class="btn ${back ? 'pd-hot' : ''}" data-act="pd-yes" data-v="${K.esc(v)}">${back ? 'Да, вернуть' : 'Да, отменить'}</button><button type="button" class="btn ghost" data-act="dlg-close">${back ? 'Оставить новые' : 'Не отменять'}</button>`);
+  };
+
+  /* ---------- карточка ---------- */
+  const rows = w => { const p = run(w.номер); return (p && !p.возврат && p.список?.length ? p.список : w.строки) || []; };
+  const nm = x => K.esc(x.имя).replace(/(\d) (?=(г|мл|шт|см)(?![а-яё]))/g, '$1\u00a0'); // «140 г» не рвём по строкам
+  const big = w => `<ul class="pd-l">${rows(w).map(x => `<li><span>${nm(x)}</span><span class="nw"><s>${K.num(x.было)}</s>${K.ic('right')}<b>${K.rub(x.стало)}</b></span></li>`).join('')}</ul>`;
+  const NAMES = { утверждено: ['Вы утвердили', 'Ваше слово'], лист: ['Лист A3 напечатан', 'Напечатать лист A3'], касса: ['Касса поменяла цены', 'Касса меняет цены'], экраны: ['Экраны в зале поменялись', 'Экраны в зале'], бар: ['Лист на баре поменяли', 'Поменять лист на баре'], готово: ['Готово', 'Готово'] };
+  /* какой шаг сейчас ждёт: после кассы экраны и лист идут рядом */
+  const live = (p, k) => p.шаг === 'готово' || did(p, k) ? false : ({ лист: ['лист'], касса: ['касса'], агент: ['касса'], зал: ['экраны', 'бар'] }[p.шаг] || []).includes(k) || p.шаг === 'стоп' && Object.keys(NAMES).find(x => !did(p, x)) === k;
+  const step = (w, p, k, i) => {
+    const ok = did(p, k), now = live(p, k), stop = now && p.шаг === 'стоп', n = w.номер, when = k === 'экраны' ? Math.max(...SCREENS.map(e => at(p.шаги?.[e]))) : at(p.шаги?.[k]), clean = w.статус === 'утверждено', pdf = (w.файлы || []).find(f => f.что === 'pdf' && /^https:\/\//.test(f.ссылка || '')); let in_ = '';
+    if (stop) in_ = `<div class="pd-stop"><b>${{ касса: 'Касса не поменяла цены', экраны: 'Экраны не поменялись' }[k] || 'Дальше не пошло'}</b>${p.почему ? `<p>${K.esc(K.cap(p.почему))}</p>` : ''}</div>${btn(n, 'ещё', 'Повторить')}`;
+    else if (now && k === 'лист') in_ = clean ? `<p>Напечатайте и положите на бар. Прежний лист пока висит: менять его после кассы.</p>${pdf ? `<a class="btn ghost full" href="${K.esc(pdf.ссылка)}" target="_blank" rel="noopener">${K.ic('print')}Открыть лист A3</a>` : ''}${btn(n, 'лист', 'Лист лежит на баре')}` : '<p>Студия убирает с листа пометку «ПРОБА». Чистый лист появится здесь.</p>';
+    else if (now && k === 'касса') in_ = `<p>${p.шаг === 'агент' ? 'Цены меняются прямо сейчас.' : 'Вечером, после 22:15. От вас ничего не нужно.'}</p>`;
+    else if (now && k === 'экраны') in_ = `<div class="pd-e">${SCREENS.map((e, j) => `<span class="${at(p.шаги?.[e]) ? 'ok' : ''}">${K.ic(at(p.шаги?.[e]) ? 'check' : 'clock')}Экран ${j + 1}</span>`).join('')}</div>${Date.now() - at(p.шаги?.касса) > 30 * 6e4 ? `<p>Сами ещё не поменялись. Поставили ролики руками — отметьте.</p>${btn(n, 'экраны', 'Экраны поменяли', 'ghost')}` : '<p>Меняются сами.</p>'}`;
+    else if (now && k === 'бар') in_ = `<p>Снимите старый лист и повесьте новый.</p>${btn(n, 'бар', 'Лист поменяли')}`;
+    return `<li class="${ok ? 'ok' : stop ? 'stop' : now ? 'now' : ''}"${now ? ' aria-current="step"' : ''}><i>${ok ? K.ic('check') : stop ? K.ic('bang') : i + 1}</i><div><b>${NAMES[k][ok ? 0 : 1]}</b>${ok && when ? `<small>${hm(when)}</small>` : ''}${in_}</div></li>`;
+  };
+  const path = (w, p) => `<ol class="pd-p">${Object.keys(NAMES).map((k, i) => step(w, p, k, i)).join('')}</ol>`;
+  const TODO = { лист: 'ваш шаг: напечатать лист', касса: 'ждём вечера', агент: 'касса меняет цены', зал: 'экраны и лист на баре', стоп: 'ждёт вашего решения', готово: 'всё сделано' };
+
+  /* низ карточки: всё, что меняется от нажатий */
+  const foot = w => {
+    const n = w.номер, p = run(n), ph = phase(w);
+    if (ph === 'ждёт') return `${btn(n, 'утверждаю', `Утверждаю № ${n}`, 'pd-yes')}<p class="mut sm center">Касса поменяет цены вечером, после закрытия. До этого можно отменить.</p>${p ? btn(n, 'отмена', 'Отменить подъём', 'quiet') : ''}`;
+    const undo = p.возврат ? '' : did(p, 'касса') ? btn(n, 'вернуть', 'Вернуть прежние цены', 'quiet') : p.шаг === 'агент' ? '' : btn(n, 'отмена', 'Отменить подъём', 'quiet');
+    return `${path(w, p)}${undo ? `<div class="pd-u">${undo}</div>` : ''}`;
+  };
+  /* show — показ листа и экранов, more — ведомость и ваши файлы: их рисует раздел с меню */
+  const card = (w, { show, more, note }) => {
+    const n = w.номер, ph = phase(w), p = run(n), cnt = K.count(rows(w).length, K.BL), pic = (w.файлы || []).some(f => f.показ);
+    if (ph === 'ждёт') return `<section class="card pd" id="pd-${n}" data-step="${K.esc(mark(w))}"><h2>Подъём № ${n} · ждёт вашего слова</h2>${big(w)}${note}
+      ${pic ? `<h3>Так будет в кафе</h3><p class="mut sm">Пометка «ПРОБА» уйдёт после вашего слова.</p>${show}` : ''}${more}<div class="pd-b">${foot(w)}</div></section>`;
+    return `<section class="card pd" id="pd-${n}" data-step="${K.esc(mark(w))}"><h2>${p.возврат ? 'Возврат прежних цен' : 'Подъём'} № ${n}</h2><p class="mut sm">${cnt} · ${TODO[p.шаг]}</p><div class="pd-w"><div class="pd-b">${foot(w)}</div>
+      <div class="pd-r">${big(w)}${pic ? `<details data-k="pd-v${n}"><summary><b>Лист и экраны</b></summary>${show}</details>` : ''}${more}</div></div></section>`;
+  };
+  const TAG = { вопрос: ['проба', 'warm'], лист: ['идёт', 'warm'], касса: ['идёт', 'warm'], агент: ['идёт', 'warm'], зал: ['идёт', 'warm'], стоп: ['ждёт решения', 'warm'], готово: ['готово', 'ok'], отменён: ['отменён', ''], вернули: ['вернули прежние', ''] };
+  const tag = w => { const p = run(w.номер), [t, c] = TAG[p?.шаг] || [w.статус, w.статус === 'утверждено' ? 'ok' : w.статус === 'проба' ? 'warm' : '']; return `<span class="tag ${c}">${K.esc(t)}</span>`; };
+  /* в истории — только сделанное, со временем */
+  const log = w => { const p = run(w.номер), l = p ? Object.keys(NAMES).filter(k => did(p, k)).map(k => [NAMES[k][0], k === 'экраны' ? Math.max(...SCREENS.map(e => at(p.шаги[e]))) : at(p.шаги[k])]).sort((a, b) => a[1] - b[1]) : []; return l.length ? `<ul class="pd-h">${l.map(([t, v]) => `<li>${K.ic('check')}<span>${t}</span><small class="nw">${hm(v)}</small></li>`).join('')}</ul>` : ''; };
+
+  K.podyom = { force, since, phase, card, tag, log, done: w => list(w.номер).some(p => did(p, 'касса')) };
+})();
