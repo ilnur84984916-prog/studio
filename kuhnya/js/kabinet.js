@@ -43,7 +43,7 @@
   const boxes = () => { for (const k of HEAVY) if (K.extra.box[k]?.recs.length) back.box[k] = { ...K.extra.box[k], busy: null }; }; // карты, скачанные в просмотре, пригодятся и дома
   const enter = async who => {
     const s = K.store, late = !!s.busy, my = ++seq; if (s.source.me === who) return K.closeDialog();
-    if (back) boxes(); else { K.log?.('кабинет', who); HEAVY.forEach(k => K.extra.kept(k)); back = { src: s.source, recs: s.recs, at: s.at, since: s.since, full: s.full, ver: s.ver, offline: s.offline, box: K.extra.box, st: K.st, n: history.state?.n ?? K.step.n, h: location.hash || '#/', y: K.scroller().scrollTop }; }
+    if (back) boxes(); else { K.log?.('кабинет', who); HEAVY.forEach(k => K.extra.kept(k)); back = { src: s.source, recs: s.recs, at: s.at, since: s.since, full: s.full, ver: s.ver, offline: s.offline, box: K.extra.box, st: K.st, n: history.state?.n ?? K.step.n, h: location.hash || '#/', y: K.scroller().scrollTop }; history.scrollRestoration = 'manual'; } // место на своём экране помним сами: браузер ставит его позже и сбивает
     clean(); K.st = {}; K.extra.box = {}; s.busy = null; s.source = eyes(who); s.set(only(who, back.recs));
     for (const k of HEAVY) { if (!whole(who, k)) K.extra.of(k).read = true; else if (back.box[k]) K.extra.box[k] = { ...back.box[k], busy: null }; } // закрытое человеку не берём и с устройства
     bar();
@@ -54,7 +54,7 @@
   const home = () => {
     if (!back) return; seq++; boxes(); const b = back, s = K.store; back = null; clean();
     s.source = b.src; s.busy = null; K.st = b.st; K.extra.box = b.box; s.set(b.recs); for (const k of ['at', 'since', 'full', 'ver', 'offline']) s[k] = b[k]; if (b.fresh) s.save();
-    bar(); K.log?.('кабинет', 'свой'); K.route(true); if (location.hash === b.h || (b.h === '#/' && !location.hash)) K.scroller().scrollTop = b.y;
+    bar(); K.log?.('кабинет', 'свой'); K.route(true); if (location.hash === b.h || (b.h === '#/' && !location.hash)) K.scroller().scrollTop = b.y; history.scrollRestoration = 'auto';
   };
   /* назад — ровно туда, где были: шагами браузера, поэтому и кнопка «назад» телефона выводит из чужого кабинета */
   const leave = () => {
@@ -79,5 +79,5 @@
     K.dialog(`<div class="dlg-h"><h2>Кабинеты</h2><button type="button" class="ib" data-act="dlg-close" aria-label="Закрыть">${K.ic('x')}</button></div><div class="kab-l">${row('', 'Мой', 'Все разделы')}${people().map(([k, n]) => row(k, K.esc(n), K.esc(opens(k).join(', ')) || 'Пока ничего не открыто')).join('')}</div><p class="mut sm">Чужой кабинет — только посмотреть: ответы и отметки оттуда не отправляются.</p>`);
   };
   K.kab = { look, on: () => !!back, btn: cls => !back && people().length ? `<button type="button" class="${cls}" data-act="kabs">${K.ic('eye')}<span>Кабинеты</span></button>` : '', home: cls => `<button type="button" class="${cls}" data-act="kab" data-v="">${K.ic('back')}<span>Вернуться к себе</span></button>` };
-  const out = K.logout; K.logout = m => { if (back) { seq++; K.store.source = back.src; K.st = back.st; back = null; bar(); } info = null; return out(m); };
+  const out = K.logout; K.logout = m => { if (back) { seq++; K.store.source = back.src; K.st = back.st; back = null; bar(); history.scrollRestoration = 'auto'; } info = null; return out(m); };
 })();

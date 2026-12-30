@@ -6,7 +6,7 @@
   const PRICE = [['all', 'Любая'], ['0-200', 'до 200 ₽'], ['200-400', '200–400 ₽'], ['400-700', '400–700 ₽'], ['700-', 'от 700 ₽']];
   const def = { tab: 'net', sec: 'all', kafe: 'all', price: 'all', q: '', n: PAGE }, st = () => K.st.idei ||= { ...def, by: {}, gr: {} };
   const cafe = c => K.store.get(c.сосед) || {}, last = c => (c.цены || []).filter(p => p && p[0] && K.has(p[1])).at(-1) || null, price = c => last(c)[1];
-  const stale = c => { const d = cafe(c).меню_от; return !!d && K.daysAgo(d) > OLD; }, fair = c => !stale(c) && last(c)[2] !== 'отзыв';
+  const stale = c => { const d = cafe(c).меню_от; return !!d && K.daysAgo(d) > OLD; }, fair = c => !stale(c) && last(c)[2] !== 'отзыв', dear = c => K.smysl.aside(cafe(c)), own = c => !!K.KUH[cafe(c).для];
   const http = u => /^https?:\/\//.test(u || '') ? u : '';
   const plain = s => String(s ?? '').toLowerCase().replace(/ё/g, 'е').split(/[^a-zа-я0-9]+/).filter(Boolean);
   const { range } = K.smysl;
@@ -30,14 +30,19 @@
     all.forEach(x => { const { c } = x, k = own(x); if (k) (g[k.key] ||= { ...k, l: [] }).l.push(c), g[k.key].sec === 'pro' && (g[k.key].sec = k.sec); });
     return Object.values(g).map(x => {
       const set = K.smysl.isSet(x); // набор совпадает с нами только целиком, а не блюдом внутри
-      const near = (mine[x.key] || []).filter(o => o.sec === x.sec || !OURS.includes(o.sec) || !OURS.includes(x.sec) || dessert(o.sec) === dessert(x.sec)).map(o => o.b), tied = x.l.filter(c => (c.наши || []).length);
-      const have = near.length ? near : !set && tied.length * 2 >= x.l.length ? [...new Set(tied.flatMap(c => c.наши))].map(i => K.store.get(i)).filter(b => b?.kind === 'blyudo') : [];
-      /* цены — по свежим меню; целый пирог рядом с кусками в диапазон не идёт */
-      const ok = x.l.filter(fair), use = ok.length ? ok : x.l, cut = use.filter(c => wrong(c) || !K.smysl.isWhole(x.sec, c.вес)), rows = cut.length ? cut : use, p = rows.map(price), w = rows.map(c => wrong(c) ? null : gram(c)).filter(K.has), n = new Map(x.l.map(c => [net(c).id, net(c).t]));
+      const near = (mine[x.key] || []).filter(o => o.sec === x.sec || !OURS.includes(o.sec) || !OURS.includes(x.sec) || dessert(o.sec) === dessert(x.sec)).map(o => o.b), usual = x.l.filter(c => !dear(c)), pool = usual.length ? usual : x.l, tied = pool.filter(c => (c.наши || []).length);
+      const have = near.length ? near : !set && tied.length * 2 >= pool.length ? [...new Set(tied.flatMap(c => c.наши))].map(i => K.store.get(i)).filter(b => b?.kind === 'blyudo') : [];
+      /* цены — по свежим меню обычных кафе; дорогие — только если больше блюда ни у кого нет. Целый пирог рядом с кусками в диапазон не идёт */
+      const ok = pool.filter(fair), use = ok.length ? ok : pool, cut = use.filter(c => wrong(c) || !K.smysl.isWhole(x.sec, c.вес)), rows = cut.length ? cut : use, p = rows.map(price), w = rows.map(c => wrong(c) ? null : gram(c)).filter(K.has), n = new Map([...pool, ...x.l].map(c => [net(c).id, net(c).t]));
       let t = x.name || K.smysl.label(x.l.map(c => c.у_них)); if (x.sec === 'sal' && !x.name && !/\s|салат/i.test(t)) t = `Салат «${t}»`;
-      return { id: x.key, t, sec: x.sec, l: x.l, have: have.sort((a, b) => kit(a) - kit(b)), nets: [...n], lo: Math.min(...p), hi: Math.max(...p), mid: p.reduce((a, b) => a + b, 0) / p.length, old: ok.length ? '' : use.every(c => last(c)[2] === 'отзыв') ? 'по отзывам' : 'меню старое', vs: have.length ? K.smysl.versus((ok.length ? ok : x.l).map(c => ({ price: price(c), name: c.у_них, weight: c.вес, sec: x.sec })), have) : null, w: w.length ? [Math.min(...w), Math.max(...w)] : null };
+      return { id: x.key, t, sec: x.sec, l: x.l, only: !usual.length, usual: new Set(pool.map(c => net(c).id)).size, have: have.sort((a, b) => kit(a) - kit(b)), nets: [...n], lo: Math.min(...p), hi: Math.max(...p), mid: p.reduce((a, b) => a + b, 0) / p.length, old: ok.length ? '' : use.every(c => last(c)[2] === 'отзыв') ? 'по отзывам' : 'меню старое', ...compare((ok.length ? ok : pool).filter(c => !dear(c)), have, x.sec), w: w.length ? [Math.min(...w), Math.max(...w)] : null };
     }).sort((a, b) => b.nets.length - a.nets.length || rank(a) - rank(b) || b.l.length - a.l.length || a.t.localeCompare(b.t, 'ru'));
   });
+  /* то же правило, что в «Соседях»: vs — наша цена с кафе (или ашхана со столовыми), ash — ашхана отдельно, когда блюдо есть в обеих кухнях */
+  const compare = (l, have, sec) => {
+    if (!have.length) return { vs: null, ash: null }; const m = K.smysl.mates(l, have, own, c => net(c).id), vs = (r, h) => K.smysl.versus(r.map(c => ({ price: price(c), name: c.у_них, weight: c.вес, sec })), h), a = m.two ? vs(m.can, m.ash) : null;
+    return { vs: vs(m.used, m.mine), ash: a && a.p && a.m !== null ? a : null };
+  };
   const rank = x => ({ nab: 1, nap: 2 }[x.sec] || 0); // при равном числе кафе сначала блюда, потом наборы и напитки
   const grams = x => !x.w ? '' : x.w[0] === x.w[1] ? `${K.num(x.w[0])}\u00a0г` : `${K.num(x.w[0])}–${K.num(x.w[1])}\u00a0г`;
 
@@ -73,18 +78,18 @@
   const who = x => x.nets.map(n => n[1]).join(', ');
 
   const card = x => { const r = taken(x), url = `#/${ID}/${encodeURIComponent(x.id)}`, w = grams(x); return `<article class="card idc" data-row="${K.esc(x.id)}"><a class="idn" href="${url}"><b>${K.esc(x.t)}</b></a><p class="mut sm">${x.nets.length > 1 ? `<b class="idk">${K.count(x.nets.length, KAFE)}:</b> ` : ''}${K.esc(who(x))}</p>
-      <p class="idp"><b>${range(x.lo, x.hi)}</b>${x.lo !== x.hi ? `<span>в среднем ${K.rub(x.mid)}</span>` : ''}${w ? `<span>${w}</span>` : ''}${x.old ? `<span class="tag warm">${x.old}</span>` : ''}</p>
+      <p class="idp"><b>${range(x.lo, x.hi)}</b>${x.lo !== x.hi ? `<span>в среднем ${K.rub(x.mid)}</span>` : ''}${w ? `<span>${w}</span>` : ''}${x.old ? `<span class="tag warm">${x.old}</span>` : ''}${x.only ? '<span class="tag">дорогое кафе</span>' : ''}</p>
       <div class="idb">${r ? `<span class="tag ok">${K.esc(stat(r.статус))}</span>` : add(x, 'ghost')}<a class="lnk" href="${url}">Подробнее</a></div></article>`; };
   /* сравнение с нашей ценой */
   const verdict = x => x.old ? '' : K.smysl.verdict(x.vs);
-  const line = x => { const v = x.vs, per = v.u ? `за ${v.u}` : ''; return `<a class="so cat" data-row="${K.esc(x.id)}" href="#/${ID}/${encodeURIComponent(x.id)}"><span>${K.esc(x.t)}</span><span class="r"><b>${v.p ? range(...v.p) : '—'}</b><small>${K.esc([v.k.join(', '), per].filter(Boolean).join(' · '))}</small></span><span class="r"><b>${v.m !== null ? K.rub(v.m) : '—'}</b>${v.m === null ? `<small>${per ? `не ${per}` : 'нет цены'}</small>` : v.t.length > 1 && v.lo !== v.hi ? `<small>${range(v.lo, v.hi)}</small>` : ''}</span><span class="so-v">${verdict(x)}<small>${x.old ? x.old + ' · ' : ''}${K.count(x.nets.length, KAFE)}</small></span></a>`; };
+  const line = x => { const v = x.vs, per = v.u ? `за ${v.u}` : ''; return `<a class="so cat" data-row="${K.esc(x.id)}" href="#/${ID}/${encodeURIComponent(x.id)}"><span>${K.esc(x.t)}</span><span class="r"><b>${v.p ? range(...v.p) : '—'}</b><small>${K.esc([v.k.join(', '), per].filter(Boolean).join(' · '))}</small></span><span class="r"><b>${v.m !== null ? K.rub(v.m) : '—'}</b>${v.m === null ? `<small>${x.only ? 'только в дорогом кафе' : per ? `не ${per}` : 'нет цены'}</small>` : v.t.length > 1 && v.lo !== v.hi ? `<small>${range(v.lo, v.hi)}</small>` : ''}</span><span class="so-v">${verdict(x)}<small>${x.old ? x.old + ' · ' : ''}${K.count(x.usual, KAFE)}</small></span></a>`; };
 
   const more = l => l.length > st().n ? `<button type="button" class="btn ghost full" data-act="id-more">Показать ещё ${Math.min(PAGE, l.length - st().n)} из ${K.num(l.length - st().n)}</button>` : '';
   const none = () => { const s = st(), f = s.sec !== 'all' || s.kafe !== 'all' || s.price !== 'all' || s.q; return f ? K.empty('Ничего не нашлось', 'Измените поиск или отбор.') + `<button type="button" class="btn ghost full" data-act="id-clear">Сбросить отбор</button>` : !K.store.has('sosed_cena') ? K.empty('Меню соседей ещё не прочитаны', 'Блюда появятся здесь сами, как только придут их цены.') : K.empty(s.tab === 'est' ? 'Общих блюд пока не нашлось' : 'Всё, что есть у соседей, есть и у нас'); };
   const body = () => {
     const s = st(); if (s.tab === 'nov') return novinki();
     const l = found(); if (!l.length) return none();
-    if (s.tab === 'est') return `<section class="card"><div class="sos"><div class="so-h"><span></span><span class="r">у нас</span><span class="r">у соседей</span></div>${l.slice(0, s.n).map(line).join('')}</div><p class="mut sm">«У соседей» — средняя цена. Штуку сравниваю только со штукой, наборы не считаю. Порции разные: вес — в карточке.</p></section>${more(l)}`;
+    if (s.tab === 'est') return `<section class="card"><div class="sos"><div class="so-h"><span></span><span class="r">у нас</span><span class="r">у соседей</span></div>${l.slice(0, s.n).map(line).join('')}</div><p class="mut sm">«У соседей» — средняя цена. Штуку сравниваю только со штукой, наборы не считаю. Порции разные: вес — в карточке.${l.some(x => x.l.some(dear)) ? ' Дорогие кафе в среднюю не идут.' : ''}</p></section>${more(l)}`;
     return `<div class="grid">${l.slice(0, s.n).map(card).join('')}</div>${more(l)}`;
   };
   const novinki = () => {
@@ -121,7 +126,7 @@
   K.inputs['id-by'] = el => { st().by[el.dataset.id] = el.value; el.blur(); K.redrawDetail(); };
   K.inputs['id-g'] = el => { const g = st().gr[el.dataset.id] ||= {}; g[el.dataset.p] = parseFloat(String(el.value).replace(',', '.')) || 0; const x = ideas().find(i => i.id === el.dataset.id), all = x ? foods(x) : []; const cur = all.find(o => o.c.id === st().by[x.id]) || all[0], e = K.$('#id-sum'); if (cur && e) e.innerHTML = total(x, cur.f); };
 
-  const row = (c, many) => { const s = cafe(c), w = weight(c), note = [many && s.адрес, stale(c) && `меню от ${K.day(s.меню_от)}`, last(c)[2] === 'отзыв' && 'из отзыва, примерно'].filter(Boolean).map(K.esc).join(' · '), u = http(c.ссылка) || http(s.источник);
+  const row = (c, many) => { const s = cafe(c), w = weight(c), note = [many && s.адрес, stale(c) && `меню от ${K.day(s.меню_от)}`, last(c)[2] === 'отзыв' && 'из отзыва, примерно', dear(c) && 'дорогое кафе — в среднюю не идёт'].filter(Boolean).map(K.esc).join(' · '), u = http(c.ссылка) || http(s.источник);
     return `<div class="idx ${fair(c) ? '' : 'dim'}"><div class="idh"><b>${K.esc(c.у_них)}</b><b class="r">${K.rub(price(c))}</b></div>${w || note || wrong(c) ? `<small>${[w, wrong(c) && 'вес у них с ошибкой', note].filter(Boolean).join(' · ')}</small>` : ''}${c.состав ? `<p>${K.txt(c.состав)}</p>` : ''}${u ? `<a class="lnk" href="${K.esc(u)}" target="_blank" rel="noopener">Открыть у них</a>` : ''}</div>`; };
   const block = (x, [id, t]) => { const l = x.l.filter(c => net(c).id === id).sort((a, b) => fair(b) - fair(a) || price(a) - price(b)), many = new Set(l.map(c => c.сосед)).size > 1, name = many ? t : cafe(l[0]).имя || t, top = l.slice(0, 4), rest = l.slice(4); return `<div class="card idv"><h3>${K.esc(name)}</h3>${top.map(c => row(c, many)).join('')}${rest.length ? `<details><summary>Ещё ${K.num(rest.length)}</summary>${rest.map(c => row(c, many)).join('')}</details>` : ''}</div>`; };
   const secName = k => K.smysl.SEC.find(s => s[0] === k)?.[1] || '';
@@ -132,9 +137,9 @@
     render() { const s = st(); return `<div class="stack"><div class="bar">${K.seg('id-tab', tabs(), s.tab)}${s.tab === 'nov' ? '' : filters()}</div><div id="id-list" class="stack">${body()}</div></div>`; },
     detail(x) {
       const r = taken(x), w = grams(x), kits = [...new Set(x.have.map(b => b.кухня))];
-      return `<div class="card"><h2 class="d-name">${K.esc(x.t)}</h2><p class="tags"><span class="tag">${K.esc(secName(x.sec))}</span><span class="tag">${K.count(x.nets.length, KAFE)}</span>${x.old ? `<span class="tag warm">${x.old === 'меню старое' ? 'цены по старому меню' : 'цены из отзывов, примерно'}</span>` : ''}${r ? `<span class="tag ok">${K.esc(stat(r.статус))}</span>` : ''}</p>
+      return `<div class="card"><h2 class="d-name">${K.esc(x.t)}</h2><p class="tags"><span class="tag">${K.esc(secName(x.sec))}</span><span class="tag">${K.count(x.nets.length, KAFE)}</span>${x.old ? `<span class="tag warm">${x.old === 'меню старое' ? 'цены по старому меню' : 'цены из отзывов, примерно'}</span>` : ''}${r ? `<span class="tag ok">${K.esc(stat(r.статус))}</span>` : ''}${x.only ? '<span class="tag">только в дорогом кафе</span>' : ''}</p>
           <div class="facts ${w ? 'idf' : ''}"><div><small>цена у соседей</small><b>${range(x.lo, x.hi)}</b></div><div><small>средняя</small><b>${K.rub(x.mid)}</b></div>${w ? `<div><small>выход</small><b>${w}</b></div>` : ''}</div>
-          ${x.have.length ? `<h3 class="idm">У нас ${kits.length === 1 ? `— ${K.esc(K.KUH[kits[0]] || '')}` : ''}</h3><div class="rows in">${x.have.map(b => `<a class="row" href="#/menu/${K.esc(b.id)}"><span><b>${K.esc(b.имя)}</b>${kits.length > 1 ? `<small>${K.esc(K.KUH[b.кухня] || '')}</small>` : ''}</span><b>${K.rub(b.цена)}</b></a>`).join('')}</div>${verdict(x) ? `<p class="tags">${verdict(x)}</p>` : ''}` : r ? picker(r) : add(x, 'full')}</div>
+          ${x.have.length ? `<h3 class="idm">У нас ${kits.length === 1 ? `— ${K.esc(K.KUH[kits[0]] || '')}` : ''}</h3><div class="rows in">${x.have.map(b => `<a class="row" href="#/menu/${K.esc(b.id)}"><span><b>${K.esc(b.имя)}</b>${kits.length > 1 ? `<small>${K.esc(K.KUH[b.кухня] || '')}</small>` : ''}</span><b>${K.rub(b.цена)}</b></a>`).join('')}</div>${verdict(x) ? `<p class="tags">${verdict(x)}</p>` : ''}${x.ash ? `<p class="mut sm">«Сады» — рядом с кафе: в среднем ${K.rub(x.vs.m)}. Ашхана — рядом со столовыми: ${K.rub(x.ash.m)}.</p>` : ''}` : r ? picker(r) : add(x, 'full')}</div>
         <p class="mut sm idw">Описания и фото соседей — только посмотреть. В своё меню их не переносите: текст и снимки нужны свои.</p>
         ${x.nets.map(n => block(x, n)).join('')}${x.have.length ? '' : cost(x)}`;
     },

@@ -132,5 +132,12 @@
   /* до 5 % в любую сторону — «как у соседей» */
   const verdict = v => !v.p || v.m === null ? '' : v.p[1] < v.m * .95 ? '<span class="tag ok">мы дешевле</span>' : v.p[0] > v.m * 1.05 ? '<span class="tag warm">мы дороже</span>' : '<span class="tag">как у соседей</span>';
   const range = (a, b) => Math.round(a) === Math.round(b) ? K.rub(a) : `${K.num(a)}–${K.rub(b)}`;
-  K.smysl = { kind, of, brand, label, food, SEC, grams, measure, isSet, isWhole, versus, verdict, range };
+  /* пометка «для»: кухня — столовая только для неё; всё остальное («idei») — кафе не нашей цены: его блюда смотрим, но с нашими не сравниваем и в среднюю не берём */
+  const aside = s => !!s?.для && !K.KUH[s.для];
+  /* с кем сравнивать: ашхану — со столовыми, если их две и больше; «Сады» — только с кафе. own — столовая ли, net — одно ли это кафе */
+  const mates = (l, have, own, net) => {
+    const can = l.filter(own), caf = l.filter(c => !own(c)), ash = have.filter(b => b.кухня === 'ashhana'), rest = have.filter(b => b.кухня !== 'ashhana'), many = !!ash.length && new Set(can.map(net)).size > 1, two = many && !!rest.length;
+    return { can, ash, many, two, used: many && !rest.length ? can : ash.length && !rest.length ? l : caf, mine: two ? rest : have };
+  };
+  K.smysl = { aside, mates, kind, of, brand, label, food, SEC, grams, measure, isSet, isWhole, versus, verdict, range };
 })();

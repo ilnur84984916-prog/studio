@@ -7,7 +7,7 @@
   const pts = c => (c.цены || []).filter(p => p && p[0] && K.has(p[1])), last = c => pts(c).at(-1) || null, menu = c => pts(c).filter(p => p[2] !== 'отзыв');
   const cafe = c => K.store.get(c.сосед) || {}, stale = s => (!!s.меню_от && K.daysAgo(s.меню_от) > OLD) || /меню стар/i.test(s.почему || '');
   /* столовая: её цены — только для ашханы */
-  const own = c => !!cafe(c).для, OWN = 'столовая, только для Ашханы';
+  const own = c => !!K.KUH[cafe(c).для], OWN = 'столовая, только для Ашханы';
   const live = c => !c.нет_с && !!last(c), kind = c => K.smysl.of(c), set = c => K.smysl.isSet(kind(c)), fair = c => live(c) && !stale(cafe(c)) && last(c)[2] !== 'отзыв' && !set(c); // что идёт в сравнение
   const { range, verdict } = K.smysl;
   const kit = b => Object.keys(K.KUH).indexOf(b.кухня);
@@ -15,12 +15,10 @@
   const portion = b => K.store.all('menyu').find(m => m.блюдо === b.id)?.вес || '';
 
   const vids = () => {
-    const g = {}, same = {}; costs().forEach(c => { const k = c.вид && K.smysl.kind(c.вид); if (k) same[k.key] ||= c.вид; }); // то же блюдо, но без отметки «вид», — к своим
-    costs().forEach(c => { const t = c.вид || same[kind(c)?.key]; if (t && last(c)) (g[t] ||= []).push(c); });
+    const g = {}, same = {}, near = costs().filter(c => !K.smysl.aside(cafe(c))); near.forEach(c => { const k = c.вид && K.smysl.kind(c.вид); if (k) same[k.key] ||= c.вид; }); // то же блюдо, но без отметки «вид», — к своим
+    near.forEach(c => { const t = c.вид || same[kind(c)?.key]; if (t && last(c)) (g[t] ||= []).push(c); });
     return Object.entries(g).map(([t, l]) => { const o = ours(l), net = c => K.nets()[c.сосед]?.id || c.сосед, vs = (x, have) => K.smysl.versus(x.map(c => ({ price: last(c)[1], name: c.у_них, weight: c.вес, sec: kind(c)?.sec || '' })), have);
-      /* ашхану сравниваем со столовыми, если их две и больше; кафе «Сады» — только с кафе */
-      const f = l.filter(fair), can = f.filter(own), caf = f.filter(c => !own(c)), ash = o.filter(b => b.кухня === 'ashhana'), rest = o.filter(b => b.кухня !== 'ashhana'), many = ash.length && new Set(can.map(net)).size > 1, two = many && rest.length;
-      const used = many && !rest.length ? can : ash.length && !rest.length ? f : caf, v = vs(used, two ? rest : o), a = two ? vs(can, ash) : null;
+      const f = l.filter(fair), { can, ash, many, two, used, mine } = K.smysl.mates(f, o, own, net), v = vs(used, mine), a = two ? vs(can, ash) : null;
       return { ...v, t, l, o, f: v.t, off: new Set(f.filter(c => !used.includes(c))), many, ash: a && a.p && a.m !== null ? { ...a, n: new Set(can.map(net)).size } : null, n: new Set(l.filter(live).map(net)).size }; }).sort((a, b) => b.n - a.n || a.t.localeCompare(b.t, 'ru'));
   };
   const step = c => { const m = menu(c); return m.length > 1 ? { a: m.at(-2)[1], b: m.at(-1)[1], d: m.at(-1)[0] } : null; };
@@ -43,9 +41,9 @@
       return K.empty('Цен для сравнения пока нет', !seen.length ? `Нашли ${n}, их меню ещё не прочитаны. Цены появятся здесь сами.` : no ? `${no === all.length ? `Нашли ${n}, но меню с ценами не увидели ни у одного` : `Меню с ценами не увидели у ${K.num(no)} из ${K.num(all.length)} кафе`}. Почему — на вкладке «По кафе». Появятся цены — блюда встанут сюда сами.` : 'Когда меню соседей прочитаются, блюда появятся здесь сами.');
     }
     return `<section class="card"><div class="sos"><div class="so-h"><span></span><span class="r">у нас</span><span class="r">у соседей</span></div>${l.map(v => { const on = s.vid === v.t; return `<button type="button" class="so cat ${on ? 'on' : ''}" data-act="so-vid" data-v="${K.esc(v.t)}" data-n="${K.esc(v.t)}" aria-expanded="${on}"><span>${K.esc(v.t)}</span><span class="r"><b>${v.p ? range(...v.p) : '—'}</b>${v.p ? `<small>${[v.k.join(', '), v.u && `за ${v.u}`].filter(Boolean).join(' · ')}</small>` : ''}</span><span class="r"><b>${v.m !== null ? K.rub(v.m) : `<span class="nd">${v.l.some(c => live(c) && stale(cafe(c))) ? 'меню старые' : v.l.some(fair) ? `не за ${v.u || 'порцию'}` : v.l.some(live) ? 'не сравнить' : 'уже нет'}</span>`}</b>${v.f.length > 1 && v.lo !== v.hi ? `<small>${range(v.lo, v.hi)}</small>` : ''}</span><span class="so-v">${verdict(v)}<small>${K.count(v.n, KAFE)}</small></span></button>${on ? inside(v) : ''}`; }).join('')}</div>
-      <p class="mut sm">«У соседей» — средняя цена. Меню старше двух месяцев и наборы показаны серым и в сравнение не идут. Штуку сравниваю только со штукой.${cafes().some(s => s.для) ? ' Ашхану сравниваю со столовыми, если их не меньше двух.' : ''}</p></section>`;
+      <p class="mut sm">«У соседей» — средняя цена. Меню старше двух месяцев и наборы показаны серым и в сравнение не идут. Штуку сравниваю только со штукой.${cafes().some(s => K.KUH[s.для]) ? ' Ашхану сравниваю со столовыми, если их не меньше двух.' : ''}${cafes().some(K.smysl.aside) ? ' Дорогих кафе здесь нет: они на вкладке «По кафе» и в «Идеях».' : ''}</p></section>`;
   };
-  const marks = s => `${s.для ? '<span class="tag">столовая, для Ашханы</span>' : ''}${s.доставка ? '<span class="tag">цены доставки</span>' : ''}`;
+  const marks = s => `${K.smysl.aside(s) ? '<span class="tag">дорогое кафе — для идей</span>' : s.для ? `<span class="tag">столовая, для ${s.для === 'ashhana' ? 'Ашханы' : '«Садов»'}</span>` : ''}${s.доставка ? '<span class="tag">цены доставки</span>' : ''}`;
   const byCafe = () => `<div class="grid">${[...cafes()].sort((a, b) => !!a.почему - !!b.почему || String(a.имя).localeCompare(b.имя, 'ru')).map(s => { const n = costs().filter(c => c.сосед === s.id && live(c)).length; return `<a class="card z ${stale(s) || s.почему ? 'dim' : ''}" data-row="${K.esc(s.id)}" href="#/${ID}/${K.esc(s.id)}"><b>${K.esc(s.имя)}</b><p>${K.esc(s.адрес || '')}</p><span class="meta">${s.почему ? `<span class="tag">${K.esc(s.почему)}</span>` : `<span class="tag">${K.count(n || s.позиций || 0, ['цена', 'цены', 'цен'])}</span>${s.меню_от ? `<span class="tag ${stale(s) ? 'warm' : ''}">меню от ${K.day(s.меню_от)}</span>` : ''}`}${marks(s)}</span></a>`; }).join('')}</div>`;
   /* сравнивать можно со второго сбора: точка появляется, только когда цена изменилась */
   const rises = () => costs().map(c => ({ c, s: step(c) })).filter(x => x.s && x.s.b > x.s.a && !x.c.нет_с).sort((a, b) => a.s.d < b.s.d ? 1 : a.s.d > b.s.d ? -1 : b.s.b / b.s.a - a.s.b / a.s.a);
@@ -65,7 +63,7 @@
     },
     detail(s) {
       const g = {}; costs().filter(c => c.сосед === s.id && last(c)).forEach(c => (g[c.раздел || 'Меню'] ||= []).push(c));
-      return `<div class="card"><h2 class="d-name">${K.esc(s.имя)}</h2><p class="mut">${K.esc(s.адрес || '')}</p><p class="tags">${s.меню_от ? `<span class="tag ${stale(s) ? 'warm' : ''}">меню от ${K.day(s.меню_от)}${stale(s) ? ' — старое, в сравнение не идёт' : ''}</span>` : ''}${s.смотрели ? `<span class="tag">смотрели ${K.day(s.смотрели)}</span>` : ''}${marks(s)}</p>${s.доставка ? '<p class="mut sm">Цены со страницы доставки: обычно выше, чем в зале.</p>' : ''}
+      return `<div class="card"><h2 class="d-name">${K.esc(s.имя)}</h2><p class="mut">${K.esc(s.адрес || '')}</p><p class="tags">${s.меню_от ? `<span class="tag ${stale(s) ? 'warm' : ''}">меню от ${K.day(s.меню_от)}${stale(s) ? ' — старое, в сравнение не идёт' : ''}</span>` : ''}${s.смотрели ? `<span class="tag">смотрели ${K.day(s.смотрели)}</span>` : ''}${marks(s)}</p>${s.доставка ? '<p class="mut sm">Цены со страницы доставки: обычно выше, чем в зале.</p>' : ''}${K.smysl.aside(s) ? '<p class="mut sm">Здесь всё заметно дороже, чем у остальных. С нашими ценами не сравниваем, в среднюю не берём — блюда смотрите в «Идеях».</p>' : ''}
           ${s.почему ? `<p>${K.esc(K.cap(s.почему))}. Поэтому цен здесь нет.</p>` : ''}${/^https?:\/\//.test(s.источник || '') ? `<p><a class="lnk" href="${K.esc(s.источник)}" target="_blank" rel="noopener">Открыть, где смотрели</a></p>` : ''}</div>
         ${Object.entries(g).map(([t, l]) => `<div class="card"><h3>${K.esc(t)}</h3><div class="rows in">${l.map(c => line(c, false)).join('')}</div></div>`).join('')}`;
     },
