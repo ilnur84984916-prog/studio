@@ -30,7 +30,7 @@
   const at = d => 50 + Math.max(-LIM, Math.min(LIM, d)) / LIM * 50;
   const ruler = r => { if (!r.n) return ''; const q = v => at(v / r.mid - 1); return `<span class="rk-r" aria-hidden="true">${r.n > 2 ? `<i class="b" style="left:${q(r.lo).toFixed(1)}%;right:${(100 - q(r.hi)).toFixed(1)}%"></i>` : ''}<i class="m"></i>${r.nets.map(x => `<i class="d" style="left:${q(x.p).toFixed(1)}%"></i>`).join('')}<i class="u" style="left:${q(r.mine).toFixed(1)}%"></i></span>`; };
   const place = r => !firm(r) ? r.n ? K.count(r.n, KAFE) : '' : !r.low ? r.nets.some(x => x.p === r.mine) ? `дешевле нас нет, всего ${K.num(r.n)}` : `дешевле всех ${K.num(r.n)}` : r.low === r.n ? `дороже всех ${K.num(r.n)}` : `дешевле нас ${K.num(r.low)} из ${K.num(r.n)}`;
-  const sums = r => `<span class="rk-s"><span>у нас <b>${rub(r.mine)}</b>${per(r)} · ${r.n ? `у них ${rub(r.mid)}` : 'сравнить не с чем'}${firm(r) ? ` · <b>${pct(r.d)}</b>` : ''}</span><span>${place(r)}</span></span>`;
+  const sums = r => `<span class="rk-s"><span>у нас <b>${rub(r.mine)}</b>${per(r)} · ${r.n ? `у них ${rub(r.mid)}` : 'сравнить не с чем'}${firm(r) ? ` · <b>${pct(r.d)}</b>` : ''}</span><span>${place(r)}</span>${r.stol ? `<span class="rk-t">${R.stol(r.stol, r.u)}</span>` : ''}</span>`;
   const row = r => `<a class="rk ${r.k}" data-row="${K.esc(r.id)}" href="${url(r.id)}"><span class="rk-h"><b>${name(r)}</b>${word(r)}</span>${ruler(r)}${sums(r)}</a>`;
 
   /* «С чего начать»: план цен приходит только хозяину, у остальных этой карточки нет */
@@ -48,7 +48,7 @@
       <div class="chips rk-f ${s.f ? 'has' : ''}" role="group" aria-label="Показать">${Object.keys(SAY).filter(k => g(k).length).map(k => `<button type="button" class="rk-v ${k}" data-act="so-f" data-v="${k}" aria-pressed="${s.f === k}">${sign(k)}${SAY[k][0]} <b>${K.num(g(k).length)}</b></button>`).join('')}</div>
       <section class="card rk-c">${main.length ? `<div class="rk-a">${ax}${ax}</div>${rows(main)}` : ''}${fold('mix', 'мы дешевле вдвое и больше — скорее всего, порция другая')}${fold('few', 'одно-два кафе: для вывода мало')}
       <p class="rk-g"><span><i class="d"></i>одно кафе</span><span><i class="b"></i>обычная цена</span><span><i class="u"></i>мы</span></p></section>
-      <p class="mut sm">Рынок — середина цен по кафе, сеть считаю за одно кафе. «Можно поднять» и «дороже рынка» — от 20 % в сторону. «Похоже» — кафе всего три-четыре. Меню старше двух месяцев, доставка и дорогие кафе в счёт не идут.</p>`;
+      <p class="mut sm">Рынок — середина цен по кафе, сеть считаю за одно кафе. «Можно поднять» и «дороже рынка» — от 20 % в сторону. «Похоже» — кафе всего три-четыре. Наборы, доставка, меню старше двух месяцев и дорогие кафе в счёт не идут.${s.kit === 'ashhana' ? ' Столовые — в счёте вместе со всеми, их цены ещё и отдельной строкой.' : ''} По этому же рынку считает «Подъём цен».</p>`;
   };
 
   /* ---------- лесенка: кафе от дешёвого к дорогому и мы среди них ---------- */
@@ -66,6 +66,7 @@
   const talk = r => {
     const d = R.round(Math.abs(r.d || 0) * 100), l = [], x = R.plan(r.id), go = x && K.volny?.waves().flatMap(g => g.list.map(d => ({ g, d }))).find(a => a.d.блюдо === r.id);
     if (!r.n) l.push('Сравнить не с чем: свежих цен за то же самое нет.'); else l.push(`Обычно берут <b>${rub(r.mid)}</b>${per(r)}${firm(r) ? d ? `, мы ${r.d < 0 ? 'дешевле' : 'дороже'} на ${d}\u00a0%` : ' — столько же, сколько мы' : ''}.${r.soft ? ` Кафе всего ${K.num(r.n)}, поэтому вывод примерный.` : ''}`);
+    if (r.stol) l.push(`${K.cap(R.stol(r.stol, r.u))}${r.stol.n > 1 ? ` (их ${K.num(r.stol.n)})` : ''}.`);
     if (r.k === 'mix') l.push('Мы дешевле вдвое и больше: скорее всего, порция другая. Совета не даю — сначала сравните вес.'); if (r.k === 'few' && r.n) l.push(`${r.n === 1 ? 'Это одно кафе' : 'Это два кафе'} — для вывода мало.`);
     l.push(food(r)); if (r.since) l.push(`Цена стоит с ${month(r.since.m)}${r.since.first ? ' или дольше' : ''}.`);
     if (x) l.push(`По плану <b>${K.rub(x.план)}</b>${x.даст > 0 ? `: <b class="ld-g">≈ ${K.signRub(Math.round(x.даст / 100) * 100)} в месяц</b>, если продажи не упадут` : ''}.`);
@@ -74,6 +75,7 @@
   const ladder = r => {
     const top = Math.max(r.mine, ...r.nets.map(x => x.p)), l = [...r.nets.map(x => ({ p: x.p, h: net(r, x, top) })), { p: r.mine, us: 1, h: `<div class="ld us"><span class="ld-n"><b>Мы</b>${r.g ? `<small>${K.num(r.g)}\u00a0г</small>` : ''}</span>${bar(r.mine, top)}</div>` }].sort((a, b) => a.p - b.p || !!b.us - !!a.us);
     return `<div class="card rk-k ${r.k}"><h2 class="d-name">${name(r)}</h2><p class="tags">${word(r)}<span class="mut">${K.esc(K.KUH[r.b.кухня] || '')}${r.u ? ` · считаю за ${r.u}` : ''}</span></p><div class="ld-l">${l.map(x => x.h).join('')}</div>${talk(r)}</div>
+      ${r.dost ? `<div class="card ld-dos"><h3>В доставке <small>${K.count(r.dost.n, KAFE)}</small></h3><div class="rows in">${r.dost.l.map(({ c }) => `<a class="row" href="${url(c.сосед)}"><span><b>${K.esc(cafe(c).имя || 'Кафе')}</b><small>${[K.esc(c.у_них), ves(r, c)].join(' · ')}</small></span><span class="r"><b>${K.rub(last(c)[1])}</b>${moved(c)}</span></a>`).join('')}</div><p class="mut sm">В рынок не идёт: цены доставки смотрим отдельно от цен зала.</p></div>` : ''}
       ${r.out.length ? `<div class="card"><details class="ld-o"><summary>Не в счёт <small>${K.num(r.out.length)}</small></summary><div class="rows in">${r.out.map(({ c, no }) => `<div class="row dim"><span><b>${K.esc(cafe(c).имя || 'Кафе')}</b><small>${[K.esc(c.у_них), ves(r, c)].join(' · ')}</small><small>${no}</small></span><span class="r"><b>${K.rub(last(c)[1])}</b></span></div>`).join('')}</div></details></div>` : ''}
       ${K.link(r.id) ? `<p><a class="lnk" href="${K.link(r.id)}">Карточка блюда</a></p>` : ''}`;
   };
@@ -81,7 +83,9 @@
   R.card = b => { const s = K.sections.find(x => x.id === ID), r = K.open(s) && R.of(b); return r ? `<a class="card z rk ${r.k}" href="${url(r.id)}"><span class="rk-h"><b>Цена в рынке</b>${word(r)}</span>${ruler(r)}${sums(r)}<span class="lnk">Все кафе лесенкой</span></a>` : ''; };
 
   const marks = s => `${K.smysl.aside(s) ? '<span class="tag">дорогое кафе — для идей</span>' : s.для ? `<span class="tag">столовая, для ${s.для === 'ashhana' ? 'Ашханы' : '«Садов»'}</span>` : ''}${s.доставка ? '<span class="tag">цены доставки</span>' : ''}`;
-  const byCafe = () => `<div class="grid">${[...cafes()].sort((a, b) => !!a.почему - !!b.почему || String(a.имя).localeCompare(b.имя, 'ru')).map(s => { const n = costs().filter(c => c.сосед === s.id && live(c)).length; return `<a class="card z ${stale(s) || s.почему ? 'dim' : ''}" data-row="${K.esc(s.id)}" href="#/${ID}/${K.esc(s.id)}"><b>${K.esc(s.имя)}</b><p>${K.esc(s.адрес || '')}</p><span class="meta">${s.почему ? `<span class="tag">${K.esc(s.почему)}</span>` : `<span class="tag">${K.count(n || s.позиций || 0, ['цена', 'цены', 'цен'])}</span>${s.меню_от ? `<span class="tag ${stale(s) ? 'warm' : ''}">меню от ${K.day(s.меню_от)}</span>` : ''}`}${marks(s)}</span></a>`; }).join('')}</div>`;
+  const PART = ['Кафе', 'Столовые', 'Доставка', 'Дорогие — для идей', 'Цен пока нет'], part = s => s.почему ? 4 : s.доставка ? 2 : K.smysl.aside(s) ? 3 : K.KUH[s.для] ? 1 : 0;
+  const byCafe = () => PART.map((t, i) => [t, cafes().filter(s => part(s) === i)]).filter(x => x[1].length).map(([t, l]) => `<section class="so-p"><h2>${t} <small>${K.num(l.length)}</small></h2>${grid(l)}</section>`).join('');
+  const grid = l => `<div class="grid">${[...l].sort((a, b) => String(a.имя).localeCompare(b.имя, 'ru')).map(s => { const n = costs().filter(c => c.сосед === s.id && live(c)).length; return `<a class="card z ${stale(s) || s.почему ? 'dim' : ''}" data-row="${K.esc(s.id)}" href="#/${ID}/${K.esc(s.id)}"><b>${K.esc(s.имя)}</b><p>${K.esc(s.адрес || '')}</p><span class="meta">${s.почему ? `<span class="tag">${K.esc(s.почему)}</span>` : `<span class="tag">${K.count(n || s.позиций || 0, ['цена', 'цены', 'цен'])}</span>${s.меню_от ? `<span class="tag ${stale(s) ? 'warm' : ''}">меню от ${K.day(s.меню_от)}</span>` : ''}`}${marks(s)}</span></a>`; }).join('')}</div>`;
   /* сравнивать можно со второго сбора: точка появляется, только когда цена изменилась */
   const rises = () => costs().map(c => ({ c, s: step(c) })).filter(x => x.s && x.s.b > x.s.a && !x.c.нет_с).sort((a, b) => a.s.d < b.s.d ? 1 : a.s.d > b.s.d ? -1 : b.s.b / b.s.a - a.s.b / a.s.a);
   const byRise = () => `<section class="card"><div class="rows in cols">${rises().map(({ c, s }) => `<a class="row" href="#/${ID}/${K.esc(c.сосед)}"><span><b>${K.esc(c.у_них)}</b><small>${K.esc(cafe(c).имя || '')}${c.вес ? ' · ' + K.esc(c.вес) : ''} · ${K.day(s.d)}</small></span><span class="r"><b>${K.num(s.a)} → ${K.rub(s.b)}</b><small>${K.signPct(s.b / s.a - 1, 0)}</small></span></a>`).join('')}</div></section>`;
