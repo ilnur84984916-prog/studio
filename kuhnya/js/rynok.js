@@ -3,7 +3,9 @@
    Правило одно на весь сайт: «Подъём цен» берёт рынок отсюда же (base), поэтому числа совпадают. */
 (() => {
   const OLD = 61, FAR = .2, HALF = .5, HEAVY = .4, SURE = 5, SOME = 3, NEAR = .15, DOST = 'цена доставки';
-  let src = null, box = {}; const memo = (k, f) => { if (src !== K.store.idx) { src = K.store.idx; box = {}; } return k in box ? box[k] : box[k] = f(); };
+  /* full — блюда с себестоимостью открыты. Кому нет, тому хватает цены меню (hod_cen) и названия из карты: ни доли, ни прибыли там нет */
+  const full = () => K.store.has('blyudo'), cards = () => K.extra.of('karta').idx;
+  let src = null, kar = null, box = {}; const memo = (k, f) => { const x = full() ? null : cards(); if (src !== K.store.idx || kar !== x) { src = K.store.idx; kar = x; box = {}; } return k in box ? box[k] : box[k] = f(); };
   /* часть упорядоченного списка: 0,5 — середина, 0,25 и 0,75 — края обычной цены */
   const at = (l, q) => { const s = [...l].sort((a, b) => a - b), i = (s.length - 1) * q, n = Math.floor(i); return s[n] + ((s[n + 1] ?? s[n]) - s[n]) * (i - n); };
   /* рубли без копеек; ровно половину — вниз, чтобы рынок не казался выше, чем он есть */
@@ -17,9 +19,14 @@
   const mini = t => /мини/i.test(t), SEMI = /сыр(ой|ая|ое|ые)(?![а-яё])|полуфабрикат|(^|\s)п[\\/]?ф(\s|$)/i;
   const other = (c, o, own) => { const S = K.smysl, k = S.kind(c.у_них, c.раздел, c.состав); return (S.isSet(k) && !S.isSet(own)) || /(^|\s)бокс/i.test(c.у_них) ? k?.sec === 'det' ? 'детская порция' : 'это набор' : SEMI.test(c.у_них) ? 'полуфабрикат' : S.isWhole(k?.sec || '', c.вес) ? 'целиком, не порция' : k?.fam && own?.fam && k.key !== own.key ? 'другое блюдо' : mini(c.у_них) !== mini(o.имя) ? mini(o.имя) ? 'у нас мини, у них обычное' : 'у них мини' : ''; };
   /* почему цена не идёт в рынок; пусто — идёт */
-  const why = (c, o, own) => { const s = cafe(c); return K.smysl.aside(s) ? 'дорогое кафе — для идей' : K.KUH[s.для] && s.для !== o.кухня ? 'столовая — сравниваем только с Ашханой' : s.меню_от && K.daysAgo(s.меню_от) > OLD ? `меню старое, от ${K.day(s.меню_от)}` : last(c)[2] === 'отзыв' ? 'цена из отзыва, примерно' : other(c, o, own); };
+  const why = (c, o, own) => { const s = cafe(c); return K.smysl.aside(s) ? full() ? 'дорогое кафе — для идей' : 'дорогое кафе' : K.KUH[s.для] && s.для !== o.кухня ? 'столовая — сравниваем только с Ашханой' : s.меню_от && K.daysAgo(s.меню_от) > OLD ? `меню старое, от ${K.day(s.меню_от)}` : last(c)[2] === 'отзыв' ? 'цена из отзыва, примерно' : other(c, o, own); };
   const portion = b => K.smysl.grams(K.store.all('menyu').find(m => m.блюдо === b.id)?.вес) || +(/(\d{2,4})\s*гр?(?![а-яё])/i.exec(b.имя)?.[1] || 0) || null;
 
+  /* вес нашего блюда: из записи цены или меню, иначе — если он стоит в самом названии. «0,5» в названии напитка — литры */
+  const ours = b => { const P = K.unih.parse, h = K.store.get('h_' + b.id.replace(/^b_/, ''))?.вес, m = K.store.all('menyu').find(x => x.блюдо === b.id)?.вес, t = b.имя, g = /(\d+(?:[.,]\d+)?) ?(кг|гр?|мл|л)(?![а-яё])/i.exec(t), d = !g && /напиток|морс|компот|чай|лимонад|сок(?![а-яё])/i.test(t) && /(^|\s)([01][.,]\d+)$/.exec(t.trim()); return P(h) || P(m) || (g ? P(`${g[1]} ${g[2]}`) : d ? P(d[2] + ' л') : null); };
+  /* рынок за 100 г: только кафе с весом, граммы с граммами. Меньше трёх — не вывод. Пиццу не считаем: она разного размера.
+     p — разница за порцию среди этих же кафе: иначе в «порции разные» попала бы разница между самими кафе. g — их обычный вес */
+  const by100 = (b, m) => { const w = ours(b), l = !w || K.smysl.kind(b.имя, b.группа)?.sec === 'pic' ? [] : m.nets.map(x => x.l.filter(r => K.unih.ves(r.c)?.u === w.u)).filter(x => x.length), mid = f => at(l.map(x => at(x.map(f), .5)), .5); if (l.length < SOME) return { w, h: null }; const v = mid(r => K.unih.p100(r.c)); return { w, h: { n: l.length, mid: v, d: price(b) / w.g * 100 / v - 1, p: price(b) / m.me.n / mid(r => r.p) - 1, g: mid(r => K.unih.ves(r.c).g) } }; };
   /* рынок для блюда: кто в счёте, середина, отдельно — столовые и доставка. Нашей цены здесь ещё нет */
   const base = o => memo('base' + o.id, () => {
     const S = K.smysl, me = S.measure(o.имя, ''), own = S.kind(o.имя, ''), all = tied()[o.id] || []; if (!all.length) return null;
@@ -35,11 +42,14 @@
     const p = price(b), m = p > 0 ? base(b) : null; if (!m) return null;
     const { me, rows, nets, n, v, mid } = m, mine = p / me.n, d = n ? mine / mid - 1 : null, share = !b.проверить && b.себестоимость > 0 ? b.себестоимость / p : null; // красная карта посчитана не вся: доля на деле ещё больше
     const e = 1e-9, k = !n ? 'few' : d <= -HALF + e ? 'mix' : n < SOME ? 'few' : d <= -FAR + e ? 'up' : d >= FAR - e ? 'hot' : 'in'; // e — хвост деления: ровно 20 % — уже вывод
-    return { b, id: b.id, p, mine, u: me.u, nets, n, mid, lo: n ? at(v, .25) : null, hi: n ? at(v, .75) : null, d, k, soft: n >= SOME && n < SURE && k !== 'mix', low: v.filter(x => x < mine).length, share, part: b.цвет === 'krasnyi', heavy: share !== null && share >= HEAVY, stol: m.stol, dost: m.dost, out: rows.filter(r => r.no && !r.dost).sort((a, b) => a.p - b.p), g: portion(b), since: since(b) };
+    return { b, id: b.id, p, mine, u: me.u, nets, n, mid, lo: n ? at(v, .25) : null, hi: n ? at(v, .75) : null, d, k, soft: n >= SOME && n < SURE && k !== 'mix', low: v.filter(x => x < mine).length, share, part: b.цвет === 'krasnyi', heavy: share !== null && share >= HEAVY, stol: m.stol, dost: m.dost, out: rows.filter(r => r.no && !r.dost).sort((a, b) => a.p - b.p), g: portion(b), since: since(b), ...by100(b, m) };
   });
   const ORDER = ['up', 'hot', 'in', 'mix', 'few'];
   /* внутри «можно поднять» сначала твёрдые выводы, среди них — где продукты съедают 40 % цены и больше; дальше — кто дальше от рынка */
-  const list = kit => memo('list' + kit, () => K.store.all('blyudo').filter(b => b.кухня === kit).map(of).filter(Boolean).sort((a, b) => ORDER.indexOf(a.k) - ORDER.indexOf(b.k) || a.soft - b.soft || (a.k === 'up' && b.heavy - a.heavy) || (a.k === 'few' ? b.n - a.n : a.k === 'hot' ? b.d - a.d : a.d - b.d) || a.b.имя.localeCompare(b.b.имя, 'ru')));
+  const list = kit => memo('list' + kit, () => dishes().filter(b => b.кухня === kit).map(of).filter(Boolean).sort((a, b) => ORDER.indexOf(a.k) - ORDER.indexOf(b.k) || a.soft - b.soft || (a.k === 'up' && b.heavy - a.heavy) || (a.k === 'few' ? b.n - a.n : a.k === 'hot' ? b.d - a.d : a.d - b.d) || a.b.имя.localeCompare(b.b.имя, 'ru')));
+  /* без названия сравнивать нельзя: по нему видно, порция это, штука или четверть. Такие блюда только считаем */
+  const bare = () => memo('bare', () => { const l = [], no = []; K.store.all('hod_cen').forEach(h => { const id = h.блюдо || h.id.replace(/^h_/, 'b_'), kb = id.replace(/^b_/, 'kb_'), k = cards()[kb], t = h.имя || k?.имя; t ? l.push({ id, имя: K.cap(t), кухня: h.кухня, группа: K.grp(h.кухня, h.группа || k?.группа || ''), цена: price({ id }), карта: k ? kb : null }) : tied()[id] && no.push(h.кухня); }); return { l, no }; });
+  const dishes = () => full() ? K.store.all('blyudo') : bare().l, noname = kit => full() ? 0 : bare().no.filter(k => k === kit).length;
   const kits = () => Object.keys(K.KUH).filter(k => list(k).length);
   const plan = id => K.store.all('plan_cen').find(x => x.блюдо === id && !x.поднято) || null;
   /* «С чего начать»: вывод твёрдый, блюдо есть в плане, ещё не поднято, и хозяин по нему ещё не решил; сколько даст — считает сценарий */
@@ -49,5 +59,5 @@
   /* для Ашханы — почём у столовых, у всех — почём в доставке; пусто — таких нет. Середина двух кафе — ничья цена, поэтому «от и до» */
   const span = (x, u = '') => `${K.smysl.range(round(x.lo), round(x.hi))}${u ? ` за ${u}` : ''}`, stol = (x, u) => x ? `${x.n === 1 ? 'столовая берёт' : 'столовые берут'} ${span(x, u)}` : '', dost = (x, u) => x ? `в доставке ${span(x, u)}` : '';
 
-  K.rynok = { of, base, stol, dost, list, kits, plan, start, round, cafe, last, NEAR };
+  K.rynok = { own: full, dishes, price, ours, noname, of, base, stol, dost, list, kits, plan, start, round, cafe, last, NEAR };
 })();

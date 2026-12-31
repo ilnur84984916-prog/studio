@@ -1,7 +1,7 @@
 /* «Подъём цен», расчёты. Все числа приходят из хранилища: plan_cen — блюда волн, cel_cen — цель, hod_cen — наши цены по месяцам,
    sosed_cena — соседи. Эти записи ведёт сценарий, сайт их только читает. Сайт пишет одно: решение хозяина — cena со статусом chernovik. */
 (() => {
-  const DAY = 864e5, OLD = 61, LAG = .1, STAND = 90, GROUP = 15, REST = 14, FAR = 2.5, KIT = { sady: 'Кафе', ashhana: 'Ашхана' };
+  const DAY = 864e5, OLD = 61, LAG = .1, STAND = 90, GROUP = 15, REST = 14, FAR = 2, KIT = { sady: 'Кафе', ashhana: 'Ашхана' };
   let src = null, box = {}; const memo = (k, f) => { if (src !== K.store.idx) { src = K.store.idx; box = {}; } return k in box ? box[k] : box[k] = f(); };
   const sum = l => l.reduce((a, b) => a + b, 0), mid = l => { const s = [...l].sort((a, b) => a - b), n = s.length >> 1; return !s.length ? null : s.length % 2 ? s[n] : (s[n - 1] + s[n]) / 2; };
   const today = () => K.iso(K.now()), plus = n => K.iso(new Date(+K.parse(today()) + n * DAY + 36e5)), up5 = v => Math.ceil(v / 5) * 5;
@@ -42,24 +42,15 @@
   const pts = c => (c.цены || []).filter(p => p && p[0] && K.has(p[1])), last = c => pts(c).at(-1), cafe = c => K.store.get(c.сосед) || {};
   /* одно кафе — один голос, сколько бы строк у него ни было */
   const vote = (l, f) => { const n = {}; l.forEach(r => (n[r.net] ||= []).push(f(r))); return Object.values(n).map(mid); };
+  /* рынок — общий с «Соседями» (js/rynok.js): те же кафе и та же середина. Здесь он на нашу порцию или на наши «2 шт» */
   const near = d => memo('near' + d.кухня + d.key, () => {
-    const S = K.smysl, me = S.measure(d.имя, ''), own = S.kind(d.имя, ''), piece = d.sec === 'vypechka';
-    const rows = !d.блюдо ? [] : K.store.all('sosed_cena').filter(c => (c.наши || []).includes(d.блюдо) && last(c) && [undefined, null, '', d.кухня].includes(cafe(c).для)).map(c => {
-      const s = cafe(c), [day, price, from] = last(c), m = S.measure(c.у_них, c.вес), raw = S.kind(c.у_них, c.раздел, c.состав), g0 = S.grams(c.вес), junk = g0 !== null && (g0 > 3000 || (g0 > 1000 && price / g0 < .6)), g = junk ? null : g0;
-      /* порция к порции, штука к штуке; остальное показываем, но в середину не берём */
-      let eq = price, why = '';
-      if (c.нет_с) why = `нет в меню с ${K.day(c.нет_с)}`; else if (s.меню_от && K.daysAgo(s.меню_от) > OLD) why = `меню старое, от ${K.day(s.меню_от)}`; else if (from === 'отзыв') why = 'цена из отзыва, примерно';
-      else if (S.isSet(raw) || /(^|\s)бокс/i.test(c.у_них)) why = 'это набор'; else if (/сыр(ой|ая|ое|ые)(?![а-яё])|полуфабрикат|(^|\s)п[\\/]?ф(\s|$)/i.test(c.у_них)) why = 'полуфабрикат'; else if (raw && own && raw.sec === 'gar' && own.sec === 'gor') why = 'с гарниром'; else if (raw && own && raw.sec !== own.sec && (raw.sec === 'sup' || (raw.sec !== 'pro' && own.sec !== 'pro'))) why = 'другое блюдо';
-      else if (S.isWhole(raw?.sec || '', c.вес) || (m.u === 'кг' && me.u !== 'кг')) why = 'целиком или за килограмм'; else if (/мини/i.test(d.имя) !== /мини/i.test(c.у_них)) why = 'размер другой'; else if (d.вес && g && (g / d.вес > 2 || g / d.вес < .5)) why = 'порция совсем другая'; else if (m.u === 'кг') eq = price / m.n * me.n;
-      else if (me.u === 'шт') { if (m.u === 'шт') eq = price / m.n * me.n; else if (me.n < 2 && !piece) why = 'у них порция, у нас штука'; } else if (m.u === 'шт') { if (piece) eq = price / m.n; else if (m.n === 1) why = 'у них за штуку'; }
-      return { c, кафе: s.имя || 'Кафе', net: K.nets()[c.сосед]?.id || c.сосед, имя: c.у_них, price, eq, day, g, вес: junk ? '' : c.вес || '', why, свой: !!s.для, доставка: !!s.доставка, видели: s.смотрели || c.видели || day, ссылка: c.ссылка };
-    });
-    /* столовых две и больше — ашхану сравниваем с ними, остальные кафе видно, но в середину они не идут */
-    const can = new Set(rows.filter(r => !r.why && r.свой).map(r => r.net)).size > 1; if (can) rows.forEach(r => { if (!r.why && !r.свой) r.why = 'кафе, не столовая'; }); rows.sort((a, b) => !!a.why - !!b.why || a.price - b.price);
-    /* одно кафе — один голос, сколько бы строк у него ни было */
-    const vote = (l, f) => { const n = {}; l.forEach(r => (n[r.net] ||= []).push(f(r))); return Object.values(n).map(mid); };
-    const ok = rows.filter(r => !r.why), v = vote(ok, r => r.eq), h = d.вес ? vote(ok.filter(r => r.g), r => r.price / r.g * 100) : [];
-    return { rows, ok, can, mid: mid(v), cafes: v.length, sto: h.length > 1 ? mid(h) : null };
+    const m = d.блюдо ? K.rynok.base({ id: d.блюдо, имя: d.имя, кухня: d.кухня }) : null, u = m?.me.n || 1, S = K.smysl;
+    const rows = (m?.rows || []).filter(r => [undefined, null, '', d.кухня].includes(cafe(r.c).для)).map(({ c, no, p, net }) => {
+      const s = cafe(c), [day, price] = last(c), g0 = S.grams(c.вес), junk = g0 !== null && (g0 > 3000 || (g0 > 1000 && price / g0 < .6)); // граммы бывают слеплены из двух чисел
+      return { c, кафе: s.имя || 'Кафе', net: net.id, имя: c.у_них, price, eq: no ? price : p * u, day, g: junk ? null : g0, вес: junk ? '' : c.вес || '', why: no, видели: s.смотрели || c.видели || day, ссылка: c.ссылка };
+    }).sort((a, b) => !!a.why - !!b.why || a.price - b.price);
+    const ok = rows.filter(r => !r.why), h = d.вес ? vote(ok.filter(r => r.g), r => r.price / r.g * 100) : [];
+    return { rows, ok, mid: m?.n ? m.mid * u : null, cafes: m?.n || 0, sto: h.length > 1 ? mid(h) : null, extra: m ? [K.rynok.stol(m.stol, m.me.u), K.rynok.dost(m.dost, m.me.u)].filter(Boolean) : [] };
   });
   /* наша история — по месяцам кассы, соседей — по дням. Середина соседей считается по одним и тем же кафе: новое кафе в списке — это не подорожание */
   const past = d => memo('past' + d.кухня + d.key, () => {
@@ -86,7 +77,7 @@
     const far = [], list = K.store.all('blyudo').filter(b => b.кухня === k && !taken.has(b.id) && !/(^|\s)\d\/\d/.test(b.имя)).map(b => {
       const h = K.store.get('h_' + b.id.slice(2)), p = h?.цены?.at(-1), end = p && new Date(+p[0].slice(0, 4), +p[0].slice(5, 7), 0); if (!p || (h.цены.length > 1 && K.daysAgo(K.iso(end)) < STAND) || !(p[1] > 0)) return null;
       const d = make({ блюдо: b.id, код: +b.id.slice(2) || b.id.slice(2), кухня: k, раздел: b.группа, имя: b.имя, сейчас: p[1], стоит_с: p[0], раньше_не_знаем: h.цены.length === 1, цена_на: h.видели, себестоимость: shaky(b) ? null : b.себестоимость ?? null, порций: sales().by[b.id]?.n ?? null, отстаём: true }), n = near(d);
-      if (n.cafes < 2 || p[1] >= n.mid * (1 - LAG) || (d.вес && n.sto && p[1] / d.вес * 100 >= n.sto * (1 - LAG))) return null; if (n.mid > p[1] * FAR) { far.push(d.имя); return null; } const cap = Math.max(up5(p[1] + 1), Math.floor(n.mid / 5) * 5);
+      if (n.cafes < 2 || p[1] >= n.mid * (1 - LAG) || (d.вес && n.sto && p[1] / d.вес * 100 >= n.sto * (1 - LAG))) return null; if (n.mid >= p[1] * FAR) { far.push(d.имя); return null; } const cap = Math.max(up5(p[1] + 1), Math.floor(n.mid / 5) * 5);
       return { ...d, план: Math.min(cap, up5(p[1] * 1.05)), смелее: Math.min(cap, up5(p[1] * 1.1)) };
     }).filter(Boolean); list.forEach(d => { d.даст = d.порций === null ? null : (d.план - d.сейчас) * d.порций; });
     return { id: PRE(k) + m, кухня: k, lag: true, title: `${KIT[k]} · отстаём, ${K.month(m)}`, list: by(list), far };

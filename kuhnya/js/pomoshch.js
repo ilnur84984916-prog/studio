@@ -20,8 +20,8 @@
     volny_blyudo: { tsena: '#view .vn-n', sosedi: '#view .vn-near', dast: '#view .vn-gain', istoriya: '#view .vn-x > a', knopki: '#dock .vn-dk' },
     volny_istoriya: { vyvod: '#view .vn-v', grafik: () => vis('#view .chart')?.closest('.card') },
     volny_itog: { skolko: '#view .vn-sum', zametki: '#view .vn-wn', spisok: '#view .vn-zz', utverdit: '#view [data-act=vn-ok]' },
-    idei: { vkladki: '#view .bar .seg', otbor: '#view .id-f', kartochka: '#view .idc', novinki: '#view .idc [data-act=id-new]' },
-    sosedi: { vkladki: '#view .bar .seg', stroka: '#view .so.cat', vyvod: () => K.$$('#view .so.cat .so-v').find(e => K.$('.tag', e)) || vis('#view .so.cat .so-v') },
+    idei: { vkladki: '#view .bar .seg', otbor: '#view .id-f', vid: '#view .id-v .seg', novoe: '#view [data-act=id-novoe]', kartochka: '#view .idc, #view [id=id-list] a.row[data-row]', novinki: '#view .idc [data-act=id-new]' },
+    sosedi: { vkladki: '#view .bar .seg', nachat: '#view .rk-go', otbor: '#view .rk-f', stroka: '#view .rk-l .rk', vyvod: '#view .rk-l .rk .rk-v' },
     iftar: { sezon: '#view .ifn', vkladki: '#view .if-bar .seg', kafe: '#view .ifc, #view .ift tbody tr' },
     nabor: { gosti: '#view .ns-top', blyuda: '#view .ns-d', tsena: '#ns-price', zakupka: '#view .ns-buy', konec: '#view .ns-end .ns-do' },
     nabor_polka: { novyi: '#view [data-act=ns-new]', nabor: '#view .ns-card' },
@@ -39,7 +39,7 @@
   };
   /* на каком экране человек сейчас: у карты на кухню и у набора по два экрана, у подъёма цен четыре — у каждого своя помощь */
   const key = () => { const s = K.cur.sec?.id; return s === 'karta' && vis('#view .kk') ? 'karta_blyudo' : s === 'nabor' && !vis('#view .ns') ? 'nabor_polka' : s === 'volny' ? vis('#view .vn-d') ? 'volny_blyudo' : vis('#view .vn-y') ? 'volny_istoriya' : vis('#view .vn-i') ? 'volny_itog' : s : s; };
-  const plan = k => Object.entries(K.POM[k]?.шаги || {}).map(([i, t]) => { const q = MESTA[k][i]; return { t, el: typeof q === 'string' ? () => vis(q) : q }; }).filter(s => [s.el()].flat().filter(Boolean).length);
+  const plan = k => Object.entries(K.POM[k]?.шаги || {}).map(([i, t]) => { const q = MESTA[k][i]; return { t: t.просто && !K.store.has('blyudo') ? { ...t, ...(typeof t.просто === 'string' ? { что: t.просто } : t.просто) } : t, el: typeof q === 'string' ? () => vis(q) : q }; }).filter(s => [s.el()].flat().filter(Boolean).length);
 
   /* ---------- что уже показано ---------- */
   let mem = null; const read = () => { if (mem) return mem; try { mem = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { mem = {}; } return mem; };

@@ -10,9 +10,11 @@ K.cur = { sec: null, id: null };
 /* у каждого экрана в истории браузера свой номер и «откуда пришли»: по нему кнопка «назад» и стрелка в карточке возвращают ровно туда */
 K.step = { n: -1, h: null };
 K.track = () => {
-  const old = K.step, st = history.state;
+  const old = K.step, st = history.state; K.went = st && st.k && st.n < old.n ? 'back' : '';
   if (st && st.k) { if (st.n !== old.n) K.log?.(old.h !== null && st.n < old.n ? 'назад' : 'экран', location.hash || '#/'); K.step = st; return; }
-  K.step = { k: 1, n: old.n + 1, from: old.h, h: location.hash || '#/' };
+  /* list — на каком шаге был сам список: из карточки, открытой с другой карточки, крестик возвращает сразу к нему */
+  const h = location.hash || '#/', [, a, i] = h.split('/'), [, b, j] = (old.h || '').split('/');
+  K.step = { k: 1, n: old.n + 1, from: old.h, h, list: i && a === b ? j ? old.list : old.n : undefined };
   try { history.replaceState(K.step, ''); } catch (e) { /* без номера — просто откроем список */ }
   K.log?.('экран', K.step.h, K.store.get(decodeURIComponent(K.step.h.split('/')[2] || ''))?.имя || '');
 };
@@ -87,19 +89,22 @@ K.stay = el => {
 K.paint = (sel, html) => { const e = K.$(sel); if (e) { e.innerHTML = html; K.drawCharts(e); K.mark(); } };
 K.mark = () => K.$$('[data-row]').forEach(r => r.classList.toggle('on', r.dataset.row === K.cur.id));
 
+const spot = {}; let shown = ''; // где остановились в карточке: вернулись «назад» — на то же место
 K.showDetail = (sec, id) => {
   const box = K.$('#detail'), was = !box.hidden, rec = id && sec.detail ? sec.find ? sec.find(id) : K.store.get(id) : null;
+  const key = `${sec.id}/${id}`, sheet = !!rec && !!sec.sheet; if (was && shown && shown !== key) spot[shown] = box.scrollTop; shown = rec ? key : '';
   K.cur.id = rec ? id : null;
-  document.body.classList.toggle('with-detail', !!rec);
+  document.body.classList.toggle('with-detail', !!rec); document.body.classList.toggle('with-sheet', sheet); box.classList.toggle('sheet', sheet); if (!was) box.classList.toggle('rise', sheet);
   box.hidden = !rec; K.$('#scrim').hidden = !rec;
   if (rec) {
-    box.innerHTML = `<div class="d-head"><button type="button" class="ib" data-act="close-detail" aria-label="Закрыть карточку"><span class="only-phone">${K.ic('back')}</span><span class="not-phone">${K.ic('x')}</span></button><b>${K.esc(sec.detailTitle || sec.title)}</b></div><div class="d-body">${sec.detail(rec)}</div>`;
-    box.scrollTop = 0; sec.afterDetail?.(rec); K.drawCharts(box);
-    if (!was) K.$('.ib', box).focus({ preventScroll: true });
+    box.innerHTML = `<div class="d-head">${sheet && K.step.n - K.step.list > 1 ? `<button type="button" class="ib d-back" data-act="back-detail" aria-label="Назад, к прошлой карточке">${K.ic('back')}</button>` : ''}<button type="button" class="ib d-x" data-act="close-detail" aria-label="Закрыть карточку"><span class="only-phone">${K.ic('back')}</span><span class="not-phone">${K.ic('x')}</span></button><b>${K.esc(sec.detailTitle || sec.title)}</b></div><div class="d-body">${sec.detail(rec)}</div>`;
+    sec.afterDetail?.(rec); K.drawCharts(box); box.scrollTop = K.went === 'back' ? spot[key] || 0 : 0;
+    if (!was) K.$('.d-x', box).focus({ preventScroll: true });
   } else box.innerHTML = '';
   K.mark();
 };
-K.acts['close-detail'] = () => K.back('#/' + (K.cur.sec.path?.() || K.cur.sec.id));
+K.acts['close-detail'] = () => { const s = K.step; if (K.cur.sec.sheet && s.list < s.n) history.go(s.list - s.n); else K.back('#/' + (K.cur.sec.path?.() || K.cur.sec.id)); };
+K.acts['back-detail'] = () => history.back();
 K.redrawDetail = () => { const s = K.cur.sec, r = K.cur.id && (s.find ? s.find(K.cur.id) : K.store.get(K.cur.id)); if (r) { const b = K.$('#detail'), y = b.scrollTop; K.showDetail(K.cur.sec, K.cur.id); b.scrollTop = y; } };
 
 const item = (s, cur) => `<a href="#/${s.id}" data-nav="${s.id}" ${s === cur ? 'aria-current="page"' : ''}>${K.ic(s.icon)}<span>${s.short || s.title}</span>${s.badge?.() ? `<em>${s.badge()}</em>` : ''}</a>`;
