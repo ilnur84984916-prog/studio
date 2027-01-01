@@ -65,6 +65,9 @@ button { font-size:inherit; color:var(--ink); cursor:pointer; }
 .hint { text-align:center; opacity:0.8; font-size:15px; padding:30px 20px; line-height:1.6; }
 
 /* экран города */
+#vCity.clouds::before { content:''; position:absolute; inset:0 -25%; z-index:0; pointer-events:none; background:radial-gradient(closest-side, rgba(255,255,255,0.2), transparent) 12% 20px / 340px 120px no-repeat, radial-gradient(closest-side, rgba(255,255,255,0.16), transparent) 70% 70px / 420px 150px no-repeat, radial-gradient(closest-side, rgba(255,255,255,0.14), transparent) 35% 190px / 460px 150px no-repeat, radial-gradient(closest-side, rgba(255,255,255,0.13), transparent) 90% 260px / 380px 130px no-repeat, radial-gradient(closest-side, rgba(255,255,255,0.1), transparent) 10% 380px / 420px 150px no-repeat; animation:drift 60s ease-in-out infinite alternate; }
+@keyframes drift { from { transform:translateX(-14%); } to { transform:translateX(14%); } }
+@media (prefers-reduced-motion:reduce) { #vCity.clouds::before { animation:none; } }
 #fx { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; }
 .hero { text-align:center; padding:2px 0 4px; }
 .hero-city { font-size:29px; font-weight:400; }

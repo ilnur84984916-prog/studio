@@ -430,17 +430,18 @@ bindSearch($('q'), $('sg'), function(r){
 /* ======== ЖИВОЙ ФОН ======== */
 var animOn = stGet('wx_anim', true), fxRAF = null, fxNow = '';
 var fxCtx = $('fx').getContext('2d', {willReadFrequently:true});
-function stopFx(){ if(fxRAF) cancelAnimationFrame(fxRAF); fxRAF = null; fxNow = ''; var c = $('fx'); c.style.display = 'none'; fxCtx.clearRect(0,0,c.width,c.height); }
+function stopFx(){ if(fxRAF) cancelAnimationFrame(fxRAF); fxRAF = null; fxNow = ''; $('vCity').classList.remove('clouds'); var c = $('fx'); c.style.display = 'none'; fxCtx.clearRect(0,0,c.width,c.height); }
 function startFx(code, day){
   var g = wGroup(code), pic = THEME==='land', mode = !animOn || (THEME!=='sky' && !pic) ? '' : g===3?'rain':g===5?'storm':g===4?'snow':pic?'':(!day && g===1)?'stars':(g===2 || code===2)?'clouds':'';
   if(mode && fxNow===mode) return;
   stopFx(); if(!mode) return; fxNow = mode;
-  var cv = $('fx'); cv.style.display = ''; var dpr = mode==='clouds' ? 1 : Math.min(window.devicePixelRatio||1, 1.5), W = cv.clientWidth, H = cv.clientHeight, x = fxCtx, P = [], t = 0, flash = 0, last = 0;
+  if(mode==='clouds') return $('vCity').classList.add('clouds');          /* облака плывут стилями, без холста */
+  var cv = $('fx'); cv.style.display = ''; var dpr = Math.min(window.devicePixelRatio||1, 1.5), W = cv.clientWidth, H = cv.clientHeight, x = fxCtx, P = [], t = 0, flash = 0, last = 0;
   cv.width = W*dpr; cv.height = H*dpr; x.scale(dpr,dpr);
-  var R = Math.random, n = {rain:70, storm:90, snow:55, stars:70, clouds:6}[mode];
-  for(var i=0;i<n;i++) P.push(mode==='clouds' ? {x:R()*W, y:20+R()*H*0.5, w:110+R()*150, v:0.12+R()*0.2, o:0.07+R()*0.07} : {x:R()*W, y:R()*H, r:1.2+R()*2.2, l:8+R()*10, v:R(), ph:R()*6.28});
+  var R = Math.random, n = {rain:70, storm:90, snow:55, stars:70}[mode];
+  for(var i=0;i<n;i++) P.push({x:R()*W, y:R()*H, r:1.2+R()*2.2, l:8+R()*10, v:R(), ph:R()*6.28});
   (function frame(now){
-    if(mode!=='clouds') fxRAF = requestAnimationFrame(frame);          /* облака стоят: экран не перерисовывается, батарея цела */
+    fxRAF = requestAnimationFrame(frame);
     if(document.hidden || (now && now-last<30)) return;
     last = now||0; t += 2; x.clearRect(0,0,W,H);
     if(mode==='rain'||mode==='storm'){
@@ -452,12 +453,7 @@ function startFx(code, day){
       P.forEach(function(p){ x.beginPath(); x.arc(p.x+Math.sin(t*0.02+p.ph)*12, p.y, p.r, 0, 6.28); x.fill(); p.y += 1.2+p.v*2.2; if(p.y>H){ p.y = -6; p.x = R()*W; } });
     } else if(mode==='stars'){
       P.forEach(function(p){ x.fillStyle = 'rgba(255,255,255,'+(0.3+0.5*Math.abs(Math.sin(t*(0.01+p.v*0.02)+p.ph))).toFixed(2)+')'; x.beginPath(); x.arc(p.x, p.y*0.75, p.r*0.5, 0, 6.28); x.fill(); });
-    } else P.forEach(function(p){
-      x.save(); x.translate(p.x,p.y); x.scale(1,0.4);          /* мягкие края у облаков */
-      var q = x.createRadialGradient(0,0,4,0,0,p.w); q.addColorStop(0,'rgba(255,255,255,'+p.o+')'); q.addColorStop(1,'rgba(255,255,255,0)');
-      x.fillStyle = q; x.beginPath(); x.arc(0,0,p.w,0,6.28); x.fill(); x.restore();
-      p.x += p.v*2; if(p.x-p.w>W) p.x = -p.w;
-    });
+    }
   })();
 }
 if(navigator.getBattery) navigator.getBattery().then(function(b){ if(b.level<0.2 && !b.charging){ animOn = false; stopFx(); } }).catch(function(){});
