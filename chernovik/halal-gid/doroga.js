@@ -121,11 +121,11 @@ function draw() {
   line = L.layerGroup([L.polyline(p, { color: '#fff', weight: 9, opacity: .9 }), L.polyline(p, { color: '#1F6FD6', weight: 5 })]).addTo(map); map.invalidateSize(); map.fitBounds(L.latLngBounds(p), { padding: [24, 24], animate: false });
 }
 /* ---------- лента ---------- */
-const EMO = { cafe: '🍽', fuel: '⛽', mosque: '🕌' }, NL = { luk: 'Лукойл', tat: 'Татнефть', ros: 'Роснефть', gaz: 'Газпром', other: 'другая сеть' };
+const EMO = { cafe: '🍽', fuel: '⛽', mosque: '🕌', hotel: '🛏', shop: '🛒' }, NL = { luk: 'Лукойл', tat: 'Татнефть', ros: 'Роснефть', gaz: 'Газпром', other: 'другая сеть' };
 const open = new Set();
 const vis = p => cfg.cats[p.cat] && p.along >= T.cur - .5 && (p.cat !== 'fuel' || cfg.nets[p.net in cfg.nets ? p.net : 'other']) && !(cfg.only && p.cat === 'cafe' && p.hal !== 'y');
 const nav = p => { const u = Karta.nav(p.lat, p.lon); return `href="${esc(u)}"${u.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}`; };
-const badge = p => p.cat === 'cafe' ? `<span class="b ${p.hal}">${p.hal === 'y' ? '✔ халяль ' + (p.src || '') : '⚠ уточняйте халяль'}</span>` : p.cat === 'fuel' ? `<span class="b ${p.net}">${NL[p.net]}</span>` : '<span class="b">мечеть</span>';
+const badge = p => p.cat === 'cafe' ? `<span class="b ${p.hal}">${p.hal === 'y' ? '✔ халяль ' + (p.src || '') : '⚠ уточняйте халяль'}</span>` : p.cat === 'fuel' ? `<span class="b ${p.net}">${NL[p.net]}</span>` : p.cat === 'hotel' ? (p.hal === 'y' ? '<span class="b y">✔ халяль-кухня</span>' : '<span class="b">гостиница</span>') : p.cat === 'shop' ? '<span class="b y">✔ халяль-магазин</span>' : '<span class="b">мечеть</span>';
 function render() {
   if (!T) return; const l = T.list.filter(vis), left = T.km - T.cur, h = Math.floor(T.min / 60), m = Math.round(T.min % 60);
   $('ttl').textContent = `${T.from ? T.from.name : 'От меня'} → ${T.to.name}`; const old = Date.now() - T.t > 12 * 3600e3;
@@ -161,6 +161,7 @@ function card(p) {
 }
 /* окно сохранённой точки — открывается из «Избранного» */
 function openPoint(p) {
+  const full = Put.find(p.id); if (full) return Put.open(full); // место из нашей базы: там чек, меню и отзывы
   App.sheet(`<div class="shead"><h3>${EMO[p.cat]} ${esc(p.name)}</h3><button class="close" data-x aria-label="Закрыть">✕</button></div>
     <div class="tags">${badge(p)}${visited[p.id] ? '<span class="b">★ были тут</span>' : ''}</div>${p.hours ? `<div class="hours">🕐 ${esc(p.hours)}</div>` : ''}${p.addr ? `<div class="meta">${esc(p.addr)}</div>` : ''}
     <div class="sbtns"><a class="btn nav wide" ${nav(p)}>🧭 Навигатор</a><a class="btn wide" ${rev(p)}>Яндекс: отзывы, фото</a>${p.phone ? `<a class="btn wide" href="${tel(p)}">📞 ${esc(p.phone)}</a>` : ''}
@@ -217,5 +218,5 @@ controls(); showRoutes(); App.bigMap($('rmapwrap'), () => map);
 const saved = App.shared ? null : store.get('safar_last', null); if (saved && saved.line && saved.list) { T = saved; $('res').hidden = false; render(); }
 App.enter.doroga = () => { if (!T) return; if (!map) { draw(); render(); } else { map.invalidateSize(); if (watch !== null && last) map.setView(last, map.getZoom(), { animate: false }); } };
 if (App.shared) { const r = link(App.shared, 'to'); if (typeof r === 'string') step(r, true); else if (!r) $('to').value = App.shared.split('\n').pop().slice(0, 120); }
-return { routes: () => routes, title, run, pinRoute, dropRoute, favs: () => fav, open: openPoint, flip, heart, badge, EMO };
+return { routes: () => routes, title, run, pinRoute, dropRoute, favs: () => fav, open: openPoint, flip, heart, isFav, badge, EMO };
 })();
