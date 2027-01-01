@@ -88,10 +88,51 @@ function getJson(url, ms, tries){
 var FC = 'https://api.open-meteo.com/v1/forecast';
 function apiUrl(list){
   return FC+'?latitude='+list.map(function(c){ return c.lat.toFixed(4); }).join(',')+'&longitude='+list.map(function(c){ return c.lon.toFixed(4); }).join(',')+
-    '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl,uv_index,visibility'+
-    '&hourly=temperature_2m,apparent_temperature,weather_code,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,is_day'+
+    '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,surface_pressure,uv_index,visibility'+
+    '&hourly=temperature_2m,apparent_temperature,weather_code,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,is_day,relative_humidity_2m,surface_pressure,visibility,uv_index'+
     '&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,uv_index_max,precipitation_probability_max,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,relative_humidity_2m_mean'+
     '&minutely_15=precipitation&forecast_minutely_15=12&wind_speed_unit=ms&timezone=auto&forecast_days=10';
+}
+
+/* ---- откуда прогноз: основа — Open-Meteo «лучшая модель для места», поверх — выбранная служба ---- */
+var SOURCES = {
+  mix:  {name:'Смесь (советую)', model:'ecmwf_ifs025', txt:'Среднее Германии и Европы. В Казани на 3–5 дней вперёд ошибается меньше остальных'},
+  icon: {name:'Германия', model:'icon_seamless', txt:'Метеослужба DWD. Из отдельных служб в Казани точнее всех на завтра'},
+  ecmwf:{name:'Европа', model:'ecmwf_ifs025', txt:'Центр ECMWF, на нём держится большинство прогнозов мира'},
+  gfs:  {name:'США', model:'gfs_seamless', txt:'Служба NOAA. В Казани ошибается чаще остальных трёх'}
+};
+var SRC = stGet('wx_src', 'mix'); if(!SOURCES[SRC]) SRC = 'mix';
+var TEMPS = ['temperature_2m','apparent_temperature','temperature_2m_max','temperature_2m_min','apparent_temperature_max','apparent_temperature_min'];
+function at(list){ return '?latitude='+list.map(function(c){ return c.lat.toFixed(4); }).join(',')+'&longitude='+list.map(function(c){ return c.lon.toFixed(4); }).join(','); }
+function overUrl(list, src){
+  return FC+at(list)+'&hourly=temperature_2m,apparent_temperature'+(src==='mix'?'':',weather_code,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m')+
+    '&daily=temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min'+(src==='mix'?'':',precipitation_probability_max,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant')+
+    '&models='+SOURCES[src].model+'&wind_speed_unit=ms&timezone=auto&forecast_days=10';
+}
+/* накладывает прогноз службы на основу; чего у службы нет (дальние дни) — остаётся из основы */
+function overlay(d, o, mix){
+  var i = d.hourly.time.indexOf(d.current.time.slice(0,13)+':00'), F = ['temperature_2m','apparent_temperature','wind_speed_10m','wind_gusts_10m'], was = F.map(function(k){ return d.hourly[k][i]; });
+  ['hourly','daily'].forEach(function(part){
+    var A = d[part], B = o[part];
+    Object.keys(B).forEach(function(k){
+      if(k==='time' || !A[k]) return;
+      B[k].forEach(function(v, n){
+        if(v===null || v===undefined || A.time[n]!==B.time[n]) return;
+        A[k][n] = mix && TEMPS.indexOf(k)>-1 && A[k][n]!==null ? (A[k][n]+v)/2 : v;
+      });
+    });
+  });
+  if(i<0) return;
+  F.forEach(function(k, n){ var x = d.current[k]+d.hourly[k][i]-was[n]; if(!isNaN(x)) d.current[k] = n>1 ? Math.max(0,x) : x; });
+  if(!mix) d.current.weather_code = d.hourly.weather_code[i];
+}
+/* ---- четыре службы рядом ---- */
+var MODELS = [['icon_seamless','Герм.'],['ecmwf_ifs025','Европа'],['gfs_seamless','США'],['ukmo_seamless','Брит.']], modCache = {};
+function fetchModels(c){
+  var k = posKey(c), h = modCache[k];
+  if(h && Date.now()-h.ts < 30*60*1000) return Promise.resolve(h.data);
+  return getJson(FC+at([c])+'&daily=temperature_2m_max,precipitation_sum&models='+MODELS.map(function(m){ return m[0]; }).join(',')+'&timezone=auto&forecast_days=10', 12000, 1)
+    .then(function(d){ modCache[k] = {data:d, ts:Date.now()}; return d; });
 }
 
 /* погода хранится в телефоне вместе с настоящим временем получения */
@@ -103,7 +144,7 @@ function hitOf(c){
   var h = cache[c.id];
   return (h && h.pos===posKey(c) && h.data && h.data.daily && todayIdx(h.data)>-1) ? h : null;
 }
-function isFresh(c){ var h = hitOf(c); return !!h && Date.now()-h.ts < FRESH; }
+function isFresh(c){ var h = hitOf(c); return !!h && h.src===SRC && Date.now()-h.ts < FRESH; }
 function saveCache(keep){
   Object.keys(cache).forEach(function(id){ if(keep.indexOf(id)<0) delete cache[id]; });
   stSet('wx_data_v4', cache);
@@ -113,9 +154,13 @@ function loadMany(list, force){
   var need = list.filter(function(c){ return force || !isFresh(c); });
   var ask = need.filter(function(c){ return !flying[c.id+posKey(c)]; });
   if(ask.length){
-    var p = getJson(apiUrl(ask), 12000, 1).then(function(j){
-      var arr = Array.isArray(j) ? j : [j];
-      ask.forEach(function(c, i){ if(arr[i] && arr[i].daily) cache[c.id] = {data:arr[i], ts:Date.now(), pos:posKey(c)}; });
+    var src = SRC, p = Promise.all([getJson(apiUrl(ask), 12000, 1), getJson(overUrl(ask, src), 6000, 0).catch(function(){ return null; })]).then(function(r){
+      var arr = [].concat(r[0]), ov = r[1] ? [].concat(r[1]) : [];
+      ask.forEach(function(c, i){
+        if(!arr[i] || !arr[i].daily) return;
+        var ok = !!(ov[i] && ov[i].hourly); if(ok) overlay(arr[i], ov[i], src==='mix');
+        cache[c.id] = {data:arr[i], ts:Date.now(), pos:posKey(c), src:src, used:ok?src:'auto'};
+      });
     });
     ask.forEach(function(c){
       var k = c.id+posKey(c);
@@ -133,7 +178,7 @@ function curOf(hit){
   var d = hit.data, i = hourIdx(d);
   if(Date.now()-hit.ts < 60*60*1000 || i<0) return d.current;
   var c = {}, k; for(k in d.current) c[k] = d.current[k];
-  ['temperature_2m','apparent_temperature','weather_code','wind_speed_10m','wind_gusts_10m','is_day'].forEach(function(n){ c[n] = d.hourly[n][i]; });
+  ['temperature_2m','apparent_temperature','weather_code','wind_speed_10m','wind_gusts_10m','is_day','relative_humidity_2m','surface_pressure','visibility'].forEach(function(n){ if(d.hourly[n]) c[n] = d.hourly[n][i]; });
   return c;
 }
 
@@ -188,10 +233,12 @@ function wetSpans(d, from, to){
   });
   return out;
 }
-function whenRu(d, i, base){
-  var t = d.hourly.time[i] || '';
-  if(!t) return '';
-  return (t.slice(0,10)!==base ? 'завтра ' : '');
+/* ---- что надеть: по самому холодному «ощущается» за ближайшие 12 часов ---- */
+function wear(hit){
+  var h = hit.data.hourly, i0 = hourIdx(hit.data); if(i0<0) return '';
+  var t = Math.min.apply(null, h.apparent_temperature.slice(i0, i0+12)), sp = wetSpans(hit.data, i0, i0+12), n = sp.map(function(s){ return s.name; }).join(' ');
+  var a = t<=-25 ? 'Самое тёплое, лицо закрыть' : t<=-12 ? 'Зимняя куртка, шапка, варежки' : t<=-2 ? 'Зимняя куртка и шапка' : t<=7 ? 'Тёплая куртка' : t<=14 ? 'Лёгкая куртка' : t<=19 ? 'Кофта или рубашка' : 'Лёгкая одежда';
+  return a+(/дожд/.test(n) ? ', зонт' : '')+(/ледян/.test(n) ? ', нескользкая обувь' : '')+'.';
 }
 
 /* ---- сводка словами на ближайшие сутки ---- */
@@ -202,12 +249,10 @@ function summary(hit){
   var spans = wetSpans(d, i0, end);
   if(!spans.length) parts.push('В ближайшие сутки без осадков.');
   spans.slice(0,2).forEach(function(s){
-    var tillEnd = s.b>=end-1, to = tillEnd ? '' : ' до '+(h.time[s.b+1]||'').slice(11,16);
-    if(s.a===i0) parts.push('Сейчас '+s.name+(tillEnd ? ', надолго' : ',' + to)+'.');
-    else {
-      var w = whenRu(d, s.a, base);
-      parts.push(cap(w ? w+s.name : s.name)+(tillEnd?' после ':' с ')+h.time[s.a].slice(11,16)+to+'.');
-    }
+    var tillEnd = s.b>=end-1, e = h.time[s.b+1]||'', da = h.time[s.a].slice(0,10), de = e.slice(0,10), from = s.a===i0 ? base : da;
+    var to = tillEnd ? ', надолго' : ' до '+e.slice(11,16)+(de!==from ? ' завтра' : '');
+    if(s.a===i0) parts.push('Сейчас '+s.name+to+'.');
+    else parts.push(cap(s.name)+(da===base?' сегодня':' завтра')+' с '+h.time[s.a].slice(11,16)+to+'.');
   });
   var mx = d.daily.temperature_2m_max, mn = d.daily.temperature_2m_min, hour = +h.time[i0].slice(11,13);
   var night = Math.min.apply(null, h.temperature_2m.slice(i0, Math.min(i0+(hour<8?24+8-hour:32-hour), h.time.length)));
@@ -268,18 +313,18 @@ function gardenItems(g){
   if(avg<3){
     var was = Math.round(sumOf(D.snowfall_sum,0,7)), will = Math.round(sumOf(D.snowfall_sum,7,n));
     out.push(['❄️','Сад спит — поливать и укрывать рассаду сейчас не нужно.']);
-    if(was>=10 || will>=8) out.push(['🏔️',(was>=10?'За неделю выпало около '+was+' см снега':'')+(was>=10&&will>=8?', ещё ':'')+(will>=8?(was>=10?'':'В ближайшие дни выпадет ')+'около '+will+' см':'')+'. Стряхните снег с теплицы и веток.']);
-    if(lo<=-20) out.push(['🥶','Мороз до '+T(lo)+' ('+day+') — проверьте, укрыты ли розы и молодые посадки.']);
-    if(hi>=2 && was>=5) out.push(['💧','Оттепель до '+T(hi)+': мокрый снег тяжёлый, уберите его с крыши теплицы.']);
+    if(was>=10 || will>=8) out.push(['🏔️',(was>=10?'За неделю выпало около '+was+' см снега':'')+(was>=10&&will>=8?', ещё ':'')+(will>=8?(was>=10?'':'В ближайшие дни выпадет ')+'около '+will+' см':'')+'. Стряхните снег с теплицы и веток.', 1]);
+    if(lo<=-20) out.push(['🥶','Мороз до '+T(lo)+' ('+day+') — проверьте, укрыты ли розы и молодые посадки.', 1]);
+    if(hi>=2 && was>=5) out.push(['💧','Оттепель до '+T(hi)+': мокрый снег тяжёлый, уберите его с крыши теплицы.', 1]);
     return out;
   }
-  if(lo<=2) out.push(['🥶','<b>Возможны заморозки</b> — '+day+', до '+T(lo)+'. Укройте теплицу и рассаду.']);
+  if(lo<=2) out.push(['🥶','<b>Возможны заморозки</b> — '+day+', до '+T(lo)+'. Укройте теплицу и рассаду.', 1]);
   var past = sumOf(D.precipitation_sum,0,7), next = sumOf(D.precipitation_sum,7,n);
   out.push(['💧', next>=10 ? 'В ближайшие дни ожидается около '+Math.round(next)+' мм дождя — полив можно отложить.'
     : past>=15 ? 'За неделю выпало около '+Math.round(past)+' мм — полив можно пропустить.'
     : past>=5 ? 'За неделю около '+Math.round(past)+' мм осадков — полив умеренный.'
     : 'За неделю почти без дождей ('+Math.round(past)+' мм) — земля сухая, нужен полив.']);
-  if(D.temperature_2m_max[7]>=28) out.push(['🌡️','Сегодня до '+T(D.temperature_2m_max[7])+' — в теплице ещё жарче. Откройте форточки и двери.']);
+  if(D.temperature_2m_max[7]>=28) out.push(['🌡️','Сегодня до '+T(D.temperature_2m_max[7])+' — в теплице ещё жарче. Откройте форточки и двери.', 1]);
   return out;
 }
 
@@ -321,8 +366,8 @@ var airCache = {};
 function fetchAir(c){
   var k = posKey(c), hit = airCache[k];
   if(hit && Date.now()-hit.ts < 30*60*1000) return Promise.resolve(hit.data);
-  return getJson('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+c.lat+'&longitude='+c.lon+'&current=european_aqi,pm2_5&timezone=auto', 12000)
-    .then(function(d){ airCache[k] = {data:d.current, ts:Date.now()}; return d.current; }, function(){ return null; });
+  return getJson('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+c.lat+'&longitude='+c.lon+'&current=european_aqi,pm2_5&hourly=european_aqi&forecast_days=3&timezone=auto', 12000)
+    .then(function(d){ var a = {european_aqi:d.current.european_aqi, pm2_5:d.current.pm2_5, hourly:d.hourly, off:d.utc_offset_seconds}; airCache[k] = {data:a, ts:Date.now()}; return a; }, function(){ return null; });
 }
 function airText(q){ return q<=20?'Чистый':q<=40?'Хороший':q<=60?'Средний':q<=80?'Плохой':q<=100?'Очень плохой':'Опасный'; }
 

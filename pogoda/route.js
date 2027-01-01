@@ -169,7 +169,7 @@ function fillRoute(err){
   var past = l2u(rt.dep, offs[0]) < Date.now()-12*36e5;
   $('depW0').innerHTML = past ? '<div class="alert">Дата выезда уже прошла.<button class="btn" data-a="reset" data-i="0">Поставить завтра, 08:00</button></div>' : wx(st[0], l2u(rt.dep, offs[0]), 'При выезде');
   if(!ready || n<2) return;
-  var plan = planRoute(rt, offs, rtLegs), sumKm = 0, sumMin = 0, est = false;
+  var plan = planRoute(rt, offs, rtLegs), worst = '', sumKm = 0, sumMin = 0, est = false;
   for(var i=1;i<n;i++){
     var p = plan[i], s = st[i], leg = rtLegs[i], far = p.arr-Date.now() > 7*864e5;
     sumKm += leg.km; sumMin += leg.min; est = est || leg.est;
@@ -192,13 +192,14 @@ function fillRoute(err){
       if(rk.length) risks.push('около '+at+' — '+rk.join(', '));
     });
     if(cells) h += '<div class="road">'+cells+'</div>';
+    if(risks.length && !worst) worst = st[i-1].name+' → '+s.name+', '+risks[0];
     if(risks.length) h += '<div class="alert">⚠️ В дороге '+risks.slice(0,3).join('; ')+(risks.length>3?' и ещё '+(risks.length-3)+' '+plural(risks.length-3,'участок','участка','участков'):'')+'.</div>';
     if(leg.min>720) h += '<div class="alert">⚠️ '+fmtDur(leg.min)+' без ночёвки — это слишком долго для одного дня.<button class="btn" data-a="split" data-i="'+i+'">+ Добавить ночёвку на полпути</button></div>';
     $('leg'+i).innerHTML = h;
   }
   var end = plan[n-1].arr, nights = plan.filter(function(p){ return p.night; }).length;
-  $('rtTotal').innerHTML = '<b>'+sumKm+' км · '+fmtDur(sumMin)+' за рулём</b><br>Приезд в '+esc(st[n-1].name)+': '+dayTime(u2l(end, offs[n-1]))+(nights?' · '+nights+' '+plural(nights,'ночёвка','ночёвки','ночёвок'):'')+
-    (est?'<div class="note">Сервис дорог не ответил — часть расстояний посчитана по прямой с запасом.</div>':'')+
+  $('rtTotal').innerHTML = '<b>'+sumKm+' км · '+fmtDur(sumMin)+' за рулём, без пробок</b><br>Приезд в '+esc(st[n-1].name)+': '+dayTime(u2l(end, offs[n-1]))+(nights?' · '+nights+' '+plural(nights,'ночёвка','ночёвки','ночёвок'):'')+
+    (worst?'<div class="alert">⚠️ '+esc(worst)+'</div>':'')+(est?'<div class="note">Сервис дорог не ответил — часть расстояний посчитана по прямой с запасом.</div>':'')+
     '<a class="btn ya" target="_blank" rel="noopener" href="'+yaLink(st)+'">Яндекс Карты: время с пробками</a>';
 }
 function yaLink(st){ return 'https://yandex.ru/maps/?rtext='+st.map(function(s){ return (+s.lat).toFixed(5)+','+(+s.lon).toFixed(5); }).join('~')+'&rtt=auto'; }

@@ -1,6 +1,6 @@
 'use strict';
 /* Экраны и нажатия. */
-var VERSION = '4.0';
+var VERSION = '5.0';
 window.addEventListener('error', function(e){
   var el = $('errOverlay');
   el.style.display = 'block';
@@ -35,18 +35,32 @@ var view = 'list';
 function depth(){ return (history.state && history.state.d) || 0; }
 function go(st){ st.d = depth()+1; history.pushState(st, ''); render(st); }
 function swap(st){ st.d = depth(); history.replaceState(st, ''); render(st); }
-function back(){ if(depth()>0) history.back(); else swap({v:'list'}); }
-window.addEventListener('popstate', function(e){ render(e.state || {v:'list'}); });
+function back(){ if(depth()>0) history.back(); else swap({v:'city'}); }
+var pend = null;
+window.addEventListener('popstate', function(e){
+  if(sheetOn){ sheetOn = false; $('sheet').classList.add('hidden'); var f = sheetFn; sheetFn = null; if(f) f(); if(!pend) return; }
+  if(pend){ var s = pend; pend = null; s.d = depth(); history.replaceState(s, ''); return render(s); }
+  render(e.state || {v:'city'});
+});
+/* нижняя панель: «Погода» — начало, остальные разделы — на шаг дальше, «назад» возвращает к погоде */
+function jump(d, st){ var k = depth()-d; if(k>0){ pend = st; history.go(-k); } else if(k===0) swap(st); else go(st); }
+function tab(v){ if(v==='city') jump(0, {v:'city'}); else jump(1, {v:v}); }
+function showCity(id){ stSet('wx_last', id); swap({v:'city', id:depth()?id:null}); }
 function showView(name){
   view = name;
-  [['vList','list'],['vCity','city'],['vDay','day'],['vRoute','route'],['vCompare','compare']].forEach(function(p){ $(p[0]).classList.toggle('hidden', p[1]!==name); });
+  [['vList','list'],['vCity','city'],['vDay','day'],['vRoute','route'],['vCompare','compare'],['vModels','models'],['vSet','set']].forEach(function(p){ $(p[0]).classList.toggle('hidden', p[1]!==name); });
   if(name!=='city') stopFx();
+  var t = {day:'city', models:'city', compare:'list'}[name] || name;
+  document.querySelectorAll('#tabs button').forEach(function(b){ var on = b.getAttribute('data-tab')===t; b.classList.toggle('on', on); if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
 }
 function render(st){
   var c = st.id ? findCity(st.id) : null;
+  if(st.v==='city' && !c) c = findCity(stGet('wx_last', null)) || findCity(homeId) || allCities()[0];
   if(st.v!=='list' && editing) setEditing(false);
   if(st.v==='city' && c) return openCity(c);
-  if(st.v==='day' && c && hitOf(c)){ cur = c; return openDay(st.date); }
+  if(st.v==='day' && c && hitOf(c)){ cur = c; return openDay(st.date, st.h); }
+  if(st.v==='models' && c) return openModels(c);
+  if(st.v==='set'){ showView('set'); if(wide()) drawList(); return drawSettings(); }
   if(st.v==='route'){ showView('route'); if(wide()) renderList(); return drawRoute(); }
   if(st.v==='compare'){ showView('compare'); if(wide()) renderList(); return renderCompare(); }
   if(wide()){
@@ -55,8 +69,12 @@ function render(st){
   }
   showView('list'); renderList();
 }
-['backCity','backDay','backRoute','backCmp'].forEach(function(id){ $(id).addEventListener('click', back); });
-$('routeBtn').addEventListener('click', function(){ if(view!=='route') go({v:'route'}); });
+['backDay','backCmp','backMod'].forEach(function(id){ $(id).addEventListener('click', back); });
+$('tabs').addEventListener('click', function(e){
+  var b = e.target.closest('[data-tab]'); if(!b) return; var v = b.getAttribute('data-tab');
+  if(view===v){ var s = document.querySelector('.view:not(.hidden):not(#vList) .scroll') || $('listBody'); return s.scrollTo({top:0, behavior:'smooth'}); }
+  tab(v);
+});
 $('cmpBtn').addEventListener('click', function(){ if(view!=='compare') go({v:'compare'}); });
 
 /* ---- подсказка внизу и окно с пояснением ---- */
@@ -68,12 +86,15 @@ function toast(text, btn, fn){
   if(btn) el.querySelector('button').onclick = function(){ el.classList.add('hidden'); fn(); };
   toastT = setTimeout(function(){ el.classList.add('hidden'); }, 6000);
 }
+var sheetOn = false, sheetFn = null;
+function closeSheet(fn){ sheetFn = fn||null; history.back(); }
 function sheet(html, btn, fn){
   var el = $('sheet');
   el.innerHTML = '<div class="sheet-in">'+html+'<button class="btn" id="shOk">'+btn+'</button></div>';
   el.classList.remove('hidden');
-  el.onclick = function(e){ if(e.target===el) el.classList.add('hidden'); };
-  $('shOk').onclick = function(){ el.classList.add('hidden'); if(fn) fn(); };
+  if(!sheetOn){ sheetOn = true; var s = {}, k, o = history.state||{v:'city'}; for(k in o) s[k] = o[k]; s.d = depth()+1; history.pushState(s, ''); }
+  el.onclick = function(e){ if(e.target===el) closeSheet(); };
+  $('shOk').onclick = function(){ closeSheet(fn); };
 }
 
 /* ======== СПИСОК ======== */
@@ -100,7 +121,7 @@ function cardHtml(c, i){
     if(d && d.utc_offset_seconds !== -new Date().getTimezoneOffset()*60) tag += (tag?' · ':'')+'там сейчас '+nowIso(d).slice(11);
   }
   var sel = wide() && cur && c && c.id===cur.id && (view==='city'||view==='day');
-  return '<div class="city-card'+(sel?' sel':'')+'" data-id="'+(isGeo?'geo':esc(c.id))+'" role="button"'+(w?' style="background:'+skyBg(w.weather_code, w.is_day===1)+'"':'')+'>'+
+  return '<div class="city-card'+(sel?' sel':'')+(c?'':' mini')+'" data-id="'+(isGeo?'geo':esc(c.id))+'" role="button"'+(w?' style="background:'+esc(bgOf(w.weather_code, w.is_day===1, w.temperature_2m, 'card'))+'"':'')+'>'+
     '<div class="cc-top"><div><div class="cc-name">'+esc(isGeo ? (geo.name||'Текущее место') : c.name)+'</div><div class="cc-tag">'+tag+'</div></div>'+
     '<div class="cc-temp">'+(w?T(w.temperature_2m):'')+'</div></div>'+
     '<div class="cc-bottom"><div>'+(w?wDesc(w.weather_code):c?'Загрузка…':'')+'</div><div class="cc-minmax">'+(w?'Макс. '+T(d.daily.temperature_2m_max[t])+'  Мин. '+T(d.daily.temperature_2m_min[t]):'')+'</div></div>'+
@@ -119,7 +140,7 @@ function renderList(force){
   return loadMany(allCities(), force).then(function(){ saveCache(keepIds()); drawList(); }, function(){
     drawList();
     document.querySelectorAll('#listBody .cc-bottom div:first-child').forEach(function(e){ if(e.textContent==='Загрузка…') e.textContent = 'Нет связи'; });
-    if(view==='list') toast('Нет связи — показываю последние данные', 'Ещё раз', function(){ renderList(true); });
+    if(view==='list' || view==='set') toast('Нет связи — показываю последние данные', 'Ещё раз', function(){ renderList(true); });
   });
 }
 function setEditing(on){ editing = on; $('editBtn').textContent = on?'Готово':'Изм.'; drawList(); }
@@ -144,7 +165,7 @@ $('listBody').addEventListener('click', function(e){
     if(!geoCity()) return askGeo(true);
     if(geoState!=='loading') askGeo(false);
   }
-  if(wide()) swap({v:'city', id:id}); else go({v:'city', id:id});
+  stSet('wx_last', id); if(wide()) showCity(id); else go({v:'city', id:id});
 });
 
 /* ======== ТЕКУЩЕЕ МЕСТО ======== */
@@ -171,7 +192,7 @@ function gotGeo(pos){
     if(p || moved) geo = {lat:la, lon:lo, name:p?p.name:'Моё место', sub:p?p.sub:''};
     stSet('wx_geo', geo); geoState = 'ok';
     var open = geoWant && view==='list'; geoWant = false;
-    if(open) go({v:'city', id:'geo'});
+    if(open){ stSet('wx_last','geo'); go({v:'city', id:'geo'}); }
     else if(view==='city' && cur && cur.id==='geo' && moved) openCity(geoCity());
     else renderList();
   }
@@ -180,16 +201,15 @@ function gotGeo(pos){
 }
 
 /* ======== ГОРОД ======== */
-function setSky(c, day){ $('vCity').style.background = skyBg(c, day); $('vCity').classList.toggle('day-sky', day); }
+function setSky(c, day, t){ $('vCity').style.background = bgOf(c, day, t, 'city'); $('vCity').classList.toggle('day-sky', day); }
 function openCity(c, force){
   var other = !cur || cur.id!==c.id || view!=='city';
   cur = c; stSet('wx_last', c.id); showView('city');
-  $('cityNavTitle').textContent = '';
   if(other) $('cityBody').scrollTop = 0;
   if(wide()) drawList();
   if(hitOf(c)) renderCity(c); else $('cityBody').innerHTML = '<div class="loading">Загружаю погоду…</div>';
   if(!force && isFresh(c)) return Promise.resolve();
-  $('refreshCity').classList.add('spin');
+  $('vCity').classList.add('spin');
   return loadMany([c], force).then(function(){
     saveCache(keepIds());
     if(cur===c && view==='city') renderCity(c);
@@ -199,19 +219,19 @@ function openCity(c, force){
     if(hitOf(c)) return renderCity(c, true);
     $('cityBody').innerHTML = '<div class="errbox">Не удалось загрузить погоду: '+(navigator.onLine===false?'нет интернета':'сервис не ответил')+'.<button class="btn" id="retry">Повторить</button></div>';
     $('retry').onclick = function(){ openCity(c, true); };
-  }).then(function(){ $('refreshCity').classList.remove('spin'); });
+  }).then(function(){ $('vCity').classList.remove('spin'); });
 }
-$('refreshCity').addEventListener('click', function(){ if(cur) openCity(cur, true); });
 
-function gc(t, v, s, id){ return '<div class="gcard"'+(id?' id="'+id+'"':'')+'><div class="gt">'+t+'</div><div class="gv">'+v+'</div>'+(s?'<div class="gs">'+s+'</div>':'')+'</div>'; }
+/* плитка; с ключом — нажимается и открывает окно с графиком */
+function gc(t, v, s, key){ var g = key?'button':'div'; return '<'+g+' class="gcard'+(key?' tap" data-info="'+key:'')+'"><div class="gt">'+t+'</div><div class="gv">'+v+'</div>'+(s?'<div class="gs">'+s+'</div>':'')+'</'+g+'>'; }
 function updText(ts, failed){
   var d = new Date(ts), t = pad2(d.getHours())+':'+pad2(d.getMinutes()), old = Date.now()-ts > 60*60*1000;
   if(d.toDateString()!==new Date().toDateString()) t = d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+', '+t;
-  return (failed||old) ? '<div class="updated stale">'+(failed?'Нет связи · ':'')+'данные от '+t+'</div>' : '<div class="updated">Обновлено в '+t+'</div>';
+  return (failed||old) ? '<button class="updated stale" data-go="refresh">'+(failed?'Нет связи · ':'')+'данные от '+t+'<b>⟳</b></button>' : '<button class="updated" data-go="refresh" aria-label="Обновить">Обновлено в '+t+'<b>⟳</b></button>';
 }
 function rainCard(d){
   var r = rain2h(d); if(!r) return '';
-  if(r.a<0) return '<div class="card"><div class="card-label">Ближайшие 2 часа</div><div class="raintext">Осадков не ожидается</div></div>';
+  if(r.a<0) return '';            /* сухо — об этом скажет сводка */
   var mx = Math.max.apply(null, r.v), end = r.b>=r.v.length-1;
   return '<div class="card"><div class="card-label">Осадки в ближайшие 2 часа</div><div class="rainbars">'+
     r.v.map(function(x){ return '<div class="rainbar'+(x<0.05?' dry':'')+'" style="height:'+(x<0.05?3:Math.max(6,Math.round(x/mx*44)))+'px"></div>'; }).join('')+
@@ -221,7 +241,7 @@ function rainCard(d){
 function renderCity(c, failed){
   var hit = hitOf(c); if(!hit) return;
   var d = hit.data, w = curOf(hit), day = w.is_day===1, t0 = todayIdx(d), h = d.hourly, D = d.daily, i0 = Math.max(0, hourIdx(d)), i;
-  setSky(w.weather_code, day); startFx(w.weather_code, day);
+  setSky(w.weather_code, day, w.temperature_2m); startFx(w.weather_code, day);
   var s = summary(hit), order = allCities();
 
   /* по часам, со вставками восхода и заката */
@@ -230,7 +250,7 @@ function renderCity(c, failed){
   D.sunset.forEach(function(x){ if(x) suns[x.slice(0,13)] = ['Закат', x, '🌇']; });
   for(i=i0;i<Math.min(i0+25, h.time.length);i++){
     var now = i===i0, pp = h.precipitation_probability[i], sun = suns[h.time[i].slice(0,13)];
-    hs += '<div class="hcell"><div class="t">'+(now?'Сейчас':h.time[i].slice(11,16))+'</div><div class="ic">'+(now?wIcon(w.weather_code,!day):wIcon(h.weather_code[i], h.is_day[i]===0))+'</div>'+
+    hs += '<div class="hcell" role="button" data-h="'+i+'"><div class="t">'+(now?'Сейчас':h.time[i].slice(11,16))+'</div><div class="ic">'+(now?wIcon(w.weather_code,!day):wIcon(h.weather_code[i], h.is_day[i]===0))+'</div>'+
       '<div class="pp">'+(pp>=15?pp+'%':'')+'</div><div class="tp">'+T(now?w.temperature_2m:h.temperature_2m[i])+'</div></div>';
     if(sun && (!now || sun[1]>nowIso(d))) hs += '<div class="hcell"><div class="t">'+hm(sun[1])+'</div><div class="ic">'+sun[2]+'</div><div class="pp"></div><div class="tp sm">'+sun[0]+'</div></div>';
   }
@@ -242,48 +262,58 @@ function renderCity(c, failed){
       '<div class="btrack"><div class="bfill" style="left:'+Math.min(l,94)+'%;width:'+wd+'%;background:linear-gradient(90deg,'+tColor(mn[i])+','+tColor(mx[i])+')"></div></div><div class="dmin">'+T(mn[i])+'</div><div class="dmax">'+T(mx[i])+'</div><div class="dchev">›</div></div>';
   }
   var uvM = Math.round(D.uv_index_max[t0]||0), vis = (w.visibility||0)/1000, dT = w.apparent_temperature-w.temperature_2m, snow = D.snowfall_sum ? D.snowfall_sum[t0]||0 : 0;
-  var body = $('cityBody'), strip = body.querySelector('.hstrip'), sx = strip ? strip.scrollLeft : 0, slotG = $('gardenSlot') && body.dataset.id===c.id ? $('gardenSlot').innerHTML : '', slotM = $('marineSlot') && body.dataset.id===c.id ? $('marineSlot').innerHTML : '';
-  var same = body.dataset.id===c.id; body.dataset.id = c.id;
-  body.innerHTML = '<div class="hero"><div class="hero-city">'+esc(c.name)+'</div><div class="hero-temp">'+T(w.temperature_2m)+'</div><div class="hero-desc">'+wDesc(w.weather_code)+'</div>'+
-    '<div class="hero-minmax">Макс. '+T(mx[t0])+'  Мин. '+T(mn[t0])+'</div>'+updText(hit.ts, failed)+
+  var body = $('cityBody'), strip = body.querySelector('.hstrip'), sx = strip ? strip.scrollLeft : 0, same = body.dataset.id===c.id, keep = slots[c.id]||{}, prs = Math.round((w.surface_pressure||0)*0.75006), nrm = normMm(d.elevation);
+  body.dataset.id = c.id;
+  var wr = wear(hit);
+  body.innerHTML = '<div class="hero" role="button" data-go="today"><div class="hero-city">'+esc(c.name)+'</div><div class="hero-temp">'+T(w.temperature_2m)+'</div><div class="hero-desc">'+wDesc(w.weather_code)+'</div>'+
+    '<div class="hero-minmax">Ощущается '+T(w.apparent_temperature)+' · днём '+T(mx[t0])+' · ночью '+T(mn[t0])+'</div>'+updText(hit.ts, failed)+
     (order.length>1?'<div class="dots">'+order.map(function(x){ return '<i'+(x.id===c.id?' class="on"':'')+'></i>'; }).join('')+'</div>':'')+'</div>'+
-    (s.text?'<div class="card sum">'+s.text+s.warn.map(function(x){ return '<span class="warn">'+x+'</span>'; }).join('')+'</div>':'')+
-    rainCard(d)+
+    (s.text?'<div class="card sum" role="button" data-go="today">'+s.text+(wr?'<span class="warn">🧥 '+wr+'</span>':'')+s.warn.map(function(x){ return '<span class="warn">'+x+'</span>'; }).join('')+'</div>':'')+
+    rainCard(d)+'<div id="gardenTop">'+(keep.gardenTop||'')+'</div>'+
     '<div class="card"><div class="card-label">По часам</div><div class="hstrip">'+hs+'</div></div>'+
-    '<div id="marineSlot">'+slotM+'</div>'+
-    '<div class="card"><div class="card-label">10 дней · нажмите на день</div>'+ds+'</div>'+
-    '<div id="gardenSlot">'+slotG+'</div>'+
+    '<div id="marineSlot">'+(keep.marineSlot||'')+'</div>'+
+    '<div class="card"><div class="card-label">10 дней</div>'+ds+'</div>'+
+    '<button class="card row" data-go="models"><span>Можно ли верить прогнозу<small>Сверка четырёх метеослужб</small></span><span class="dchev">›</span></button>'+
+    '<div id="gardenSlot">'+(keep.gardenSlot||'')+'</div>'+
     '<div class="grid">'+
-    gc('Ощущается как', T(w.apparent_temperature), dT<-1?'Холоднее из-за ветра':dT>1?'Теплее из-за влажности':'Как на термометре')+
-    gc('Ветер', Math.round(w.wind_speed_10m)+' <small>м/с, '+windDir(w.wind_direction_10m)+'</small>', 'Порывы до '+Math.round(w.wind_gusts_10m)+' м/с')+
-    gc('Осадки сегодня', (D.precipitation_probability_max[t0]||0)+'%', snow>=0.5?'Снега выпадет '+num(snow)+' см':'Сумма: '+num(D.precipitation_sum[t0]||0)+' мм')+
-    gc('Влажность', w.relative_humidity_2m+'%', '')+
-    gc('УФ-индекс', String(uvM), cap(uvText(uvM))+', самый высокий за день')+
-    gc('Восход', hm(D.sunrise[t0]), 'Закат: '+hm(D.sunset[t0]))+
-    gc('Давление', Math.round(w.pressure_msl*0.75006)+' <small>мм</small>', '')+
-    gc('Видимость', (vis>=10?Math.round(vis):num(vis))+' <small>км</small>', vis>=10?'Отличная':vis>=4?'Нормальная':vis>=1?'Плохая':'Очень плохая')+
-    '<div id="airSlot" style="display:contents"></div></div>'+
-    '<div class="foot">Погода: Open-Meteo (данные национальных метеослужб). Место: OpenStreetMap, BigDataCloud.<br>Версия '+VERSION+'</div>';
+    gc('Ощущается как', T(w.apparent_temperature), dT<-1?'Холоднее из-за ветра':dT>1?'Теплее из-за влажности':'Как на термометре', 'feels')+
+    gc('Ветер', Math.round(w.wind_speed_10m)+' <small>м/с, '+windDir(w.wind_direction_10m)+'</small>', cap(windWord(w.wind_speed_10m))+', порывы до '+Math.round(w.wind_gusts_10m), 'wind')+
+    gc('Осадки сегодня', (D.precipitation_probability_max[t0]||0)+'%', snow>=0.5?'Снега выпадет '+num(snow)+' см':'Сумма: '+num(D.precipitation_sum[t0]||0)+' мм', 'rain')+
+    gc('Давление', prs ? prs+' <small>мм</small>' : '—', prs ? (prs>nrm+5?'Выше обычного':prs<nrm-5?'Ниже обычного':'Обычное') : '', 'press')+
+    gc('Влажность', w.relative_humidity_2m+'%', w.relative_humidity_2m>=85?'Сыро':w.relative_humidity_2m<35?'Сухо':'Обычная', 'hum')+
+    gc('Видимость', (vis>=10?Math.round(vis):num(vis))+' <small>км</small>', vis>=10?'Отличная':vis>=4?'Нормальная':vis>=1?'Плохая':'Очень плохая', 'vis')+
+    gc('Восход', hm(D.sunrise[t0]), 'Закат: '+hm(D.sunset[t0]), 'sun')+
+    gc('УФ-индекс', String(uvM), cap(uvText(uvM))+' сегодня', 'uv')+
+    '<div id="airSlot" style="display:contents">'+(keep.airSlot||'')+'</div></div>'+
+    '<div class="foot">Источник: '+(SOURCES[hit.used]?SOURCES[hit.used].name.replace(' (советую)',''):'основной')+(hit.used==='auto'?' (выбранный не ответил)':'')+'. Сменить — в «Настройках».</div>';
+  function slot(id, html){ (slots[c.id] = slots[c.id]||{})[id] = html; if(cur===c && view==='city' && $(id)) $(id).innerHTML = html; }
   if(same && sx) body.querySelector('.hstrip').scrollLeft = sx;
 
   if(c.id===homeId) fetchGarden(c).then(function(g){
-    if(cur!==c || !$('gardenSlot') || !g.daily) return;
-    $('gardenSlot').innerHTML = '<div class="card"><div class="card-label">Сад</div><div style="padding:4px 0 8px;">'+gardenItems(g).map(function(x){ return '<div class="garden-item"><div class="gi">'+x[0]+'</div><div>'+x[1]+'</div></div>'; }).join('')+'</div></div>';
-  }).catch(function(){});
+    if(!g.daily) return;
+    var it = gardenItems(g), hot = it.filter(function(x){ return x[2]; }), rest = it.filter(function(x){ return !x[2]; });
+    function box(t, l){ return l.length ? '<div class="card"><div class="card-label">'+t+'</div><div style="padding:4px 0 8px;">'+l.map(function(x){ return '<div class="garden-item"><div class="gi">'+x[0]+'</div><div>'+x[1]+'</div></div>'; }).join('')+'</div></div>' : ''; }
+    slot('gardenTop', box('В саду пора', hot)); slot('gardenSlot', hot.length ? '' : box('Сад', rest));
+  }).catch(function(){}); else { slot('gardenTop',''); slot('gardenSlot',''); }
   fetchMarine(c).then(function(m){
-    if(cur!==c || !$('marineSlot')) return;
-    if(!m){ $('marineSlot').innerHTML = ''; return; }
+    if(!m) return slot('marineSlot','');
     var wt = m.current.sea_surface_temperature, wv = m.current.wave_height, b = beachScore(wt, wv, d, t0);
-    $('marineSlot').innerHTML = '<div class="card"><div class="card-label">Море и купание</div><div class="beach-score"><div class="beach-num">'+b.s+'/10</div><div class="beach-lbl">'+b.lbl+'</div></div>'+
-      '<div class="grid inner">'+gc('Вода', num(wt)+'°', '')+gc('Волны', wv===null?'—':num(wv)+' <small>м</small>', '')+'</div><div class="pad">'+swimVerdict(wt, wv)+'</div></div>';
+    slot('marineSlot', '<button class="card sea tap" data-info="sea"><div class="card-label">Море</div><div class="pad"><b>'+swimVerdict(wt, wv)+'</b></div><div class="grid inner">'+gc('Вода', num(wt)+'°', '')+gc('Волны', wv===null?'—':num(wv)+' <small>м</small>', '')+'</div><div class="pad">Для пляжа: '+b.s+' из 10. '+b.lbl+'.</div></button>');
   });
   fetchAir(c).then(function(a){
-    if(cur!==c || !$('airSlot') || !a || a.european_aqi===null || a.european_aqi===undefined) return;
-    $('airSlot').innerHTML = '<div class="gcard" style="grid-column:1/-1;min-height:0"><div class="gt">Воздух</div><div class="gv">'+airText(a.european_aqi)+'</div><div class="gs">Индекс '+Math.round(a.european_aqi)+' (до 40 — хорошо)'+(a.pm2_5!==null?' · мелкая пыль '+num(a.pm2_5)+' мкг/м³':'')+'</div></div>';
+    if(!a || a.european_aqi===null || a.european_aqi===undefined) return;
+    slot('airSlot', '<button class="gcard tap" data-info="air" style="grid-column:1/-1;min-height:0"><div class="gt">Воздух</div><div class="gv">'+airText(a.european_aqi)+'</div><div class="gs">Индекс '+Math.round(a.european_aqi)+' (до 40 — хорошо)'+(a.pm2_5!==null?' · мелкая пыль '+num(a.pm2_5)+' мкг/м³':'')+'</div></button>');
   });
 }
+var slots = {};
 $('cityBody').addEventListener('click', function(e){
-  var r = e.target.closest('.drow'); if(r && cur) go({v:'day', id:cur.id, date:r.getAttribute('data-date')});
+  var hit = cur && hitOf(cur), t = e.target; if(!hit) return;
+  var d = hit.data, r = t.closest('.drow'), c = t.closest('[data-h]'), b = t.closest('[data-info]'), g = t.closest('[data-go]');
+  if(r) return go({v:'day', id:cur.id, date:r.getAttribute('data-date')});
+  if(c){ var i = +c.getAttribute('data-h'); return go({v:'day', id:cur.id, date:d.hourly.time[i].slice(0,10), h:i}); }
+  if(b){ var i0 = Math.max(0, hourIdx(d)), ids = []; for(var k=i0;k<Math.min(i0+24, d.hourly.time.length);k++) ids.push(k); return openInfo(b.getAttribute('data-info'), d, ids, cur.name+', ближайшие 24 часа'); }
+  if(g && g.getAttribute('data-go')==='refresh') return openCity(cur, true);
+  if(g) go(g.getAttribute('data-go')==='models' ? {v:'models', id:cur.id} : {v:'day', id:cur.id, date:d.daily.time[todayIdx(d)]});
 });
 
 /* ======== ДЕНЬ ======== */
@@ -298,17 +328,16 @@ function hourRow(d, i){
     '<small>ощущается '+T(h.apparent_temperature[i])+' · ветер '+Math.round(h.wind_speed_10m[i])+' м/с</small></div>'+
     '<div class="hp'+(p<15?' z':'')+'">'+(p===null?'—':p+'%')+(mm>=0.1?'<small>'+num(mm)+' мм</small>':'')+'</div><div class="htmp">'+T(h.temperature_2m[i])+'</div></div>';
 }
-function openDay(date){
+function openDay(date, hour){
   var hit = hitOf(cur), d = hit.data, D = d.daily, idx = D.time.indexOf(date), t0 = todayIdx(d);
   if(idx<t0) idx = t0;
   date = D.time[idx];
   if(curDay!==date) showPast = false;
   curDay = date; showView('day'); if(wide()) drawList();
   var code = repCode(d, idx), all = hoursOf(d, date), i0 = hourIdx(d), left = (idx===t0 && !showPast) ? all.filter(function(i){ return i>=i0; }) : all;
-  $('vDay').style.background = dayBg(code);
+  $('vDay').style.background = bgOf(code, true, (D.temperature_2m_max[idx]+D.temperature_2m_min[idx])/2, 'day');
   $('dayNavTitle').textContent = cur.name;
-  $('dayChips').innerHTML = D.time.slice(t0).map(function(x, k){
-    return '<button class="chip'+(x===date?' on':'')+'" data-date="'+x+'">'+(k?cap(dateRu(x,{weekday:'short'}).replace('.','')):'Сег.')+'<b>'+(+x.slice(8,10))+'</b></button>'; }).join('');
+  $('dayChips').innerHTML = chipsHtml(D.time.slice(t0), date);
   var on = $('dayChips').querySelector('.on'); $('dayChips').scrollLeft = on.offsetLeft-$('dayChips').clientWidth/2+28;
   var uv = Math.round(D.uv_index_max[idx]||0), hum = D.relative_humidity_2m_mean && D.relative_humidity_2m_mean[idx], snow = D.snowfall_sum ? D.snowfall_sum[idx]||0 : 0;
   var spans = wetSpans(d, all[0], all[all.length-1]+1).map(function(s){
@@ -316,19 +345,20 @@ function openDay(date){
   $('dayBody').innerHTML = '<div class="dayhero"><div class="dh-date">'+dayFull(date, D.time[t0])+'</div><div class="dh-desc">'+wIcon(code)+' '+wDesc(code)+'</div>'+
     '<div class="dh-mm">'+T(D.temperature_2m_max[idx])+' <span>/ '+T(D.temperature_2m_min[idx])+'</span></div></div>'+
     '<div class="card sum">'+(spans.length?cap(spans.slice(0,3).join(', '))+'.':'Без осадков.')+(idx-t0>=7?' <span style="opacity:.8">День далёкий, прогноз примерный.</span>':'')+'</div>'+
-    '<div class="card"><div class="card-label">Температура и вероятность осадков</div><div class="readout" id="ro"></div><div id="chartBox"></div></div>'+
+    '<div class="card"><div class="card-label">График дня</div><div class="leg2 pad0"><span><i class="k0"></i>Температура</span><span><i class="kb"></i>Вероятность осадков</span></div><div class="readout" id="ro"></div><div id="chartBox"></div></div>'+
     '<div class="card"><div class="card-label">По часам</div>'+(idx===t0&&left.length<all.length?'<button class="link" id="pastBtn">Показать прошедшие часы</button>':'')+
     left.map(function(i){ return hourRow(d,i); }).join('<div class="divider"></div>')+'</div>'+
     '<div id="dayMarine"></div><div class="grid">'+
-    gc('Осадки', (D.precipitation_probability_max[idx]||0)+'%', snow>=0.5?'Снега '+num(snow)+' см':'За день '+num(D.precipitation_sum[idx]||0)+' мм')+
-    gc('Ветер', Math.round(D.wind_speed_10m_max[idx])+' <small>м/с, '+windDir(D.wind_direction_10m_dominant[idx])+'</small>', 'Порывы до '+Math.round(D.wind_gusts_10m_max[idx])+' м/с')+
-    gc('Ощущается как', T(D.apparent_temperature_max[idx]), 'Ночью '+T(D.apparent_temperature_min[idx]))+
-    gc('Восход', hm(D.sunrise[idx]), 'Закат: '+hm(D.sunset[idx]))+
-    gc('УФ-индекс', String(uv), cap(uvText(uv)))+
-    gc('Влажность', hum===null||hum===undefined?'—':Math.round(hum)+'%', 'Средняя за день')+
+    gc('Осадки', (D.precipitation_probability_max[idx]||0)+'%', snow>=0.5?'Снега '+num(snow)+' см':'За день '+num(D.precipitation_sum[idx]||0)+' мм', 'rain')+
+    gc('Ветер', Math.round(D.wind_speed_10m_max[idx])+' <small>м/с, '+windDir(D.wind_direction_10m_dominant[idx])+'</small>', 'Порывы до '+Math.round(D.wind_gusts_10m_max[idx])+' м/с', 'wind')+
+    gc('Ощущается как', T(D.apparent_temperature_max[idx]), 'Ночью '+T(D.apparent_temperature_min[idx]), 'feels')+
+    gc('Восход', hm(D.sunrise[idx]), 'Закат: '+hm(D.sunset[idx]), 'sun')+
+    gc('УФ-индекс', String(uv), cap(uvText(uv)), 'uv')+
+    gc('Влажность', hum===null||hum===undefined?'—':Math.round(hum)+'%', 'Средняя за день', 'hum')+
     '</div><div class="foot">Погода: Open-Meteo</div>';
   $('dayBody').scrollTop = 0;
-  drawChart(d, all, idx===t0 ? i0 : -1);
+  drawChart(d, all, hour>=all[0] && hour<=all[all.length-1] ? hour : idx===t0 ? i0 : -1);
+  $('dayBody').onclick = function(e){ var b = e.target.closest('[data-info]'); if(b) openInfo(b.getAttribute('data-info'), d, all, dayFull(date, D.time[t0])); };
   if($('pastBtn')) $('pastBtn').onclick = function(){ showPast = true; openDay(date); };
   var c = cur;
   fetchMarine(c).then(function(m){
@@ -350,19 +380,19 @@ function drawChart(d, ids, nowI){
   function Y(v){ return (A+B)/2-(v-mid)/sp*(B-A); }
   var g = '', line = 'M'+X(0)+' '+Y(t[0]), k;
   for(k=1;k<n;k++){ var cx = (X(k-1)+X(k))/2; line += ' C'+cx+' '+Y(t[k-1])+' '+cx+' '+Y(t[k])+' '+X(k)+' '+Y(t[k]); }
-  for(k=0;k<n;k+=6) g += '<line x1="'+X(k)+'" x2="'+X(k)+'" y1="'+(A-8)+'" y2="'+E+'" stroke="rgba(255,255,255,0.14)"/><text x="'+X(k)+'" y="'+(H-6)+'" text-anchor="'+(k?'middle':'start')+'">'+h.time[ids[k]].slice(11,16)+'</text>';
-  g += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+E+'" y2="'+E+'" stroke="rgba(255,255,255,0.3)"/>';
+  for(k=0;k<n;k+=6) g += '<line x1="'+X(k)+'" x2="'+X(k)+'" y1="'+(A-8)+'" y2="'+E+'" class="gl"/><text x="'+X(k)+'" y="'+(H-6)+'" text-anchor="'+(k?'middle':'start')+'">'+h.time[ids[k]].slice(11,16)+'</text>';
+  g += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+E+'" y2="'+E+'" class="ax"/>';
   p.forEach(function(v,k){ if(v<1) return; var bh = Math.max(2, v/100*(E-C)), bw = Math.min(step-2, 24), x = X(k)-bw/2, r = Math.min(4, bw/2, bh);
-    g += '<path d="M'+x+' '+E+'v'+-(bh-r)+'q0 '+-r+' '+r+' '+-r+'h'+(bw-2*r)+'q'+r+' 0 '+r+' '+r+'v'+(bh-r)+'z" fill="#7cc9ff"/>'; });
+    g += '<path d="M'+x+' '+E+'v'+-(bh-r)+'q0 '+-r+' '+r+' '+-r+'h'+(bw-2*r)+'q'+r+' 0 '+r+' '+r+'v'+(bh-r)+'z" class="pb"/>'; });
   function lab(k, y, txt){ return '<text class="v" x="'+Math.max(L+14, Math.min(W-R-14, X(k)))+'" y="'+y+'" text-anchor="middle">'+txt+'</text>'; }
   var kh = t.indexOf(hi), kl = t.indexOf(lo), pm = Math.max.apply(null,p), kp = p.indexOf(pm);
-  g += '<path d="'+line+'" fill="none" stroke="#ffd34d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'+lab(kh, Y(hi)-9, T(hi))+(Math.round(hi)!==Math.round(lo)?lab(kl, Y(lo)+18, T(lo)):'');
+  g += '<path d="'+line+'" class="l0"/>'+lab(kh, Y(hi)-9, T(hi))+(Math.round(hi)!==Math.round(lo)?lab(kl, Y(lo)+18, T(lo)):'');
   if(pm>=20) g += lab(kp, E-pm/100*(E-C)-5, pm+'%');
   box.innerHTML = '<svg class="chart" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Температура от '+T(lo)+' до '+T(hi)+', вероятность осадков до '+pm+'%">'+g+
-    '<g id="cur"><line y1="'+(A-8)+'" y2="'+E+'" stroke="#fff" stroke-width="1"/><circle r="5" fill="#ffd34d" stroke="#1c426f" stroke-width="2"/></g></svg>';
+    '<g id="cur"><line y1="'+(A-8)+'" y2="'+E+'" class="cl"/><circle class="cd" r="5"/></g></svg>';
   function pick(k){
     k = Math.max(0, Math.min(n-1, k)); var i = ids[k];
-    $('cur').firstChild.setAttribute('x1', X(k)); $('cur').firstChild.setAttribute('x2', X(k));
+    $('cur').firstChild.setAttribute('x1', X(k)); $('cur').firstChild.setAttribute('x2', X(k)); $('cur').firstChild.setAttribute('y1', Y(t[k]));
     $('cur').lastChild.setAttribute('cx', X(k)); $('cur').lastChild.setAttribute('cy', Y(t[k]));
     $('ro').innerHTML = '<b>'+h.time[i].slice(11,16)+'</b> · '+T(t[k])+' · '+wDesc(h.weather_code[i]).toLowerCase()+' · осадки '+p[k]+'%';
   }
@@ -370,31 +400,6 @@ function drawChart(d, ids, nowI){
   var svg = box.firstChild;
   ['pointerdown','pointermove'].forEach(function(ev){ svg.addEventListener(ev, function(e){ pick(Math.floor((e.clientX-svg.getBoundingClientRect().left-L)/step)); }); });
 }
-
-/* ======== СРАВНЕНИЕ ======== */
-function renderCompare(){
-  var list = allCities(), body = $('cmpBody');
-  if(!list.length){ body.innerHTML = '<div class="hint">Сначала добавьте города в список.</div>'; return; }
-  function draw(err){
-    body.innerHTML = list.map(function(c){
-      var h = hitOf(c), d = h && h.data, t0 = d ? todayIdx(d) : 0;
-      return '<div class="cmp-city"><div class="cmp-name">'+esc(c.name)+'</div>'+(d ? '<div class="cmp-strip">'+d.daily.time.slice(t0).map(function(x, k){
-        var i = k+t0, p = d.daily.precipitation_probability_max[i];
-        return '<div class="cmp-cell" role="button" data-id="'+esc(c.id)+'" data-date="'+x+'"><div class="cd">'+(k?cap(dateRu(x,{weekday:'short'}).replace('.',''))+' '+(+x.slice(8,10)):'Сегодня')+'</div><div class="ci">'+wIcon(repCode(d,i))+'</div><div class="cw">'+(p>=20?p+'%':'')+'</div><div class="cmx">'+T(d.daily.temperature_2m_max[i])+'</div><div class="cmn">'+T(d.daily.temperature_2m_min[i])+'</div></div>';
-      }).join('')+'</div>' : '<div class="pad">'+(err?'Нет связи':'Загрузка…')+'</div>')+'</div>';
-    }).join('')+'<div class="foot">Листаете один город — листаются все. Нажмите на день, чтобы открыть подробно.</div>';
-    /* все строки листаются вместе: дни стоят друг под другом */
-    var rows = [].slice.call(body.querySelectorAll('.cmp-strip')), lead = null, tm;
-    rows.forEach(function(r){ r.addEventListener('scroll', function(){
-      if(lead && lead!==r) return; lead = r; clearTimeout(tm); tm = setTimeout(function(){ lead = null; }, 120);
-      rows.forEach(function(o){ if(o!==r) o.scrollLeft = r.scrollLeft; });
-    }, {passive:true}); });
-  }
-  draw(); loadMany(list).then(function(){ saveCache(keepIds()); if(view==='compare') draw(); }, function(){ if(view==='compare') draw(true); });
-}
-$('cmpBody').addEventListener('click', function(e){
-  var c = e.target.closest('.cmp-cell'); if(c) go({v:'day', id:c.getAttribute('data-id'), date:c.getAttribute('data-date')});
-});
 
 /* ======== ПОИСК ======== */
 function bindSearch(inp, box, onPick){
@@ -419,54 +424,46 @@ function bindSearch(inp, box, onPick){
 bindSearch($('q'), $('sg'), function(r){
   var id = r.latitude.toFixed(2)+','+r.longitude.toFixed(2);
   if(!findCity(id)){ cities.push({id:id, name:r.name, lat:r.latitude, lon:r.longitude}); saveCities(); }
-  if(wide()) swap({v:'city', id:id}); else go({v:'city', id:id});
+  stSet('wx_last', id); if(wide()) showCity(id); else go({v:'city', id:id});
 });
 
 /* ======== ЖИВОЙ ФОН ======== */
 var animOn = stGet('wx_anim', true), fxRAF = null, fxNow = '';
-function stopFx(){ if(fxRAF) cancelAnimationFrame(fxRAF); fxRAF = null; fxNow = ''; var c = $('fx'); c.getContext('2d').clearRect(0,0,c.width,c.height); }
+var fxCtx = $('fx').getContext('2d', {willReadFrequently:true});
+function stopFx(){ if(fxRAF) cancelAnimationFrame(fxRAF); fxRAF = null; fxNow = ''; $('vCity').classList.remove('clouds'); var c = $('fx'); c.style.display = 'none'; fxCtx.clearRect(0,0,c.width,c.height); }
 function startFx(code, day){
-  $('animBtn').classList.toggle('off', !animOn);
-  var g = wGroup(code), mode = !animOn ? '' : g===3?'rain':g===5?'storm':g===4?'snow':(!day && g===1)?'stars':(g===2 || code===2)?'clouds':'';
-  if(mode && fxNow===mode && fxRAF) return;
+  var g = wGroup(code), pic = THEME==='land', mode = !animOn || (THEME!=='sky' && !pic) ? '' : g===3?'rain':g===5?'storm':g===4?'snow':pic?'':(!day && g===1)?'stars':(g===2 || code===2)?'clouds':'';
+  if(mode && fxNow===mode) return;
   stopFx(); if(!mode) return; fxNow = mode;
-  var cv = $('fx'), dpr = Math.min(window.devicePixelRatio||1, 2), W = cv.clientWidth, H = cv.clientHeight, x = cv.getContext('2d'), P = [], t = 0, flash = 0;
+  if(mode==='clouds') return $('vCity').classList.add('clouds');          /* облака стоят: батарея цела */
+  var cv = $('fx'); cv.style.display = ''; var dpr = Math.min(window.devicePixelRatio||1, 1.5), W = cv.clientWidth, H = cv.clientHeight, x = fxCtx, P = [], t = 0, flash = 0, last = 0;
   cv.width = W*dpr; cv.height = H*dpr; x.scale(dpr,dpr);
-  var R = Math.random, n = {rain:70, storm:90, snow:55, stars:70, clouds:6}[mode];
-  for(var i=0;i<n;i++) P.push(mode==='clouds' ? {x:R()*W, y:20+R()*H*0.5, w:110+R()*150, v:0.12+R()*0.2, o:0.07+R()*0.07} : {x:R()*W, y:R()*H, r:1.2+R()*2.2, l:8+R()*10, v:R(), ph:R()*6.28});
-  (function frame(){
-    fxRAF = requestAnimationFrame(frame); if(document.hidden) return;
-    t++; x.clearRect(0,0,W,H);
+  var R = Math.random, n = {rain:70, storm:90, snow:55, stars:70}[mode];
+  for(var i=0;i<n;i++) P.push({x:R()*W, y:R()*H, r:1.2+R()*2.2, l:8+R()*10, v:R(), ph:R()*6.28});
+  (function frame(now){
+    fxRAF = requestAnimationFrame(frame);
+    if(document.hidden || (now && now-last<30)) return;
+    last = now||0; t += 2; x.clearRect(0,0,W,H);
     if(mode==='rain'||mode==='storm'){
       x.strokeStyle = 'rgba(200,225,255,0.35)'; x.lineWidth = 1.2; x.beginPath();
-      P.forEach(function(p){ x.moveTo(p.x,p.y); x.lineTo(p.x-2,p.y+p.l); p.y += 9+p.v*7; p.x -= 0.7; if(p.y>H){ p.y = -12; p.x = R()*(W+30); } }); x.stroke();
-      if(mode==='storm'){ if(flash>0){ x.fillStyle = 'rgba(255,255,255,'+flash*0.05+')'; x.fillRect(0,0,W,H); flash--; } else if(R()<0.003) flash = 5; }
+      P.forEach(function(p){ x.moveTo(p.x,p.y); x.lineTo(p.x-2,p.y+p.l); p.y += 18+p.v*14; p.x -= 1.4; if(p.y>H){ p.y = -12; p.x = R()*(W+30); } }); x.stroke();
+      if(mode==='storm'){ if(flash>0){ x.fillStyle = 'rgba(255,255,255,'+flash*0.05+')'; x.fillRect(0,0,W,H); flash--; } else if(R()<0.006) flash = 5; }
     } else if(mode==='snow'){
       x.fillStyle = 'rgba(255,255,255,0.75)';
-      P.forEach(function(p){ x.beginPath(); x.arc(p.x+Math.sin(t*0.02+p.ph)*12, p.y, p.r, 0, 6.28); x.fill(); p.y += 0.6+p.v*1.1; if(p.y>H){ p.y = -6; p.x = R()*W; } });
+      P.forEach(function(p){ x.beginPath(); x.arc(p.x+Math.sin(t*0.02+p.ph)*12, p.y, p.r, 0, 6.28); x.fill(); p.y += 1.2+p.v*2.2; if(p.y>H){ p.y = -6; p.x = R()*W; } });
     } else if(mode==='stars'){
       P.forEach(function(p){ x.fillStyle = 'rgba(255,255,255,'+(0.3+0.5*Math.abs(Math.sin(t*(0.01+p.v*0.02)+p.ph))).toFixed(2)+')'; x.beginPath(); x.arc(p.x, p.y*0.75, p.r*0.5, 0, 6.28); x.fill(); });
-    } else P.forEach(function(p){
-      x.save(); x.translate(p.x,p.y); x.scale(1,0.4);          /* мягкие края у облаков */
-      var q = x.createRadialGradient(0,0,4,0,0,p.w); q.addColorStop(0,'rgba(255,255,255,'+p.o+')'); q.addColorStop(1,'rgba(255,255,255,0)');
-      x.fillStyle = q; x.beginPath(); x.arc(0,0,p.w,0,6.28); x.fill(); x.restore();
-      p.x += p.v; if(p.x-p.w>W) p.x = -p.w;
-    });
+    }
   })();
 }
 if(navigator.getBattery) navigator.getBattery().then(function(b){ if(b.level<0.2 && !b.charging){ animOn = false; stopFx(); } }).catch(function(){});
-$('animBtn').addEventListener('click', function(){
-  animOn = !animOn; stSet('wx_anim', animOn); toast(animOn?'Живой фон включён':'Живой фон выключен');
-  var h = cur && hitOf(cur), w = h && curOf(h); if(w && view==='city') startFx(w.weather_code, w.is_day===1);
-});
-
 /* ======== ЖЕСТЫ: вниз — обновить, вбок — соседний город или день ======== */
 function gestures(el, onPull, onSide){
   var x0 = 0, y0 = 0, on = false, top = false, tip = null;
   el.addEventListener('touchstart', function(e){
     on = e.touches.length===1 && !e.target.closest('input'); top = el.scrollTop<=0;
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
-    el.dataset.skip = e.target.closest('.hstrip,.chart,.road,.cmp-strip') ? '1' : '';
+    el.dataset.skip = e.target.closest('.hstrip,.chart,.road') ? '1' : '';
   }, {passive:true});
   el.addEventListener('touchmove', function(e){
     if(!on || !top || !onPull) return;
@@ -484,17 +481,18 @@ function gestures(el, onPull, onSide){
 }
 gestures($('listBody'), function(){ if(geoState!=='denied') askGeo(false); renderList(true); });
 gestures($('cityBody'), function(){ if(cur){ if(cur.id==='geo') askGeo(false); openCity(cur, true); } }, function(k){
-  var a = allCities(), i = a.findIndex(function(c){ return c.id===cur.id; })+k; if(a[i]) swap({v:'city', id:a[i].id});
+  var a = allCities(), i = a.findIndex(function(c){ return c.id===cur.id; })+k; if(a[i]) showCity(a[i].id);
 });
 gestures($('dayBody'), null, function(k){
   var h = hitOf(cur); if(!h) return; var a = h.data.daily.time, i = a.indexOf(curDay)+k; if(a[i] && i>=todayIdx(h.data)) swap({v:'day', id:cur.id, date:a[i]});
 });
 gestures($('routeBody'), function(){ ptCache = {}; drawRoute(); });
+gestures($('modBody'), function(){ modCache = {}; if(cur) openModels(cur); });
 gestures($('cmpBody'), function(){ loadMany(allCities(), true).then(renderCompare, renderCompare); });
 
 /* на компьютере полосы листаются колёсиком */
 document.addEventListener('wheel', function(e){
-  var s = e.target.closest && e.target.closest('.hstrip,.cmp-strip,.chips'); if(!s || Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;
+  var s = e.target.closest && e.target.closest('.hstrip,.chips'); if(!s || Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;
   var x = s.scrollLeft; s.scrollLeft += e.deltaY; if(s.scrollLeft!==x) e.preventDefault();
 }, {passive:false});
 
@@ -510,16 +508,15 @@ setInterval(refresh, 5*60*1000);
 var rsT = null, rsW = window.innerWidth;
 window.addEventListener('resize', function(){
   clearTimeout(rsT); if(window.innerWidth===rsW) return;      /* клавиатура меняет только высоту */
-  rsT = setTimeout(function(){ rsW = window.innerWidth; stopFx(); render(history.state || {v:'list'}); }, 200);
+  rsT = setTimeout(function(){ rsW = window.innerWidth; stopFx(); render(history.state || {v:'city'}); }, 200);
 });
 
 /* ======== СТАРТ ======== */
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
 if(history.state && history.state.v) render(history.state);            /* страницу обновили — остаёмся, где были */
 else {
-  history.replaceState({v:'list', d:0}, '');
-  var last = findCity(stGet('wx_last', null));
-  if(last && !wide()) go({v:'city', id:last.id}); else render({v:'list'});
+  history.replaceState({v:'city', d:0}, '');
+  render({v:'city'});
 }
 renderList();
 askGeo(false);
