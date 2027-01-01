@@ -218,7 +218,7 @@ button { font-size:inherit; color:var(--ink); cursor:pointer; }
 .tap::after { content:'›'; position:absolute; right:12px; top:7px; font-size:20px; opacity:0.6; line-height:1; }
 .tap:active,.cr:active,.mr:active,.opt:active,.hcell:active,.row:active { background:rgba(var(--i),0.2); }
 .hcell { cursor:pointer; border-radius:12px; }
-.card.row { display:flex; width:100%; align-items:center; justify-content:space-between; text-align:left; padding:12px 14px; min-height:60px; font-size:16px; }
+.card.row { display:flex; width:100%; align-items:center; justify-content:space-between; text-align:left; padding:12px 14px; min-height:60px; font-size:16px; color:var(--ink); text-decoration:none; }
 .row small,.opt small,.cr small,.mr small { display:block; font-size:13px; font-weight:400; opacity:0.85; margin-top:2px; line-height:1.35; }
 .city-card.mini { min-height:0; padding:12px 16px; }
 .city-card.mini .cc-bottom { display:none; }

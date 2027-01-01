@@ -1,7 +1,7 @@
 'use strict';
 /* Держит саму страницу для работы без сети. Погоду не трогает: её с честным временем хранит страница. */
-var CACHE = 'pogoda-5.0';
-var SHELL = ['./', './index.html', './style.css?v=5.0', './weather.js?v=5.0', './route.js?v=5.0', './panels.js?v=5.0', './app.js?v=5.0', './manifest.json', './icon-192.png', './icon-512.png'];
+var CACHE = 'pogoda-5.1';
+var SHELL = ['./', './index.html', './style.css?v=5.1', './weather.js?v=5.1', './route.js?v=5.1', './panels.js?v=5.1', './app.js?v=5.1', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(SHELL); }).then(function(){ return self.skipWaiting(); }));

@@ -1,6 +1,6 @@
 'use strict';
 /* Экраны и нажатия. */
-var VERSION = '5.0';
+var VERSION = '5.1';
 window.addEventListener('error', function(e){
   var el = $('errOverlay');
   el.style.display = 'block';
@@ -238,6 +238,8 @@ function rainCard(d){
     '</div><div class="rainlabels"><span>'+r.t[0]+'</span><span>'+r.t[Math.floor(r.t.length/2)]+'</span><span>'+r.t[r.t.length-1]+'</span></div>'+
     '<div class="raintext">'+(r.a===0?r.name+' идёт сейчас':r.name+' примерно с '+r.t[r.a])+(end?'':', закончится около '+r.t[r.b+1])+'</div></div>';
 }
+/* карта осадков Яндекса; место — с точностью около километра */
+function rainMap(c){ return 'https://yandex.ru/pogoda/ru/maps/nowcast?lat='+(+c.lat).toFixed(2)+'&lon='+(+c.lon).toFixed(2)+'&z=9'; }
 function renderCity(c, failed){
   var hit = hitOf(c); if(!hit) return;
   var d = hit.data, w = curOf(hit), day = w.is_day===1, t0 = todayIdx(d), h = d.hourly, D = d.daily, i0 = Math.max(0, hourIdx(d)), i;
@@ -271,6 +273,7 @@ function renderCity(c, failed){
     (s.text?'<div class="card sum" role="button" data-go="today">'+s.text+(wr?'<span class="warn">🧥 '+wr+'</span>':'')+s.warn.map(function(x){ return '<span class="warn">'+x+'</span>'; }).join('')+'</div>':'')+
     rainCard(d)+'<div id="gardenTop">'+(keep.gardenTop||'')+'</div>'+
     '<div class="card"><div class="card-label">По часам</div><div class="hstrip">'+hs+'</div></div>'+
+    '<a class="card row" id="rainMap" href="'+rainMap(c)+'" target="_blank" rel="noopener noreferrer"><span>🌧️ Осадки сейчас<small>Карта Яндекса: где идёт дождь или снег</small></span><span class="dchev">↗</span></a>'+
     '<div id="marineSlot">'+(keep.marineSlot||'')+'</div>'+
     '<div class="card"><div class="card-label">10 дней</div>'+ds+'</div>'+
     '<button class="card row" data-go="models"><span>Можно ли верить прогнозу<small>Сверка четырёх метеослужб</small></span><span class="dchev">›</span></button>'+
@@ -308,6 +311,7 @@ function renderCity(c, failed){
 var slots = {};
 $('cityBody').addEventListener('click', function(e){
   var hit = cur && hitOf(cur), t = e.target; if(!hit) return;
+  if(t.closest('#rainMap')){ if(navigator.onLine===false){ e.preventDefault(); toast('Нет интернета — карта не откроется'); } return; }
   var d = hit.data, r = t.closest('.drow'), c = t.closest('[data-h]'), b = t.closest('[data-info]'), g = t.closest('[data-go]');
   if(r) return go({v:'day', id:cur.id, date:r.getAttribute('data-date')});
   if(c){ var i = +c.getAttribute('data-h'); return go({v:'day', id:cur.id, date:d.hourly.time[i].slice(0,10), h:i}); }
