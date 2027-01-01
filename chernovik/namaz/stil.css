@@ -44,7 +44,7 @@ body[data-vid=vremya] #kibla,body[data-vid=kibla] #vremya{display:none}
 .kogda b{font-weight:600}
 #vremya.polus .otschet{display:none}
 #vremya.polus .podpis{color:var(--t);font-size:20px;font-weight:600;margin:12px 0 3px}
-#duga{width:100%;max-width:390px;display:block;margin:3px auto 0;overflow:visible}
+#duga{width:100%;max-width:390px;display:block;margin:7px auto 0;overflow:visible}
 #duga .gor{stroke:var(--t3);stroke-width:1;opacity:.6}
 #duga .noch{stroke:var(--t3);stroke-width:2;fill:none;opacity:.55}
 #duga .svet{stroke:var(--zol);stroke-width:2.8;fill:none}
@@ -225,7 +225,7 @@ a.glavn{display:inline-flex;align-items:center;height:44px;text-decoration:none;
 :root[data-oblik=kazan] .geroy{--t:#fff6e5;--vtor:#d6e6de;--t2:#d6e6de;--t3:#d6e6de;--akcent:#f8dea3;--zol:#f8dea3;--idet:#9be6cb;--seychas:#9be6cb;--fon2:#1b4549;color:var(--t);text-align:left;padding:12px 16px 9px;border-radius:16px;background:url(kazan-den.webp) 100% 50%/cover no-repeat #1b4549}
 :root[data-oblik=kazan]:not([data-tema=den]) .geroy{--t:#fff4da;--vtor:#ccded5;--t2:#ccded5;--t3:#ccded5;--akcent:#f1cf92;--zol:#f1cf92;--fon2:#0b2226;background:url(kazan-noch.webp) 100% 50%/cover no-repeat #0b2226}
 :root[data-oblik=kazan] .podpis,:root[data-oblik=kazan] .kogda{max-width:70%}
-:root[data-oblik=kazan] #duga{width:60%;margin:6px 0 0}:root[data-oblik=kazan] #duga .tk{r:5px;stroke-width:2.6}:root[data-oblik=kazan] #duga .svet{stroke-width:4}:root[data-oblik=kazan] #duga .noch{stroke-width:3}
+:root[data-oblik=kazan] #duga{width:60%;margin:9px 0 0}:root[data-oblik=kazan] #duga .tk{r:5px;stroke-width:2.6}:root[data-oblik=kazan] #duga .svet{stroke-width:4}:root[data-oblik=kazan] #duga .noch{stroke-width:3}
 :root[data-oblik=kazan] .tab{border-radius:12px}
 :root[data-oblik=kazan] .tab:not(.dva) [data-k="зухр"]{margin-top:4px}
 :root[data-oblik=kazan] .tab:not(.dva) [data-k="зухр"]::before{display:block;inset:-4px -4px auto;height:4px;background:var(--fon)}
@@ -236,7 +236,7 @@ a.glavn{display:inline-flex;align-items:center;height:44px;text-decoration:none;
 @media (max-height:800px){
   .chasy div{padding-block:2px}.geroy{margin-top:7px;padding-block:7px 4px}.podpis{font-size:14px}.kogda{font-size:14px;line-height:1.25}
   .otschet{font-size:clamp(52px,16.500vw,72px);line-height:1.02}
-  #duga{max-width:290px;margin-top:1px}.den{margin:7px 0 6px}
+  #duga{max-width:290px;margin-top:6px}.den{margin:7px 0 6px}
   .tab:not(.dva) .r{padding-block:2px;min-height:clamp(30px,4.7dvh,42px)}.dva .r{padding-block:2px;min-height:29px}.dva .r .v{font-size:18px}.dva .r.tah .v{font-size:16px;line-height:1.1}.dva .r.tah .v>span{gap:1px}.dva .r.shapka{min-height:22px}.dva .r.shapka .v{font-size:12px}.pod{margin-top:4px}#vremya{padding-bottom:4px}
 }
 @media (min-width:900px){
