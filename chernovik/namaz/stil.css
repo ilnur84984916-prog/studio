@@ -195,8 +195,8 @@ a.glavn{display:inline-flex;align-items:center;height:44px;text-decoration:none;
 #tost{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);background:var(--t);color:var(--fon);padding:11px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center;z-index:9}
 #tost.on{opacity:1;transform:translate(-50%,0)}
 
-/* невысокий экран телефона: весь день без прокрутки */
-@media (max-height:800px) and (max-width:899px){
+/* невысокий экран телефона и ноутбука: весь день без прокрутки */
+@media (max-height:800px){
   .chasy div{padding:2px 11px}.geroy{margin:5px 0 0}.podpis{font-size:14px}.kogda{font-size:14px;line-height:1.2}
   .otschet{font-size:clamp(52px,16vw,72px);line-height:1}
   #duga{max-width:280px;margin-top:0}.den{margin:2px 0 4px}
@@ -211,4 +211,5 @@ a.glavn{display:inline-flex;align-items:center;height:44px;text-decoration:none;
   .otschet{font-size:84px}
   dialog{margin:auto}.list,.okno{border-radius:24px}
 }
+@media (min-width:900px) and (max-height:800px){.otschet{font-size:60px}body main{padding-bottom:10px}}
 @media (prefers-reduced-motion:reduce){#tost{transition:none}}

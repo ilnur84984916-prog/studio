@@ -631,18 +631,21 @@ const халяль = (() => {
   }
   async function спросить(км) {
     const г = запрос, q = (т) => 'nwr(around:' + км * 1000 + ',' + г.lat + ',' + г.lon + ')' + т + ';', тело = new URLSearchParams({ data: '[out:json][timeout:15];(' + q('["diet:halal"~"^(yes|only)$"]') + q('["cuisine"~"(^|;)halal"]') + ');out center tags;' });
-    for (const u of СЕРВЕРЫ) {
+    const один = async (u) => {
       const c = new AbortController(), т = setTimeout(() => c.abort(), 16000);
-      try { const о = await fetch(u, { method: 'POST', body: тело, signal: c.signal }); if (!о.ok) throw new Error(о.status); const д = await о.json(); if (!Array.isArray(д.elements) || (д.remark && !д.elements.length)) throw new Error('не ответил'); return разобрать(д.elements); } catch (e) { /* второй сервер */ } finally { clearTimeout(т); }
-    }
-    throw new Error('нет связи');
+      try { const о = await fetch(u, { method: 'POST', body: тело, signal: c.signal }); if (!о.ok) throw new Error(о.status); const д = await о.json(); if (!Array.isArray(д.elements) || (д.remark && !д.elements.length)) throw new Error('не ответил'); return разобрать(д.elements); } finally { clearTimeout(т); }
+    };
+    // Второй сервер — если первый отказал или молчит 5 секунд. Оба заняты — один повтор через 4 секунды.
+    const ход = () => { let есть = false; const а = один(СЕРВЕРЫ[0]).then((x) => { есть = true; return x; }); return Promise.any([а, Promise.race([а.catch(() => {}), пауза(5000)]).then(() => { if (есть) throw new Error('уже есть'); return один(СЕРВЕРЫ[1]); })]); };
+    try { return await ход(); } catch (e) { if (navigator.onLine === false) throw e; await пауза(4000); return ход(); }
   }
+  const пауза = (мс) => new Promise((г) => setTimeout(г, мс));
   let запрос = null;
   async function найти(км) {
     const мой = ++номер; запрос = { lat: +С.где.lat.toFixed(3), lon: +С.где.lon.toFixed(3) }; сбой = false;      // место округляем до 100 м
     for (;;) {
       ищу = км; показать();
-      let места; try { места = await спросить(км); } catch (e) { if (мой === номер) { ищу = 0; сбой = true; показать(); } return; }
+      let места; try { места = await спросить(км); } catch (e) { if (мой === номер) { ищу = 0; сбой = navigator.onLine === false ? 'сеть' : 'занят'; показать(); } return; }
       if (мой !== номер) return;
       запас = { ...запрос, км, когда: теперь(), места };
       try { localStorage.setItem(КЛ, JSON.stringify(запас)); } catch (e) { /* не поместилось — обойдёмся */ }
@@ -670,7 +673,7 @@ const халяль = (() => {
     for (const b of $('segHalal').children) { const n = все.filter((м) => м.вид === b.dataset.h).length; b.classList.toggle('on', b.dataset.h === вид); b.textContent = (b.dataset.h === 'eda' ? 'Поесть' : 'Магазины') + (есть ? ' ' + n : ''); }
     const дата = есть ? new Intl.DateTimeFormat('ru-RU', { timeZone: пояс, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(запас.когда) : '';
     const дальше = есть ? ШАГИ.find((x) => x > запас.км) : 0;
-    const h = (ищу ? '<p class="melko">Ищу в ' + ищу + ' км…</p>' : сбой ? '<p class="melko">' + (есть ? 'Нет связи. Показываю найденное ' + дата + '.' : 'Не получилось: для поиска нужна сеть.') + ' <button class="ssylka" data-esche="' + (есть ? запас.км : ШАГИ[0]) + '">Повторить</button></p>' : '')
+    const h = (ищу ? '<p class="melko">Ищу в ' + ищу + ' км…</p>' : сбой ? '<p class="melko">' + (есть ? (сбой === 'сеть' ? 'Нет связи.' : 'Открытая карта сейчас не отвечает.') + ' Показываю найденное ' + дата + '.' : сбой === 'сеть' ? 'Не получилось: для поиска нужна сеть.' : 'Открытая карта сейчас не отвечает. Попробуйте через минуту или поищите по картам ниже.') + ' <button class="ssylka" data-esche="' + (есть ? запас.км : ШАГИ[0]) + '">Повторить</button></p>' : '')
       + ряд.map(строка).join('') + (есть && !ищу && !ряд.length ? '<p class="melko">В ' + запас.км + ' км на открытой карте отметок нет. Это не значит, что мест нет: поищите по картам ниже.</p>' : '')
       + (дальше && !ищу && !сбой ? '<button class="zakr" data-esche="' + дальше + '">Искать дальше, до ' + дальше + ' км</button>' : '');
     const п = $('halalSpisok'); if (п.dataset.h === h) return;
