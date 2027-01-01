@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta name="robots" content="noindex">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Халяль-гид: места и дорога</title>
+<meta name="description" content="Халяль-места Аджарии на карте и халяль-кафе, заправки, мечети вдоль вашего маршрута">
+<meta name="theme-color" content="#0B3A44">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/gid.css">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="lib/cluster.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- МЕСТА -->
+<section class="view" id="v-mesta">
+  <header class="hero">
+    <div class="hrow"><h1>Аджария <em>✶</em> гид</h1><button class="hbtn" id="install" hidden>⬇ Установить</button></div>
+    <div class="find">
+      <input id="q" type="search" placeholder="Найти место: плов, кофе, Махараджа…" autocomplete="off" aria-label="Найти место">
+      <button id="qx" hidden aria-label="Очистить поиск">✕</button>
+    </div>
+  </header>
+  <div class="tabs" id="tabs"></div>
+  <div class="mapwrap" id="mapwrap"><div class="map" id="map"></div><button class="mapbtn" aria-label="Развернуть карту">⤢</button></div>
+  <div class="chips" id="flt"></div>
+  <div class="chips thin" id="chips"></div>
+  <div class="tip" id="tip" hidden></div>
+  <p class="cnt" id="countLine" aria-live="polite"></p>
+  <main class="grid" id="grid"></main>
+  <div class="foot">
+    <p><b class="b y">✔ халяль</b> — заявлен заведением, базой или отзывами. <b class="b q">⚠ уточняйте</b> — возможен, но подтвердите на месте: «халал хорци?». Метки на карте — тех же цветов, ✶ — выбор гостей.</p>
+    <p>Рейтинги, часы и цены собраны в <b>июле 2026</b> по Google Maps и могли измениться. «Открыто / закрыто» считается по времени Грузии, в праздники может ошибаться. Расстояния — по прямой.</p>
+  </div>
+</section>
+
+<!-- В ДОРОГУ -->
+<section class="view narrow" id="v-doroga" hidden>
+  <header class="hero"><div class="hrow"><h1>Сафар <em>✶</em> в дорогу</h1></div></header>
+  <div class="setup">
+    <div class="routes" id="routes" hidden></div>
+    <div class="field"><label for="from">Откуда</label><input id="from" type="text" autocomplete="off" enterkeyhint="next"><button id="geo" aria-pressed="true">📍 От меня</button></div>
+    <div class="field"><label for="to">Куда</label><input id="to" type="text" placeholder="Город или ссылка" autocomplete="off" enterkeyhint="go"><button id="paste">📋 Ссылка</button></div>
+    <div class="found" id="found" hidden></div>
+    <div class="chips wrapc" id="cats"></div>
+    <details class="panel" id="opt"><summary><span>⚙ Настройки</span><span class="sum" id="sum"></span></summary>
+      <div class="sl"><label for="fwd">Искать вперёд</label><output id="fwdV"></output><input type="range" id="fwd" min="20" max="400" step="10"></div>
+      <div class="sl"><label for="side">В сторону от дороги</label><output id="sideV"></output><input type="range" id="side" min="1" max="15"></div>
+      <div class="sl"><label for="fuel">Запас хода</label><output id="fuelV"></output><input type="range" id="fuel" min="30" max="900" step="10"></div>
+      <p class="lbl">Заправки</p><div class="chips wrapc" id="nets"></div>
+    </details>
+    <button class="go" id="go">Построить маршрут</button>
+    <div class="step" id="step" role="status" hidden></div>
+  </div>
+  <div id="res" hidden>
+    <div class="mapwrap" id="rmapwrap"><div class="map" id="rmap"></div><button class="mapbtn" aria-label="Развернуть карту">⤢</button></div>
+    <div class="head"><h2 id="ttl"></h2><p id="inf"></p></div>
+    <div class="act"><button id="drive" aria-pressed="false">🚗 Я в пути</button><a class="nav" id="navAll">🧭 Навигатор</a></div>
+    <div class="fuelbox" id="fuelbox" hidden></div>
+    <div class="fuelbox bad" id="part" hidden></div>
+    <p class="cnt" id="cnt" aria-live="polite"></p>
+    <div class="spine" id="spine"></div>
+    <button class="more" id="more" hidden></button>
+  </div>
+  <details class="panel deep"><summary>🔎 Мало кафе? Поиск по городу через Claude</summary>
+    <p>Карты знают не все места. Введите город — скопируется готовый запрос. Отправьте его Claude: он поищет в соцсетях, гидах и отзывах.</p>
+    <div class="field"><label for="deepCity">Город</label><input id="deepCity" type="text" autocomplete="off"><button id="deepBtn">Скопировать</button></div>
+  </details>
+  <p class="foot">Точки и дороги — открытая карта OpenStreetMap: в ней есть не всё, часы бывают старыми. Время в пути — без пробок. Жёлтая метка — халяль не подтверждён, спросите на месте. За рулём телефоном пусть занимается пассажир.</p>
+</section>
+
+<!-- ИЗБРАННОЕ -->
+<section class="view narrow" id="v-izbrannoe" hidden>
+  <header class="hero"><div class="hrow"><h1>Избранное</h1></div></header>
+  <h2 class="sec">Места <span id="favN"></span></h2>
+  <div class="rows" id="favs"></div>
+  <h2 class="sec">Частые маршруты</h2>
+  <div class="rows" id="favR"></div>
+</section>
+
+<!-- значки меню: Material Icons (Apache 2.0) -->
+<nav class="dock" id="dock" aria-label="Разделы">
+  <button data-v="mesta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>Места</button>
+  <button data-v="doroga"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>В дорогу</button>
+  <button data-v="izbrannoe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>Избранное</button>
+</nav>
+
+<div class="overlay" id="overlay"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="lib/leaflet.js"></script>
+<script src="lib/cluster.js"></script>
+<script src="karta.js"></script>
+<script src="chasy.js"></script>
+<script src="mesta.js"></script>
+<script src="app.js"></script>
+<script src="gid.js"></script>
+<script src="marshrut.js"></script>
+<script src="doroga.js"></script>
+<script src="izbrannoe.js"></script>
+<script>App.start()</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>(()=>{const k='v:'+location.pathname,f=()=>fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(o=>{const w=localStorage.getItem(k);localStorage.setItem(k,o.v);if(w&&w!==o.v)location.reload()}).catch(()=>{});f();addEventListener('visibilitychange',()=>document.hidden||f())})()</script>
+<script src="https://ilnur84984916-prog.github.io/pokupki/studio-zam.js" data-p="pmy3y6f0n" defer></script>
+</body>
+</html>
