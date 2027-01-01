@@ -18,6 +18,6 @@ self.addEventListener('fetch', e => {
   if (/\/(lib|fonts|icons)\//.test(u.pathname)) { e.respondWith(caches.match(r).then(c => c || fetch(r).then(x => put(V, r, x)))); return; }
   e.respondWith((async () => {
     const old = () => caches.match(r, { ignoreSearch: true });
-    try { return await put(V, r, await fetch(r, { signal: AbortSignal.timeout(6000) })); } catch (x) { return (await old()) || Response.error(); }
+    try { return await put(V, r, await fetch(r, { cache: 'no-cache', signal: AbortSignal.timeout(6000) }) /* GitHub разрешает держать файлы 10 минут — сверяемся всегда, чтобы не смешать старое с новым */); } catch (x) { return (await old()) || Response.error(); }
   })());
 });
