@@ -203,3 +203,6 @@ summary{list-style:none;padding:14px 0;font-weight:800;font-size:.9rem;display:f
   .overlay{align-items:center}.sheet{border-radius:22px}.dock{bottom:14px;border-radius:20px;padding-bottom:7px}body{padding-bottom:104px}.toast{bottom:98px}
   .ksheet,html:not([data-look="2"]) .ksheet,.ksheet.up,html:not([data-look="2"]) .ksheet.up{left:16px;right:auto;top:118px;bottom:16px;height:auto;width:390px;border-radius:22px;padding-bottom:0}html:not([data-look="2"]) .ksheet{bottom:104px}.kh{display:none}.khead{padding-top:14px}#kmap .leaflet-bottom,html:not([data-look="2"]) #kmap .leaflet-bottom{bottom:0}
 }
+
+/* меню с ценами: главное сразу, остальное раскрывается */
+.menu.top:has(+.full[open]){display:none}.full{margin-top:8px}.full>summary{justify-content:center;min-height:48px;align-items:center;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;font-size:.95rem;cursor:pointer}.full>summary::after{content:'▾'}.full[open]>summary::after{content:'▴'}.full h5{font-size:.9rem;font-weight:800;margin:14px 0 6px}.sheet .meta a{color:inherit;font-weight:700;text-decoration:underline}

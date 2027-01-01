@@ -94,13 +94,14 @@ function render(fit = true) {
 const heart = p => `<button class="fav${fav.has(p.pid) ? ' on' : ''}" data-a="fav" aria-label="В избранное" aria-pressed="${fav.has(p.pid)}">${fav.has(p.pid) ? '♥' : '♡'}</button>`;
 const rate = p => p.r ? `<span class="rate">★ ${p.r.toFixed(1)}</span>` : '';
 const far = p => { const d = gone(p); return d !== null ? `<span class="b far">📍 ${dist(d)}</span>` : ''; };
+const price = p => { const m = App.menuOf(p.pid), t = p.pr || (m && m.r ? `блюдо ${m.r}` : ''); return t ? `<div class="pr">💰 ${esc(t)}</div>` : ''; };
 function card(p) {
   return `<article class="card" data-i="${p.i}">
     <div class="ctop"><span class="ico${p.top ? ' star' : ''}">${p.em}</span>
       <div class="ct"><button class="name" data-a="map">${esc(p.n)}</button><div class="cuis">${esc(p.c)}${p.top ? ' · ✶ выбор гостей' : ''}</div></div>${heart(p)}</div>
     <div class="tags">${rate(p)}<span class="votes">${p.cnt ? p.cnt.toLocaleString('ru') + ' отз.' : p.r ? '' : 'нет оценок'}</span>${halal(p)}${far(p)}</div>
-    ${hours(p)}${p.pr ? `<div class="pr">💰 ${esc(p.pr)}</div>` : ''}<div class="meta">${esc(p.adr)}</div>${p.warn ? `<div class="warn">${esc(p.warn)}</div>` : ''}
-    <div class="btns">${navBtn(p, 'btn nav')}<button class="btn" data-a="more">Подробнее</button>${p.ph ? `<a class="btn" href="tel:${p.ph.replace(/\s/g, '')}" aria-label="Позвонить">📞</a>` : `<button class="btn" data-a="share" aria-label="Поделиться">↗</button>`}</div>
+    ${hours(p)}${price(p)}<div class="meta">${esc(p.adr)}</div>${p.warn ? `<div class="warn">${esc(p.warn)}</div>` : ''}
+    <div class="btns">${navBtn(p, 'btn nav')}<button class="btn" data-a="more">${App.menuOf(p.pid) ? 'Меню, отзывы' : 'Подробнее'}</button>${p.ph ? `<a class="btn" href="tel:${p.ph.replace(/\s/g, '')}" aria-label="Позвонить">📞</a>` : `<button class="btn" data-a="share" aria-label="Поделиться">↗</button>`}</div>
   </article>`;
 }
 const pop = p => `<div class="pname">${p.em} ${esc(p.n)}</div>${esc(p.c)}${p.r ? ` · ★ ${p.r.toFixed(1)}` : ''}${p.hal ? `<br>${halal(p)}` : ''}${hours(p)}<div class="pbtns">${navBtn(p, '')}<button data-more="${p.i}">Подробнее</button></div>`;
@@ -124,7 +125,8 @@ function openSheet(p) {
   App.sheet(`<div class="shead"><h3>${p.em} ${esc(p.n)}</h3><button class="close" data-x aria-label="Закрыть">✕</button></div>
     <div class="cuis">${esc(p.c)}${p.top ? ' · ✶ выбор гостей' : ''}</div>
     <div class="tags">${rate(p)}${p.cnt ? `<span class="votes">${p.cnt.toLocaleString('ru')} отзывов в Google</span>` : ''}${halal(p)}${far(p)}</div>
-    ${hours(p)}${p.pr ? `<div class="pr">💰 ${esc(p.pr)}</div>` : ''}<div class="meta">${esc(p.adr)}</div>${p.warn ? `<div class="warn">${esc(p.warn)}</div>` : ''}
+    ${hours(p)}${price(p)}<div class="meta">${esc(p.adr)}</div>${p.warn ? `<div class="warn">${esc(p.warn)}</div>` : ''}
+    ${App.menu(p.pid)}
     <h4>Что пишут в отзывах</h4>${p.rev.map(r => `<div class="review">${esc(r)}</div>`).join('')}
     <div class="sbtns">${navBtn(p, 'btn nav')}<button class="btn" data-map>🗺 На карте</button>
       <a class="btn" href="${esc(gUrl(p))}" target="_blank" rel="noopener">Google: отзывы, фото</a><a class="btn" href="${esc(Karta.org(p.n.replace(/\s*\(.*?\)/g, ''), p.lat, p.lon))}" target="_blank" rel="noopener">Яндекс: отзывы, фото</a>

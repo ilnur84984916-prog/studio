@@ -1,7 +1,7 @@
 /* Работа без интернета: страницы — сначала из сети (чтобы приходили обновления), библиотеки и шрифты — из памяти телефона,
    карта — те кусочки, что уже смотрели (до 600). */
-const V = 'halal-2', MAPS = 'karta-1';
-const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'gid.js', 'doroga.js', 'izbrannoe.js', 'put.js', 'goroda.js', 'marshrut.js', 'karta.js', 'chasy.js', 'mesta.js', 'manifest.json', 'icons/icon-192.png', 'fonts/gid.css', 'lib/leaflet.js', 'lib/leaflet.css', 'lib/cluster.js', 'lib/cluster.css',
+const V = 'halal-3', MAPS = 'karta-1';
+const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'gid.js', 'doroga.js', 'izbrannoe.js', 'put.js', 'goroda.js', 'menu.js', 'marshrut.js', 'karta.js', 'chasy.js', 'mesta.js', 'manifest.json', 'icons/icon-192.png', 'fonts/gid.css', 'lib/leaflet.js', 'lib/leaflet.css', 'lib/cluster.js', 'lib/cluster.css',
   'lib/maplibre-gl.js', 'lib/maplibre-gl.css', 'lib/leaflet-maplibre-gl.js', 'fonts/Manrope-cyrillic.woff2', 'fonts/Manrope-latin.woff2', 'fonts/Manrope-latin-ext.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => { }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (/^(halal|gid|karta|safar)-/.test(k) && k !== V && k !== MAPS) await caches.delete(k); await clients.claim(); })()));

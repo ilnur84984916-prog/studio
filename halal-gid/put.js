@@ -3,17 +3,18 @@ const Put = (() => {
   const { $, toast, icon, look } = App, { esc, store, km, dist } = Karta;
   const CATS = { cafe: ['Поесть', 'eat', '🍽'], hotel: ['Ночлег', 'bed', '🛏'], fuel: ['Заправка', 'fuel', '⛽'], mosque: ['Мечеть', 'mosque', '🕌'], shop: ['Магазин', 'basket', '🛒'] };
   const CITY = PUT.cities, by = id => CITY.find(c => c.id === id), stops = CITY.filter(c => !c.start && !c.border);
-  const day = d => new Date(d).toLocaleDateString('ru', { day: 'numeric', month: 'long', year: 'numeric' }), month = d => new Date(d).toLocaleDateString('ru', { month: 'long', year: 'numeric' });
+  const day = d => new Date(d).toLocaleDateString('ru', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, ''), month = d => new Date(d).toLocaleDateString('ru', { month: 'long', year: 'numeric' });
 
   /* места гида Аджарии — в общем списке с остальными */
   const near = p => km(p.lat, p.lon, ...by('kobuleti').c) < km(p.lat, p.lon, ...by('batumi').c) ? 'kobuleti' : 'batumi';
   const ALL = [...BAZA, ...P.filter(p => p.t === 'eat' || p.t === 'shop').map(p => ({ gi: p.i, id: p.pid, g: near(p), cat: p.t === 'eat' ? 'cafe' : 'shop', name: p.n, lat: p.lat, lon: p.lon, addr: p.adr, hal: p.hal, rat: p.r ? [['Google', p.r, p.cnt]] : null, kind: p.c, em: p.em, chk: p.pr }))];
   /* одно и то же место в гиде и в открытой карте — оставляем карточку гида: она подробнее */
-  const guide = ALL.filter(p => p.gi !== undefined), LIST = ALL.filter(p => p.gi !== undefined || !(p.g === 'batumi' || p.g === 'kobuleti') || p.cat !== 'cafe' && p.cat !== 'shop' || !guide.some(x => km(x.lat, x.lon, p.lat, p.lon) < .05));
+  const other = (p, x) => { const a = App.menuOf(p.id), b = App.menuOf(x.id); return a && a.u !== (b && b.u); }; // дверь в дверь, но меню своё — значит, другое кафе (Floria и Kapadokya)
+  const guide = ALL.filter(p => p.gi !== undefined), LIST = ALL.filter(p => p.gi !== undefined || !(p.g === 'batumi' || p.g === 'kobuleti') || p.cat !== 'cafe' && p.cat !== 'shop' || !guide.some(x => km(x.lat, x.lon, p.lat, p.lon) < .05 && !other(p, x)));
   LIST.forEach((p, i) => { p.k = i; });
   /* сверху — подтверждённые и с подробностями */
   const mean = p => { let s = 210, n = 50; p.rat.forEach(r => { s += r[1] * (r[2] || 5); n += r[2] || 5; }); return s / n; }; // оценки всех источников вместе, с поправкой на малое число голосов
-  const score = p => (p.hal === 'y' ? 100 : 0) + (p.d ? 60 : 0) + (p.menu ? 20 : 0) + (p.chk ? 12 : 0) + (p.rat ? 10 + 8 * mean(p) : 0) + (p.phone ? 3 : 0) + (p.web ? 2 : 0) + (p.st || 0);
+  const score = p => (p.hal === 'y' ? 100 : 0) + (p.d && !p.id.startsWith('w-') ? 60 : 0) + (p.menu || App.menuOf(p.id) ? 20 : 0) + (p.chk ? 12 : 0) + (p.rat ? 10 + 8 * mean(p) : 0) + (p.phone ? 3 : 0) + (p.web ? 2 : 0) + (p.st || 0);
   const at = (g, cat) => LIST.filter(p => p.g === g && p.cat === cat).sort((a, b) => score(b) - score(a));
   const cnt = (g, cat) => LIST.filter(p => p.g === g && p.cat === cat).length;
 
@@ -29,10 +30,11 @@ const Put = (() => {
   const ico = p => p.em || (p.cat === 'mosque' ? icon('mosque') : icon(CATS[p.cat][1]));
   const stars = p => p.st ? `${'★'.repeat(p.st)} ` : '';
   const sub = p => [p.kind, p.cat === 'hotel' ? stars(p) + 'гостиница' : '', p.addr].filter(Boolean).join(' · ');
+  const dish = p => { const m = p.cat === 'cafe' && App.menuOf(p.id); return m && m.r || ''; }; // сколько стоит блюдо — по меню, когда среднего чека нет
   const card = p => `<article class="card pc" data-k="${p.k}" ${attr(p)}><div class="ctop"><span class="ico">${ico(p)}</span><button class="ct" data-a="open"><b class="name">${esc(p.name)}</b><span class="cuis">${esc(sub(p)) || 'адрес — на карте'}</span></button>${heart(p)}</div>
-    <div class="tags">${rate(p)}${badge(p)}${p.chk ? `<span class="b chk">чек ${esc(p.chk)}</span>` : ''}${me ? `<span class="b far">${dist(km(...me, p.lat, p.lon))}</span>` : ''}</div>
-    <div class="btns two">${nav(p, 'btn nav')}<button class="btn" data-a="open">${p.menu ? 'Меню и отзывы' : 'Подробнее'}</button></div></article>`;
-  const row = p => `<div class="row" data-k="${p.k}" ${attr(p)}><button class="rb" data-a="open"><span class="ico">${ico(p)}</span><span class="rt"><b>${esc(p.name)}</b><small>${esc([by(p.g).n, p.chk ? 'чек ' + p.chk : '', p.cat === 'hotel' && p.st ? stars(p).trim() : ''].filter(Boolean).join(' · '))}</small>${badge(p) ? `<span class="tags">${badge(p)}</span>` : ''}</span></button>${heart(p)}</div>`;
+    <div class="tags">${rate(p)}${badge(p)}${p.chk ? `<span class="b chk">чек ${esc(p.chk)}</span>` : dish(p) ? `<span class="b chk">блюдо ${esc(dish(p))}</span>` : ''}${me ? `<span class="b far">${dist(km(...me, p.lat, p.lon))}</span>` : ''}</div>
+    <div class="btns two">${nav(p, 'btn nav')}<button class="btn" data-a="open">${p.menu || App.menuOf(p.id) ? p.rev || p.gi !== undefined ? 'Меню и отзывы' : 'Меню и цены' : 'Подробнее'}</button></div></article>`;
+  const row = p => `<div class="row" data-k="${p.k}" ${attr(p)}><button class="rb" data-a="open"><span class="ico">${ico(p)}</span><span class="rt"><b>${esc(p.name)}</b><small>${esc([by(p.g).n, p.chk ? 'чек ' + p.chk : dish(p) ? 'блюдо ' + dish(p) : '', App.menuOf(p.id) || p.menu ? 'есть меню' : '', p.cat === 'hotel' && p.st ? stars(p).trim() : ''].filter(Boolean).join(' · '))}</small>${badge(p) ? `<span class="tags">${badge(p)}</span>` : ''}</span></button>${heart(p)}</div>`;
   const gmap = p => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.name}, ${p.addr ? p.addr + ', ' : ''}${by(p.g).n}`)}`;
   const ext = (u, t, c = 'btn') => `<a class="${c}" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
   function open(p) {
@@ -43,14 +45,14 @@ const Put = (() => {
       <div class="tags">${badge(p)}${(p.rat || []).map(r => `<span class="rate">★ ${String(r[1]).replace('.', ',')}</span><span class="votes">${r[0]}${r[2] ? ', ' + r[2].toLocaleString('ru') : ''}</span>`).join('')}</div>
       ${p.hal === 'y' ? `<div class="meta">Халяль указан: ${esc(p.src)}</div>` : p.hal === 'q' ? '<div class="warn">Кухня подходит, но халяль нигде не подтверждён — спросите на месте.</div>' : ''}
       ${h ? `<div class="hours">🕐 ${esc(h)}</div>` : ''}${p.warn ? `<div class="warn">${esc(p.warn)}</div>` : ''}
-      ${food ? `<div class="bill">${icon('wallet')}<span>Средний чек</span><b>${p.chk ? esc(p.chk) : 'пока не знаем'}</b>${p.chkS ? `<small>${esc(p.chkS)}</small>` : ''}</div>` : ''}
-      ${p.menu ? `<h4>Меню <small>${esc(p.menuS || '')}${p.menuD ? ', ' + month(p.menuD) : ''}</small></h4><div class="menu">${p.menu.map(m => `<div><span>${esc(m[0])}</span><b>${esc(m[1])}</b></div>`).join('')}</div>` : ''}
+      ${food ? `<div class="bill">${icon('wallet')}<span>${p.chk || !dish(p) ? 'Средний чек' : 'Одно блюдо'}</span><b>${p.chk ? esc(p.chk) : dish(p) ? esc(dish(p)) : 'пока не знаем'}</b>${p.chkS ? `<small>${esc(p.chkS)}</small>` : !p.chk && dish(p) ? '<small>по меню</small>' : ''}</div>` : ''}
+      ${App.menuOf(p.id) ? App.menu(p.id) : p.menu ? `<h4>Меню <small>${esc(p.menuS || '')}${p.menuD ? ', ' + month(p.menuD) : ''}</small></h4><div class="menu">${p.menu.map(m => `<div><span>${esc(m[0])}</span><b>${esc(m[1])}</b></div>`).join('')}</div>` : ''}
       ${p.rev ? `<h4>Отзывы <small>${esc(p.revS || 'HalalGuide')}</small></h4>${p.rev.map(r => `<div class="review">${esc(r[1])}<small>${month(r[0])}</small></div>`).join('')}` : ''}
       <div class="sbtns">${nav(p, 'btn nav wide')}${ext(gmap(p), icon('pin') + 'Google Карты', 'btn wide')}${p.web ? ext(p.web, icon('ext') + 'Сайт', 'btn wide') : ''}
         ${ext(p.ya || Karta.org(p.name, p.lat, p.lon), 'Яндекс: отзывы')}${p.gis ? ext(p.gis, '2ГИС: меню, фото') : p.hg ? ext(p.hg, 'HalalGuide') : p.oth ? ext(p.oth, 'Otello: цены') : `<button class="btn" data-onmap>${icon('map')}На карте</button>`}
         ${p.phone ? `<a class="btn wide" href="tel:${esc(p.phone.replace(/[^+\d]/g, ''))}">📞 ${esc(p.phone)}</a>` : ''}
         <button class="btn" data-f>${Doroga.isFav(p) ? '♥ В избранном' : '♡ В избранное'}</button><button class="btn" data-share>↗ Поделиться</button></div>
-      <p class="meta small">${p.d ? `Проверено ${day(p.d)}.` : `Данные ${p.hg ? 'HalalGuide' : 'открытой карты'}, собраны ${day(PUT.d)}. Перед заездом проверьте часы${p.phone ? ' по телефону' : ''}.`}</p>`, s => {
+      <p class="meta small">${p.d ? `Проверено ${day(p.d)}.${p.rat && p.rat[0][0] === 'Wolt' ? ' Оценка Wolt пересчитана из 10 в 5.' : ''}` : `Данные ${p.hg ? 'HalalGuide' : 'открытой карты'}, собраны ${day(PUT.d)}. Перед заездом проверьте часы${p.phone ? ' по телефону' : ''}.`}</p>`, s => {
       s.querySelector('[data-f]').onclick = e => { e.target.textContent = Doroga.flip(p) ? '♥ В избранном' : '♡ В избранное'; };
       s.querySelector('[data-share]').onclick = () => Karta.share(p.name, `${CATS[p.cat][2]} ${p.name} — ${[city, p.addr].filter(Boolean).join(', ')}${p.hal === 'y' ? ' · халяль' : ''}`, `https://yandex.ru/maps/?pt=${p.lon},${p.lat}&z=17`, toast);
       const m = s.querySelector('[data-onmap]'); if (m) m.onclick = () => App.close(() => { setCity(p.g); setCat(p.cat); App.go('karta', () => show([p.lat, p.lon], 16)); });

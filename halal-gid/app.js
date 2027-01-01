@@ -64,6 +64,18 @@ const App = (() => {
   const close = then => { after = then || null; history.back(); };
   $('overlay').onclick = e => { if (e.target.id === 'overlay' || e.target.closest('[data-x]')) close(); };
 
+  /* ---------- меню кафе с ценами (menu.js): главное — сразу, остальное — по нажатию ---------- */
+  const TOP = { 'Супы': 2, 'Горячее': 2, 'Плов и рис': 1, 'Мангал и кебабы': 2, 'Шаурма и донер': 2, 'Пиде и лепёшки': 1, 'Салаты и закуски': 1 };
+  const menuOf = id => typeof MENU === 'undefined' ? null : MENU[id] || null, dishes = m => m.m.reduce((s, x) => s + x[1].length, 0);
+  function menu(id) {
+    const m = menuOf(id); if (!m) return ''; const e = Karta.esc, all = dishes(m), line = x => `<div><span>${e(x[0])}</span><b>${e(x[1])} ${m.c}</b></div>`;
+    const top = m.m.flatMap(([k, l]) => l.slice(0, TOP[k] || 0)), d = new Date(m.d).toLocaleDateString('ru', { day: 'numeric', month: 'long', year: 'numeric' });
+    return `<h4>Меню <small>${e(m.s)}, ${d}</small></h4><div class="menu top">${top.map(line).join('')}</div>
+      ${all > top.length ? `<details class="full"><summary>Показать всё: ${all} ${App.plural(all, 'блюдо', 'блюда', 'блюд')}</summary>${m.m.map(([k, l]) => `<h5>${e(k)}</h5><div class="menu">${l.map(line).join('')}</div>`).join('')}</details>` : ''}
+      <p class="meta small">${m.n ? e(m.n) + ' ' : ''}${/доставк/.test(m.s) ? 'Это цены доставки, в зале могут отличаться. ' : ''}${m.h ? `Часы на Wolt: ${e(m.h)}. ` : ''}${m.a ? 'В меню есть алкоголь. ' : ''}<a href="${e(m.u)}" target="_blank" rel="noopener">Открыть источник</a></p>`;
+  }
+  const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 11 || n % 100 > 14) ? b : c;
+
   /* ---------- карта на весь экран ---------- */
   function setBig(b, on) { b.wrap.classList.toggle('big', on); const x = b.wrap.querySelector('.mapbtn'); x.innerHTML = icon(on ? 'x' : 'big'); x.setAttribute('aria-label', on ? 'Свернуть карту' : 'Развернуть карту'); big = on ? b : null; b.map().invalidateSize(); }
   function bigMap(wrap, map) { const b = { wrap, map }, x = wrap.querySelector('.mapbtn'); x.innerHTML = icon('big'); x.onclick = () => { if (big) return history.back(); history.pushState({ ...history.state, m: 1 }, ''); setBig(b, true); }; }
@@ -86,6 +98,6 @@ const App = (() => {
     else { history.replaceState({ v: HOME, d: 0 }, '', base); if (v !== HOME) history.pushState({ v, d: 1 }, '', '#' + v); }
     Karta.install([...document.querySelectorAll('.inst')]); apply(v); if (v === HOME && h && !VIEWS.includes(h) && api.place) api.place(h);
   }
-  const api = { $, toast, go, sheet, close, bigMap, enter, start, shared, base, look, icon, HOME, view: () => cur, sheetOpen: isOpen, place: null };
+  const api = { $, menu, menuOf, plural, toast, go, sheet, close, bigMap, enter, start, shared, base, look, icon, HOME, view: () => cur, sheetOpen: isOpen, place: null };
   return api;
 })();
