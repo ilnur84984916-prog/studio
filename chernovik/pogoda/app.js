@@ -428,7 +428,7 @@ bindSearch($('q'), $('sg'), function(r){
 });
 
 /* ======== ЖИВОЙ ФОН ======== */
-var animOn = stGet('wx_anim', true), fxRAF = null, fxNow = '';
+var animOn = false, fxRAF = null, fxNow = '';
 function stopFx(){ if(fxRAF) cancelAnimationFrame(fxRAF); fxRAF = null; fxNow = ''; var c = $('fx'); c.getContext('2d').clearRect(0,0,c.width,c.height); }
 function startFx(code, day){
   var g = wGroup(code), pic = THEME==='land', mode = !animOn || (THEME!=='sky' && !pic) ? '' : g===3?'rain':g===5?'storm':g===4?'snow':pic?'':(!day && g===1)?'stars':(g===2 || code===2)?'clouds':'';
