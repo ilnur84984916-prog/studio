@@ -70,7 +70,7 @@ const App = (() => {
   function menu(id) {
     const m = menuOf(id); if (!m) return ''; const e = Karta.esc, all = dishes(m), line = x => `<div><span>${e(x[0])}</span><b>${e(x[1])} ${m.c}</b></div>`;
     const top = m.m.flatMap(([k, l]) => l.slice(0, TOP[k] || 0)), d = new Date(m.d).toLocaleDateString('ru', { day: 'numeric', month: 'long', year: 'numeric' });
-    return `<h4>Меню <small>${e(m.s)}, ${d}</small></h4><div class="menu">${top.map(line).join('')}</div>
+    return `<h4>Меню <small>${e(m.s)}, ${d}</small></h4><div class="menu top">${top.map(line).join('')}</div>
       ${all > top.length ? `<details class="full"><summary>Показать всё: ${all} ${App.plural(all, 'блюдо', 'блюда', 'блюд')}</summary>${m.m.map(([k, l]) => `<h5>${e(k)}</h5><div class="menu">${l.map(line).join('')}</div>`).join('')}</details>` : ''}
       <p class="meta small">${m.n ? e(m.n) + ' ' : ''}${/доставк/.test(m.s) ? 'Это цены доставки, в зале могут отличаться. ' : ''}${m.h ? `Часы на Wolt: ${e(m.h)}. ` : ''}${m.a ? 'В меню есть алкоголь. ' : ''}<a href="${e(m.u)}" target="_blank" rel="noopener">Открыть источник</a></p>`;
   }

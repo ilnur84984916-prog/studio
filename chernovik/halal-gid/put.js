@@ -3,7 +3,7 @@ const Put = (() => {
   const { $, toast, icon, look } = App, { esc, store, km, dist } = Karta;
   const CATS = { cafe: ['Поесть', 'eat', '🍽'], hotel: ['Ночлег', 'bed', '🛏'], fuel: ['Заправка', 'fuel', '⛽'], mosque: ['Мечеть', 'mosque', '🕌'], shop: ['Магазин', 'basket', '🛒'] };
   const CITY = PUT.cities, by = id => CITY.find(c => c.id === id), stops = CITY.filter(c => !c.start && !c.border);
-  const day = d => new Date(d).toLocaleDateString('ru', { day: 'numeric', month: 'long', year: 'numeric' }), month = d => new Date(d).toLocaleDateString('ru', { month: 'long', year: 'numeric' });
+  const day = d => new Date(d).toLocaleDateString('ru', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, ''), month = d => new Date(d).toLocaleDateString('ru', { month: 'long', year: 'numeric' });
 
   /* места гида Аджарии — в общем списке с остальными */
   const near = p => km(p.lat, p.lon, ...by('kobuleti').c) < km(p.lat, p.lon, ...by('batumi').c) ? 'kobuleti' : 'batumi';
