@@ -433,14 +433,15 @@ var fxCtx = $('fx').getContext('2d', {willReadFrequently:true});
 function stopFx(){ if(fxRAF) cancelAnimationFrame(fxRAF); fxRAF = null; fxNow = ''; var c = $('fx'); c.style.display = 'none'; fxCtx.clearRect(0,0,c.width,c.height); }
 function startFx(code, day){
   var g = wGroup(code), pic = THEME==='land', mode = !animOn || (THEME!=='sky' && !pic) ? '' : g===3?'rain':g===5?'storm':g===4?'snow':pic?'':(!day && g===1)?'stars':(g===2 || code===2)?'clouds':'';
-  if(mode && fxNow===mode && fxRAF) return;
+  if(mode && fxNow===mode) return;
   stopFx(); if(!mode) return; fxNow = mode;
   var cv = $('fx'); cv.style.display = ''; var dpr = mode==='clouds' ? 1 : Math.min(window.devicePixelRatio||1, 1.5), W = cv.clientWidth, H = cv.clientHeight, x = fxCtx, P = [], t = 0, flash = 0, last = 0;
   cv.width = W*dpr; cv.height = H*dpr; x.scale(dpr,dpr);
   var R = Math.random, n = {rain:70, storm:90, snow:55, stars:70, clouds:6}[mode];
   for(var i=0;i<n;i++) P.push(mode==='clouds' ? {x:R()*W, y:20+R()*H*0.5, w:110+R()*150, v:0.12+R()*0.2, o:0.07+R()*0.07} : {x:R()*W, y:R()*H, r:1.2+R()*2.2, l:8+R()*10, v:R(), ph:R()*6.28});
   (function frame(now){
-    fxRAF = requestAnimationFrame(frame); if(document.hidden || (now && now-last<30)) return;
+    if(mode!=='clouds') fxRAF = requestAnimationFrame(frame);          /* облака стоят: экран не перерисовывается, батарея цела */
+    if(document.hidden || (now && now-last<30)) return;
     last = now||0; t += 2; x.clearRect(0,0,W,H);
     if(mode==='rain'||mode==='storm'){
       x.strokeStyle = 'rgba(200,225,255,0.35)'; x.lineWidth = 1.2; x.beginPath();
