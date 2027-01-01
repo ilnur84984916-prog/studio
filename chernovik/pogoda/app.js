@@ -435,7 +435,7 @@ function startFx(code, day){
   var g = wGroup(code), pic = THEME==='land', mode = !animOn || (THEME!=='sky' && !pic) ? '' : g===3?'rain':g===5?'storm':g===4?'snow':pic?'':(!day && g===1)?'stars':(g===2 || code===2)?'clouds':'';
   if(mode && fxNow===mode) return;
   stopFx(); if(!mode) return; fxNow = mode;
-  if(mode==='clouds') return $('vCity').classList.add('clouds');          /* облака плывут стилями, без холста */
+  if(mode==='clouds') return $('vCity').classList.add('clouds');          /* облака стоят: батарея цела */
   var cv = $('fx'); cv.style.display = ''; var dpr = Math.min(window.devicePixelRatio||1, 1.5), W = cv.clientWidth, H = cv.clientHeight, x = fxCtx, P = [], t = 0, flash = 0, last = 0;
   cv.width = W*dpr; cv.height = H*dpr; x.scale(dpr,dpr);
   var R = Math.random, n = {rain:70, storm:90, snow:55, stars:70}[mode];
