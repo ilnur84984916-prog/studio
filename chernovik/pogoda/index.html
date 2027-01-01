@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta name="robots" content="noindex">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0c1226">
+<title>Погода</title>
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem("wx_theme"))||"sky"}catch(e){document.documentElement.dataset.theme="sky"}</script>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css?v=5.1">
+</head>
+<body>
+<div id="app">
+
+  <div id="vList" class="view">
+    <div class="topbar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" id="q" placeholder="Город или аэропорт" aria-label="Найти город" autocomplete="off" enterkeyhint="search">
+        <div class="suggestions hidden" id="sg"></div>
+      </div>
+      <button class="icon-btn" id="editBtn">Изм.</button>
+    </div>
+    <div class="tools"><button class="tool" id="cmpBtn">⇄ Сравнить города</button></div>
+    <div class="scroll" id="listBody"></div>
+  </div>
+
+  <div id="vCity" class="view hidden">
+    <canvas id="fx"></canvas>
+    <div class="scroll" id="cityBody"></div>
+  </div>
+
+  <div id="vDay" class="view hidden day-sky">
+    <div class="nav-bar">
+      <button class="back-btn" id="backDay"><span class="chev">‹</span>Назад</button>
+      <div class="nav-title" id="dayNavTitle"></div>
+      <div class="nav-right"></div>
+    </div>
+    <div class="chips" id="dayChips"></div>
+    <div class="scroll" id="dayBody"></div>
+  </div>
+
+  <div id="vRoute" class="view hidden">
+    <div class="nav-bar">
+      <div class="nav-title big">Погода по маршруту</div>
+    </div>
+    <div class="scroll" id="routeBody"></div>
+  </div>
+
+  <div id="vCompare" class="view hidden">
+    <div class="nav-bar">
+      <button class="back-btn" id="backCmp"><span class="chev">‹</span>Назад</button>
+      <div class="nav-title">Сравнение городов</div>
+      <div class="nav-right"></div>
+    </div>
+    <div class="chips" id="cmpChips"></div>
+    <div class="scroll" id="cmpBody"></div>
+  </div>
+
+  <div id="vModels" class="view hidden">
+    <div class="nav-bar">
+      <button class="back-btn" id="backMod"><span class="chev">‹</span>Назад</button>
+      <div class="nav-title" id="modNavTitle"></div>
+      <div class="nav-right"></div>
+    </div>
+    <div class="scroll" id="modBody"></div>
+  </div>
+
+  <div id="vSet" class="view hidden">
+    <div class="nav-bar"><div class="nav-title big">Настройки</div></div>
+    <div class="scroll" id="setBody"></div>
+  </div>
+
+  <nav id="tabs">
+    <button data-tab="city"><i>⛅</i>Погода</button>
+    <button data-tab="list"><i>📍</i>Города</button>
+    <button data-tab="route"><i>🚗</i>Маршрут</button>
+    <button data-tab="set"><i>⚙️</i>Настройки</button>
+  </nav>
+
+</div>
+<div id="toast" class="hidden"></div>
+<div id="sheet" class="hidden"></div>
+<div id="errOverlay"></div>
+<script src="weather.js?v=5.1"></script>
+<script src="route.js?v=5.1"></script>
+<script src="panels.js?v=5.1"></script>
+<script src="app.js?v=5.1"></script>
+<script>(()=>{const k='v:'+location.pathname,f=()=>fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(o=>{const w=localStorage.getItem(k);localStorage.setItem(k,o.v);if(w&&w!==o.v)location.reload()}).catch(()=>{});f();addEventListener('visibilitychange',()=>document.hidden||f())})()</script>
+<script src="https://ilnur84984916-prog.github.io/pokupki/studio-zam.js" data-p="pmy3xgapz" defer></script>
+</body>
+</html>
