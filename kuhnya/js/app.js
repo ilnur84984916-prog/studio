@@ -7,14 +7,18 @@ K.first = () => { const on = K.sections.filter(K.open); return on.find(s => s.st
 K.needKarta = () => K.store.has('blyudo', 'lyudi') ? null : K.extra.need('karta');
 K.cur = { sec: null, id: null };
 
+/* адрес экрана. Ссылка из Мастерской бывает в обёртке «#zam=ключ~адрес»: снимает её скрипт замечаний, но он грузится после нас, а на уже открытом сайте не снимает —
+   читаем адрес сквозь неё. Сам ключ никуда не берём: ни в адреса экранов, ни в историю действий */
+K.addr = () => { const m = /^#zam=[A-Za-z0-9]{20,64}(?:~(.*))?$/.exec(location.hash); if (!m) return location.hash; try { const h = decodeURIComponent(m[1] || ''); return h[0] === '#' ? h : ''; } catch (e) { return ''; } };
+
 /* у каждого экрана в истории браузера свой номер и «откуда пришли»: по нему кнопка «назад» и стрелка в карточке возвращают ровно туда */
 K.step = { n: -1, h: null };
 K.track = () => {
   const old = K.step, st = history.state; K.went = st && st.k && st.n < old.n ? 'back' : '';
-  if (st && st.k) { if (st.n !== old.n) K.log?.(old.h !== null && st.n < old.n ? 'назад' : 'экран', location.hash || '#/'); K.step = st; return; }
+  if (st && st.k) { if (st.n !== old.n) K.log?.(old.h !== null && st.n < old.n ? 'назад' : 'экран', K.addr() || '#/'); K.step = st; return; }
   /* list — на каком шаге был сам список: из карточки, открытой с другой карточки, крестик возвращает сразу к нему */
-  const h = location.hash || '#/', [, a, i] = h.split('/'), [, b, j] = (old.h || '').split('/');
-  K.step = { k: 1, n: old.n + 1, from: old.h, h, list: i && a === b ? j ? old.list : old.n : undefined };
+  const h = K.addr() || '#/', [, a, i] = h.split('/'), [, b, j] = (old.h || '').split('/');
+  K.step = { k: 1, n: old.n + 1, from: old.h, h, list: i && a === b ? j ? old.list : old.n : undefined, kab: K.kab?.mark() };
   try { history.replaceState(K.step, ''); } catch (e) { /* без номера — просто откроем список */ }
   K.log?.('экран', K.step.h, K.store.get(decodeURIComponent(K.step.h.split('/')[2] || ''))?.имя || '');
 };
@@ -32,12 +36,13 @@ K.link = to => {
 K.go = (sec, id) => { location.hash = '#/' + sec + (id ? '/' + encodeURIComponent(id) : ''); };
 
 K.parseHash = () => {
-  const [sec, id] = location.hash.replace(/^#\/?/, '').split('/');
+  const [sec, id] = K.addr().replace(/^#\/?/, '').split('/');
   const s = K.sections.find(x => x.id === sec && K.open(x)) || K.first();
   return { sec: s, id: s.id === sec && id ? decodeURIComponent(id) : null };
 };
 
 K.route = force => {
+  if (K.kab?.door()) return; // по адресу просят чужой кабинет — экран покажет он
   const { sec, id } = K.parseHash(), moved = sec.enter?.(id);
   K.track();
   if (force || moved || K.cur.sec !== sec) {
