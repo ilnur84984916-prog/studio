@@ -1,6 +1,6 @@
 /* Работа без интернета: страницы — сначала из сети (чтобы приходили обновления), библиотеки и шрифты — из памяти телефона,
    карта — те кусочки, что уже смотрели (до 600). */
-const V = 'halal-4', MAPS = 'karta-1';
+const V = 'halal-5', MAPS = 'karta-1';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'gid.js', 'doroga.js', 'izbrannoe.js', 'put.js', 'goroda.js', 'menu.js', 'marshrut.js', 'karta.js', 'chasy.js', 'mesta.js', 'manifest.json', 'icons/icon-192.png', 'fonts/gid.css', 'lib/leaflet.js', 'lib/leaflet.css', 'lib/cluster.js', 'lib/cluster.css',
   'lib/maplibre-gl.js', 'lib/maplibre-gl.css', 'lib/leaflet-maplibre-gl.js', 'fonts/Manrope-cyrillic.woff2', 'fonts/Manrope-latin.woff2', 'fonts/Manrope-latin-ext.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => { }))))); self.skipWaiting(); });
