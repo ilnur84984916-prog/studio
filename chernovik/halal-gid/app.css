@@ -55,7 +55,7 @@ html[data-look="2"] .tc::before{background:var(--saffron)}html[data-look="2"] .t
 .tile{border:none;border-radius:20px;background:#E0F1F3;color:var(--ink);padding:15px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:3px}.tile svg{width:46px;height:46px;color:#07503F}.tile b{font-size:1.1rem;font-weight:800;margin-top:3px}.tile small{font-size:.8rem;font-weight:700;color:var(--muted)}
 /* карта пути */
 #v-karta{position:fixed;inset:0;z-index:1}#kmap{position:absolute;inset:0;z-index:0;isolation:isolate;background:#cfe3e6}html[data-look="2"] #kmap,html[data-look="2"] .map{background:#0F2F39}
-html[data-look="2"] .darkt{filter:invert(1) grayscale(1) sepia(.75) hue-rotate(145deg) saturate(1.7) brightness(.72)}
+html[data-look="2"] .darkt{filter:invert(1) grayscale(1) sepia(.75) hue-rotate(145deg) saturate(1.6) brightness(1.55)}
 .ktop{position:absolute;left:0;right:0;top:0;z-index:500;padding:calc(10px + env(safe-area-inset-top)) 6px 8px;background:var(--bg);box-shadow:0 2px 12px rgba(0,0,0,.22)}
 .kcat{display:grid;grid-template-columns:repeat(5,1fr);max-width:620px;margin:0 auto}
 .ci{border:none;background:none;color:var(--fg);font-weight:700;font-size:.76rem;display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px 0}.ci i{width:52px;height:52px;border-radius:50%;border:2px solid var(--fg);display:grid;place-items:center}.ci svg{width:28px;height:28px}.ci.on i{background:var(--saffron);border-color:var(--saffron);color:var(--deep)}.ci.on{color:var(--link)}

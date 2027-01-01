@@ -5,7 +5,7 @@ const App = (() => {
 
   /* ---------- вид: 1 «Дорога», 2 «Карта», 3 «Плитки» ---------- */
   const LOOKS = { 1: 'Дорога', 2: 'Карта', 3: 'Плитки' }, BG = { 1: '#F3E9D6', 2: '#0B2A33', 3: '#F3FAF9' };
-  let look = +sp.get('vid') || 0; try { if (LOOKS[look]) localStorage.setItem('hg_look', look); else look = +localStorage.getItem('hg_look') || 1; } catch (e) { } if (!LOOKS[look]) look = 1;
+  let look = +sp.get('vid') || 0; try { if (LOOKS[look]) localStorage.setItem('hg_look', look); else look = +localStorage.getItem('hg_look') || 2; } catch (e) { } if (!LOOKS[look]) look = 2;
   document.documentElement.dataset.look = look; document.querySelector('meta[name=theme-color]').content = BG[look];
   const HOME = look === 2 ? 'karta' : 'put';
 
