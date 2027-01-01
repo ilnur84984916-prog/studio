@@ -20,6 +20,7 @@
       <div id="mestoStatus" role="status"></div>
     </div>
     <button id="gdeYa" class="gdeYa"><svg class="i" aria-hidden="true"><use href="#i-centr"/></svg>Где я</button>
+    <button id="halalKn" class="gdeYa"><svg class="i" aria-hidden="true"><use href="#i-eda"/></svg>Халяль</button>
     <button id="nastr" class="kn" aria-label="Настройки"><svg class="i"><use href="#i-nastr"/></svg></button>
   </header>
 
@@ -60,6 +61,7 @@
   <nav>
     <button data-v="vremya" class="on"><svg class="i"><use href="#i-chasy"/></svg>Время</button>
     <button data-v="kibla"><svg class="i"><use href="#i-kaaba"/></svg>Кааба</button>
+    <button data-halal><svg class="i"><use href="#i-eda"/></svg>Халяль</button>
   </nav>
 </div>
 
@@ -74,6 +76,16 @@
 </div><footer><div id="vozvratV"></div><button class="zakr" data-zakr>Закрыть</button></footer></div></dialog>
 
 <dialog id="dNastr" aria-labelledby="nastrZag"><div class="okno"><div class="list" id="nastrTelo"></div><footer><button class="zakr" data-zakr>Готово</button></footer></div></dialog>
+<dialog id="dHalal" aria-labelledby="halalZag"><div class="okno"><div class="list">
+  <h2 id="halalZag">Халяль рядом</h2>
+  <div class="halalGde" id="halalGde"></div>
+  <p class="predup">Отметки ставят посетители на открытой карте, сертификат не проверен. Уточните в заведении или в <a href="https://halalrt.ru/certificates/category/8/obshhestvennoe-pitanie/" target="_blank" rel="noopener">реестре ДУМ РТ</a>.</p>
+  <div class="seg" id="segHalal"><button data-h="eda" class="on">Поесть</button><button data-h="magazin">Магазины</button></div>
+  <div id="halalSpisok" aria-live="polite"></div>
+  <h3>Искать «халяль» на других картах</h3>
+  <div class="ssylki" id="halalEshe"></div>
+  <p class="melko">Данные: © участники OpenStreetMap</p>
+</div><footer><button class="zakr" data-zakr>Закрыть</button></footer></div></dialog>
 <dialog id="dImya" aria-labelledby="imyaZag"><form class="list" id="imyaForma">
   <h2 id="imyaZag">Переименовать место</h2>
   <label for="novoeImya">Название</label>
@@ -92,6 +104,7 @@
   <symbol id="i-centr" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2.5V6M12 18v3.500M2.500 12H6M18 12h3.500"/></symbol>
   <symbol id="i-solnce" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/></symbol>
   <symbol id="i-ulica" viewBox="0 0 24 24"><path d="M8 4L5 20M16 4l3 16M12 5v2.500M12 11v2.500M12 17v2.500"/></symbol>
+  <symbol id="i-eda" viewBox="0 0 24 24"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-2-3-5.500S15.500 3 17 3z"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-krest" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>

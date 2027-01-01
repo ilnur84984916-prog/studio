@@ -26,7 +26,7 @@ function рядом(lat, lon) {
 const имяРядом = (lat, lon) => { const г = рядом(lat, lon); return г && г.км < 6 ? г.имя : г && г.км < 60 ? 'Рядом: ' + г.имя : lat.toFixed(2) + ', ' + lon.toFixed(2); };
 function поставитьМесто(м, тихо) {
   С.где = { ...м, пояс: м.пояс || поясМеста(м) };
-  сохранить(); посчитать(); карта.место(!тихо);
+  сохранить(); посчитать(); карта.место(!тихо); халяль.место();
 }
 
 let слежу = null, имяОт = null, сеансGPS = 0, статусGPS = 'ищу';
@@ -45,7 +45,7 @@ function показатьМесто() {
   $('mestoIm').textContent = С.где.имя || 'Место';
   if (п.textContent !== статус) п.textContent = статус;
   $('gpsI').textContent = С.где.вид === 'gps' ? статус : 'Само найдёт место, пояс и время';
-  карта.подпись();
+  карта.подпись(); халяль.где();
 }
 function стопGPS() {
   сеансGPS++; имяОт = null;
@@ -197,11 +197,11 @@ function рисовать() {
   document.querySelectorAll('#segDen button').forEach((b) => b.classList.toggle('on', +b.dataset.d === деньВид));
   $('data').innerHTML = э(new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long' }).format(new Date(д.д0))) + '<br>' + э(хиджра(д.д0));
   const тах = [...д.тахаджуд].sort((a, b) => a - b);
-  const источник = методСейчас() === 'дум' ? 'таблица ДУМ РТ' : 'расчёт ' + д.метод.фаджр + '°';
+  const источник = методСейчас() === 'дум' ? 'расчёт ДУМ РТ' : 'расчёт ' + д.метод.фаджр + '°';
   const строки = [
     ['тахаджуд', 'Тахаджуд', 'за ' + С.н.тахаджуд.join(', ') + ' мин', тах[0], 'melk tah'],
     ['фаджр', 'Фаджр', источник + (д.лето.фаджр ? ', летнее правило' : ''), д.фаджр, 'melk'],
-    ['моё', 'Иртәнге', 'мой утренний, за ' + С.н.утро + ' мин до восхода', д.моё],
+    ['моё', 'Иртәнге', 'мой, за ' + С.н.утро + ' мин до восхода', д.моё],
     ['восход', 'Восход', 'конец утреннего', д.восход, 'melk'],
     ['зенит', 'Зенит', 'Зәвәл, солнце в высшей точке', д.зенит, 'melk'],
     ['зухр', 'Зухр', 'Өйлә, обеденный', д.зухр],
@@ -256,13 +256,28 @@ function дуга(д, t, с) {
   for (const x of [6, 12, 18]) svg += '<text x="' + X(местное(д.д0 + x * 3600e3)).toFixed(1) + '" y="72">' + x + ':00</text>';
   $('duga').innerHTML = svg;
 }
-let темаСейчас = '';
+// Темы: фон, карточка, выделенная кнопка, текст, вторичный текст, акцент (отсчёт), «идёт сейчас» — на день и на ночь.
+const ТЕМЫ = {
+  zoloto: { имя: 'Золото', den: ['#f4eee1', '#fffaf0', '#ece3d0', '#1b2a3d', '#556277', '#885909', '#086458'], noch: ['#0c1729', '#132238', '#1b2e49', '#f3ecdc', '#9eacc2', '#e6b85c', '#69ccbb'] },
+  myata: { имя: 'Мята', den: ['#f5faf7', '#e4f2eb', '#c0e3d3', '#102c24', '#3d5a50', '#005d4d', '#7a4a00'], noch: ['#091a16', '#122922', '#214337', '#eaf8f0', '#abc5b8', '#73e5bf', '#ffd27a'] },
+  grafit: { имя: 'Графит', den: ['#f4f4f4', '#e6e6e6', '#cdcdcd', '#151515', '#4b4b4b', '#333333', '#1a5f46'], noch: ['#000000', '#141414', '#292929', '#f5f5f5', '#b5b5b5', '#ffffff', '#7ee0b8'] },
+  terrakota: { имя: 'Терракота', den: ['#fff4ed', '#fce4d7', '#f4ccb8', '#321b15', '#62453d', '#8c3926', '#285a4a'], noch: ['#24120f', '#382019', '#532e23', '#fff1e9', '#d7b5a7', '#ffab87', '#a9dcbf'] },
+  siren: { имя: 'Сирень', den: ['#f7f1ff', '#eee3fa', '#dbcbf2', '#251735', '#544368', '#64308a', '#294e84'], noch: ['#171021', '#271a35', '#3b2751', '#f8efff', '#c8b6dc', '#d6acff', '#9acfff'] },
+};
+const смесь = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+function покрасить(цвет, и) {
+  const s = document.documentElement.style, [фон, карт, выд, т, втор, акц, сейчас] = ТЕМЫ[цвет][и], своя = цвет === 'zoloto';   // «Золото» — цвета из stil.css
+  const все = { fon: фон, fon2: карт, fon3: выд, t: т, t2: втор, vtor: втор, t3: смесь(втор, карт, 0.3), zol: акц, akcent: акц, pred: акц, zol2: смесь(акц, и === 'den' ? '#000000' : '#ffffff', 0.25), idet: сейчас, seychas: сейчас, lin: т + (и === 'den' ? '1c' : '18') };
+  for (const [k, v] of Object.entries(все)) if (своя) s.removeProperty('--' + k); else s.setProperty('--' + k, v);
+}
+let темаСейчас = '', цветСейчас = '';
 function тема(t, полюс) {
   const в = С.н.тема, сегодня = день(0);
   const светло = полюс ? полюс === 'не заходит' : t >= сегодня.восход && t < сегодня.магриб;
   const д = в === 'день' || (в !== 'ночь' && светло), и = д ? 'den' : 'noch';
-  if (и === темаСейчас) return; темаСейчас = и;
-  document.documentElement.dataset.tema = и; document.querySelector('meta[name=theme-color]').content = д ? '#f4eee1' : '#0c1729'; карта.тема();
+  const цвет = Object.hasOwn(ТЕМЫ, С.н.цвет) ? С.н.цвет : 'zoloto';
+  if (и === темаСейчас && цвет === цветСейчас) return; темаСейчас = и; цветСейчас = цвет; покрасить(цвет, и);
+  document.documentElement.dataset.tema = и; document.querySelector('meta[name=theme-color]').content = ТЕМЫ[цвет][и][0]; карта.тема();
 }
 
 // ---------- компас
@@ -349,30 +364,36 @@ const карта = (() => {
     const д = { type: 'Feature', geometry: { type: 'LineString', coordinates: Н.дуга(С.где, 120) } };
     if (м.getSource('kibla')) return м.getSource('kibla').setData(д);
     м.addSource('kibla', { type: 'geojson', data: д });
-    м.addLayer({ id: 'kibla0', type: 'line', source: 'kibla', layout: { 'line-cap': 'round' }, paint: { 'line-color': темаСейчас === 'den' ? '#fffaf0' : '#0c1729', 'line-width': 9, 'line-opacity': 0.7 } });
-    м.addLayer({ id: 'kibla1', type: 'line', source: 'kibla', layout: { 'line-cap': 'round' }, paint: { 'line-color': темаСейчас === 'den' ? '#b9770e' : '#e6b85c', 'line-width': 4.5 } });
+    м.addLayer({ id: 'kibla0', type: 'line', source: 'kibla', layout: { 'line-cap': 'round' }, paint: { 'line-color': ТЕМЫ[цветСейчас][темаСейчас][темаСейчас === 'den' ? 1 : 0], 'line-width': 9, 'line-opacity': 0.7 } });
+    м.addLayer({ id: 'kibla1', type: 'line', source: 'kibla', layout: { 'line-cap': 'round' }, paint: { 'line-color': цветСейчас === 'zoloto' && темаСейчас === 'den' ? '#b9770e' : ТЕМЫ[цветСейчас][темаСейчас][5], 'line-width': 4.5 } });
   }
-  const пустой = () => ({ version: 8, sources: {}, layers: [{ id: 'fon', type: 'background', paint: { 'background-color': темаСейчас === 'den' ? '#ece3d0' : '#132238' } }] });
+  const пустой = () => ({ version: 8, sources: {}, layers: [{ id: 'fon', type: 'background', paint: { 'background-color': ТЕМЫ[цветСейчас][темаСейчас][темаСейчас === 'den' ? 2 : 1] } }] });
+  function ночныеКраски() {
+    if (цветСейчас === 'zoloto') return { фон: '#101d31', дом: '#1a2a43', край: '#263a59', вода: '#0c3a55', парк: '#142f37', земля: '#13223a', улица: '#6c86b0', двор: '#4a6087', тропа: '#41557a', граница: '#2c3f60', кайма: '#0c1729', текст: '#efe7d5' };
+    const [ф, к, в, т, вт] = ТЕМЫ[цветСейчас].noch;
+    return { фон: смесь(ф, к, 0.4), дом: смесь(к, в, 0.45), край: смесь(в, вт, 0.12), вода: смесь('#0c3a55', ф, 0.35), парк: смесь('#17402f', ф, 0.5), земля: смесь(ф, к, 0.65), улица: смесь(вт, ф, 0.3), двор: смесь(вт, ф, 0.55), тропа: смесь(вт, ф, 0.65), граница: смесь(вт, ф, 0.75), кайма: ф, текст: т };
+  }
   // Названия улиц — по-русски, если есть; ночью дороги и подписи светлее, чем в готовом стиле: по ним и встают.
   function подправить(с) {
+    const Ц = ночныеКраски();
     for (const л of с.layers) {
       const L = л.layout || {}, имя = JSON.stringify(L['text-field'] || '');
       if (л.type === 'symbol' && /name/.test(имя)) L['text-field'] = ['coalesce', ['get', 'name:ru'], ['get', 'name'], ['get', 'name_en']];
       if (темаСейчас !== 'noch') continue;
-      if (л.type === 'symbol' && L['text-field']) л.paint = { ...(л.paint || {}), 'text-color': '#efe7d5', 'text-halo-color': '#0c1729', 'text-halo-width': 1.6 };
+      if (л.type === 'symbol' && L['text-field']) л.paint = { ...(л.paint || {}), 'text-color': Ц.текст, 'text-halo-color': Ц.кайма, 'text-halo-width': 1.6 };
       const слой = л['source-layer'] || '', P = л.paint = { ...(л.paint || {}) };
-      if (л.type === 'background') P['background-color'] = '#101d31';
+      if (л.type === 'background') P['background-color'] = Ц.фон;
       if (л.type === 'fill') {
         const дом = /building/.test(слой), вода = /water/.test(слой);
-        P['fill-color'] = вода ? '#0c3a55' : дом ? '#1a2a43' : /park|landcover/.test(л.id) ? '#142f37' : '#13223a';
-        if (дом) P['fill-outline-color'] = '#263a59';
+        P['fill-color'] = вода ? Ц.вода : дом ? Ц.дом : /park|landcover/.test(л.id) ? Ц.парк : Ц.земля;
+        if (дом) P['fill-outline-color'] = Ц.край;
       }
       if (л.type !== 'line') continue;
-      if (/water/.test(слой)) P['line-color'] = '#0c3a55';
+      if (/water/.test(слой)) P['line-color'] = Ц.вода;
       else if (/^(transportation|roads)$/.test(слой)) {
-        P['line-color'] = /case/.test(л.id) ? '#0c1729' : /path|rail|aeroway/.test(л.id) ? '#41557a' : /service/.test(л.id) ? '#4a6087' : '#6c86b0';
+        P['line-color'] = /case/.test(л.id) ? Ц.кайма : /path|rail|aeroway/.test(л.id) ? Ц.тропа : /service/.test(л.id) ? Ц.двор : Ц.улица;
         if (!/path|rail/.test(л.id)) P['line-opacity'] = 1;
-      } else P['line-color'] = '#2c3f60';
+      } else P['line-color'] = Ц.граница;
     }
     return с;
   }
@@ -517,14 +538,15 @@ function выбратьМесто(x) {
 function окноНастроек() {
   const н = С.н, поле = (имя, под, тело, кл = '') => '<label class="pole ' + кл + '"><span>' + имя + (под ? '<i>' + под + '</i>' : '') + '</span>' + тело + '</label>';
   const выбор = (k, сп) => '<select data-n="' + k + '">' + сп.map(([v, т]) => '<option value="' + v + '"' + (String(н[k]) === String(v) ? ' selected' : '') + '>' + т + '</option>').join('') + '</select>';
-  $('nastrTelo').innerHTML = '<h2 id="nastrZag">Настройки</h2>'
+  $('nastrTelo').innerHTML = '<h2 id="nastrZag">Настройки</h2><div class="temy" role="radiogroup" aria-label="Тема">'
+    + Object.entries(ТЕМЫ).map(([k, т]) => '<button type="button" role="radio" aria-checked="' + (k === цветСейчас) + '" data-cvet="' + k + '" style="--d:' + т.den[1] + ';--n:' + т.noch[0] + ';--da:' + т.den[5] + ';--na:' + т.noch[5] + '"><span aria-hidden="true"></span>' + т.имя + '</button>').join('') + '</div>'
+    + поле('День и ночь', 'когда светлый вид, когда тёмный', выбор('тема', [['авто', 'По солнцу'], ['день', 'Светлый'], ['ночь', 'Тёмный']]))
     + поле('Мой утренний', 'минут до восхода <strong id="itogUtro"></strong>', '<input type="number" data-n="утро" min="20" max="180" value="' + э(н.утро) + '">')
     + поле('Тахаджуд', 'минут до моего утреннего <strong id="itogTah"></strong>', '<input type="text" data-n="тахаджуд" value="' + э(н.тахаджуд.join(', ')) + '">')
     + поле('Метод', 'авто: Россия — ДУМ РТ, Грузия — 18°/17°', выбор('метод', [['авто', 'Сам'], ...Object.entries(НАЗВАНИЯ)]), 'metodPole')
     + поле('Аср', '', выбор('кратность', [[2, 'Ханафи'], [1, 'Одна тень']]))
     + поле('Учитывать высоту', 'в горах восход раньше, закат позже; таблица ДУМ РТ высоту не учитывает', '<input type="checkbox" data-n="высота"' + (н.высота ? ' checked' : '') + '>')
     + поле('Дата по хиджре', 'сдвиг, если у муфтията другой день', выбор('хиджра', [[-1, '−1 день'], [0, 'как есть'], [1, '+1 день']]))
-    + поле('Вид', '', выбор('тема', [['авто', 'По солнцу'], ['день', 'Светлый'], ['ночь', 'Тёмный']]))
     + '<h3 id="poprZag"></h3><div class="popr" id="poprPolya"></div>';
   итогиНастроек();
 }
@@ -580,6 +602,90 @@ function показать(v) {
   неГаснуть();
 }
 const слойКарты = () => показать('vremya');
+
+// ---------- халяль рядом: отметки участников OpenStreetMap (Overpass, без ключа); последнее найденное — в памяти телефона
+const халяль = (() => {
+  const КЛ = 'namaz-halal', ШАГИ = [10, 40, 120], СЕРВЕРЫ = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+  const ЕДА = { restaurant: 'ресторан', cafe: 'кафе', fast_food: 'быстрая еда', food_court: 'фудкорт', canteen: 'столовая', ice_cream: 'мороженое' };
+  const ЛАВКА = { supermarket: 'супермаркет', convenience: 'продукты', butcher: 'мясная лавка', bakery: 'пекарня', confectionery: 'кондитерская', pastry: 'кондитерская', deli: 'кулинария' };
+  const ДНИ = { Mo: 'пн', Tu: 'вт', We: 'ср', Th: 'чт', Fr: 'пт', Sa: 'сб', Su: 'вс', PH: 'праздники', off: 'выходной', closed: 'закрыто' };
+  let запас = null, вид = 'eda', ищу = 0, сбой = false, номер = 0;
+  try { const x = JSON.parse(localStorage.getItem(КЛ) || 'null'); if (x && Array.isArray(x.места) && Number.isFinite(x.lat)) запас = x; } catch (e) { /* памяти нет — найдём заново */ }
+  const открыто = () => $('dHalal').open, близко = () => запас && Н.километры(запас, С.где) < 3;
+  const путь = (км) => (км < 1 ? Math.max(10, Math.round(км * 100) * 10) + ' м' : (км < 10 ? км.toFixed(1).replace('.', ',') : Math.round(км)) + ' км');
+  const часыРаботы = (s) => (s === '24/7' ? 'круглосуточно' : s.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off|closed)\b/g, (x) => ДНИ[x]).replace(/;\s*/g, '; ').replace(/,(?=\S)/g, ', '));
+  // Имя должно читаться: русское, латиница, иначе грузинское — русскими буквами; как на вывеске — внутри карточки.
+  const ГРУЗ = Object.fromEntries([...'აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰ'].map((x, i) => [x, 'а б г д е в з т и к л м н о п ж р с т у п к г к ш ч ц дз ц ч х дж х'.split(' ')[i]]));
+  const читается = (s) => s && /[a-zа-яё]/i.test(s) ? s : '', русскими = (s) => { const р = [...s].map((x) => ГРУЗ[x] ?? x).join(''); return р === s ? s : р.replace(/(^|\s)\S/g, (x) => x.toUpperCase()); };
+  const имяМеста = (т) => т['name:ru'] || читается(т.name) || т['name:en'] || т.int_name || читается(т.brand) || (т.name ? русскими(т.name) : 'Без названия');
+  function разобрать(эл) {
+    const out = [];
+    for (const x of эл) {
+      const т = x.tags || {}, lat = x.lat ?? x.center?.lat, lon = x.lon ?? x.center?.lon, вид = ЕДА[т.amenity] ? 'eda' : т.shop ? 'magazin' : '';
+      if (!вид || !Number.isFinite(lat) || !Number.isFinite(lon) || /^(closed|off)$/.test(т.opening_hours || '')) continue;
+      const м = { ид: x.type[0] + x.id, вид, имя: имяМеста(т), вывеска: т.name && !читается(т.name) ? т.name : undefined, что: ЕДА[т.amenity] || ЛАВКА[т.shop] || 'магазин', lat, lon, только: т['diet:halal'] === 'only' || undefined,
+        адрес: [т['addr:city'], т['addr:street'], т['addr:housenumber']].filter(Boolean).join(', ') || undefined, часы: т.opening_hours, тел: (т.phone || т['contact:phone'] || т['contact:mobile'] || '').split(';')[0].trim() || undefined };
+      if (!out.some((y) => y.имя === м.имя && Н.километры(y, м) < 0.05)) out.push(м);
+    }
+    return out;
+  }
+  async function спросить(км) {
+    const г = запрос, q = (т) => 'nwr(around:' + км * 1000 + ',' + г.lat + ',' + г.lon + ')' + т + ';', тело = new URLSearchParams({ data: '[out:json][timeout:15];(' + q('["diet:halal"~"^(yes|only)$"]') + q('["cuisine"~"(^|;)halal"]') + ');out center tags;' });
+    const один = async (u) => {
+      const c = new AbortController(), т = setTimeout(() => c.abort(), 16000);
+      try { const о = await fetch(u, { method: 'POST', body: тело, signal: c.signal }); if (!о.ok) throw new Error(о.status); const д = await о.json(); if (!Array.isArray(д.elements) || (д.remark && !д.elements.length)) throw new Error('не ответил'); return разобрать(д.elements); } finally { clearTimeout(т); }
+    };
+    // Второй сервер — если первый отказал или молчит 5 секунд. Оба заняты — один повтор через 4 секунды.
+    const ход = () => { let есть = false; const а = один(СЕРВЕРЫ[0]).then((x) => { есть = true; return x; }); return Promise.any([а, Promise.race([а.catch(() => {}), пауза(5000)]).then(() => { if (есть) throw new Error('уже есть'); return один(СЕРВЕРЫ[1]); })]); };
+    try { return await ход(); } catch (e) { if (navigator.onLine === false) throw e; await пауза(4000); return ход(); }
+  }
+  const пауза = (мс) => new Promise((г) => setTimeout(г, мс));
+  let запрос = null;
+  async function найти(км) {
+    const мой = ++номер; запрос = { lat: +С.где.lat.toFixed(3), lon: +С.где.lon.toFixed(3) }; сбой = false;      // место округляем до 100 м
+    for (;;) {
+      ищу = км; показать();
+      let места; try { места = await спросить(км); } catch (e) { if (мой === номер) { ищу = 0; сбой = navigator.onLine === false ? 'сеть' : 'занят'; показать(); } return; }
+      if (мой !== номер) return;
+      запас = { ...запрос, км, когда: теперь(), места };
+      try { localStorage.setItem(КЛ, JSON.stringify(запас)); } catch (e) { /* не поместилось — обойдёмся */ }
+      if (км < 40 && !места.some((м) => м.вид === 'eda')) { км = 40; continue; }
+      ищу = 0; return показать();
+    }
+  }
+  function где() {
+    if (!открыто()) return;
+    const г = С.где, свежо = г.вид === 'gps' && статусGPS === 'нашёл';
+    $('halalGde').innerHTML = '<span>' + (свежо ? 'От вас: ' : г.вид === 'gps' && статусGPS === 'ищу' ? 'Ищу вас, пока от места: ' : 'От точки: ') + '<strong>' + э(г.имя) + '</strong></span>' + (свежо ? '' : '<button class="glavn" data-gde>Где я</button>');
+    const т = г.lon.toFixed(4) + ',' + г.lat.toFixed(4), ссылка = (u, имя) => '<a href="' + u + '" target="_blank" rel="noopener">' + имя + '</a>', слово = encodeURIComponent('халяль');
+    $('halalEshe').innerHTML = ссылка('https://yandex.ru/maps/?text=' + слово + '&ll=' + т + '&z=13', 'Яндекс Карты') + (Н.методПоПоясу(пояс) === 'дум' ? ссылка('https://2gis.ru/search/' + слово + '?m=' + т + '/13', '2ГИС') : '') + ссылка('https://www.google.com/maps/search/halal/@' + г.lat.toFixed(4) + ',' + г.lon.toFixed(4) + ',13z', 'Google Карты');
+  }
+  function строка(м) {
+    const тел = (м.тел || '').replace(/[^\d+]/g, '');
+    return '<details class="stroka hm" data-hm="' + э(м.ид) + '"><summary><b>' + э(м.имя) + '</b><i>' + э(м.что) + ' · ' + путь(м.пути) + (м.только ? ' · только халяль' : '') + '</i></summary><div>'
+      + [м.вывеска && 'На вывеске: ' + э(м.вывеска), м.адрес && э(м.адрес), м.часы && 'Часы: ' + э(часыРаботы(м.часы)), тел && 'Телефон: <a href="tel:' + тел + '">' + э(м.тел) + '</a>'].filter(Boolean).map((x) => '<p>' + x + '</p>').join('')
+      + '<a class="glavn" target="_blank" rel="noopener" href="https://yandex.ru/maps/?rtext=~' + м.lat + ',' + м.lon + '&rtt=auto">Маршрут</a></div></details>';
+  }
+  function показать() {
+    if (!открыто()) return;
+    где();
+    const есть = близко(), все = есть ? запас.места.map((м) => ({ ...м, пути: Н.километры(С.где, м) })).sort((a, b) => a.пути - b.пути) : [], ряд = все.filter((м) => м.вид === вид).slice(0, 60);
+    for (const b of $('segHalal').children) { const n = все.filter((м) => м.вид === b.dataset.h).length; b.classList.toggle('on', b.dataset.h === вид); b.textContent = (b.dataset.h === 'eda' ? 'Поесть' : 'Магазины') + (есть ? ' ' + n : ''); }
+    const дата = есть ? new Intl.DateTimeFormat('ru-RU', { timeZone: пояс, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(запас.когда) : '';
+    const дальше = есть ? ШАГИ.find((x) => x > запас.км) : 0;
+    const h = (ищу ? '<p class="melko">Ищу в ' + ищу + ' км…</p>' : сбой ? '<p class="melko">' + (есть ? (сбой === 'сеть' ? 'Нет связи.' : 'Открытая карта сейчас не отвечает.') + ' Показываю найденное ' + дата + '.' : сбой === 'сеть' ? 'Не получилось: для поиска нужна сеть.' : 'Открытая карта сейчас не отвечает. Попробуйте через минуту или поищите по картам ниже.') + ' <button class="ssylka" data-esche="' + (есть ? запас.км : ШАГИ[0]) + '">Повторить</button></p>' : '')
+      + ряд.map(строка).join('') + (есть && !ищу && !ряд.length ? '<p class="melko">В ' + запас.км + ' км на открытой карте отметок нет. Это не значит, что мест нет: поищите по картам ниже.</p>' : '')
+      + (дальше && !ищу && !сбой ? '<button class="zakr" data-esche="' + дальше + '">Искать дальше, до ' + дальше + ' км</button>' : '');
+    const п = $('halalSpisok'); if (п.dataset.h === h) return;
+    const развёрнуты = new Set([...п.querySelectorAll('details[open]')].map((x) => x.dataset.hm));
+    п.innerHTML = h; п.dataset.h = h; п.querySelectorAll('details').forEach((x) => { x.open = развёрнуты.has(x.dataset.hm); });
+  }
+  const начать = () => { if (!близко()) найти(ШАГИ[0]); else if (теперь() - запас.когда > 864e5) найти(запас.км); else показать(); };
+  $('segHalal').onclick = (e) => { const b = e.target.closest('button'); if (b) { вид = b.dataset.h; показать(); } };
+  $('dHalal').addEventListener('click', (e) => { const b = e.target.closest('[data-esche]'); if (b) найти(+b.dataset.esche); if (e.target.closest('[data-gde]')) gpsВкл(true); });
+  return { где, место() { if (открыто()) { if (близко()) показать(); else начать(); } }, открыть() { сбой = false; $('dHalal').showModal(); назад.войти(слойОкна($('dHalal'))); начать(); } };
+})();
+$('halalKn').onclick = () => халяль.открыть();
 
 // ---------- нажатия
 let найдено = [], номерПоиска = 0, запросПоиска = '', сетевыеМеста = [], поискИдёт = false, нетСвязи = false;
@@ -654,13 +760,18 @@ function проверитьПоле() {
   const поле = document.activeElement;
   if (поле.matches('#nastrTelo input[type=number],#nastrTelo input[type=text]')) вводНастроек(поле, true);
 }
+$('nastrTelo').onclick = (e) => {
+  const b = e.target.closest('[data-cvet]'); if (!b) return;
+  С.н.цвет = b.dataset.cvet; сохранить(); рисовать();
+  $('nastrTelo').querySelectorAll('[data-cvet]').forEach((x) => x.setAttribute('aria-checked', x === b));
+};
 $('nastrTelo').oninput = (e) => вводНастроек(e.target, false);
 $('nastrTelo').onchange = (e) => вводНастроек(e.target, true);
 $('segDen').onclick = (e) => { const b = e.target.closest('button'); if (b) { деньВид = +b.dataset.d; деньСам = false; рисовать(); } };
 $('segKarta').onclick = (e) => { const b = e.target.closest('button'); if (b) карта.режим(b.dataset.r); };
 $('kniz').onclick = (e) => { if (e.target.closest('[data-gde]')) gpsВкл(true); if (e.target.closest('[data-kompas]')) компас.включить().then(() => карта.подпись()); };
 $('kPlus').onclick = () => карта.зум(1); $('kMinus').onclick = () => карта.зум(-1); $('kCentr').onclick = () => карта.домой();
-document.querySelector('nav').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; показать(b.dataset.v); if (b.dataset.v === 'kibla') назад.войти(слойКарты); else назад.выйти(слойКарты); };
+document.querySelector('nav').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-halal')) return халяль.открыть(); показать(b.dataset.v); if (b.dataset.v === 'kibla') назад.войти(слойКарты); else назад.выйти(слойКарты); };
 
 // ---------- ход времени
 let минута = 0;
