@@ -8,27 +8,34 @@ const Karta = (() => {
   function webgl() { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } }
   let libs = null; // библиотека большая: на обе карты загружаем один раз
   const gllib = () => libs = libs || (async () => { load('link', { rel: 'stylesheet', href: here + 'lib/maplibre-gl.css' }); await load('script', { src: here + 'lib/maplibre-gl.js' }); await load('script', { src: here + 'lib/leaflet-maplibre-gl.js' }); })();
-  async function russian(map, raster) {
+  /* тёмная карта — в цвет приложения: синяя вода, зелёная суша, светлые подписи */
+  const tint = l => { const s = l['source-layer'], p = l.paint = l.paint || {};
+    if (l.type === 'background') p['background-color'] = '#0F343F';
+    else if (l.type === 'fill' && !p['fill-pattern']) { p['fill-color'] = s === 'water' ? '#0C4F74' : s === 'building' ? '#184753' : s === 'transportation' ? '#2B6373' : '#14463F'; delete p['fill-outline-color']; }
+    else if (l.type === 'line') p['line-color'] = s === 'waterway' ? '#0C4F74' : s === 'boundary' ? '#56808C' : '#33707F';
+    else if (l.type === 'symbol') { p['text-color'] = '#CFDEE1'; p['text-halo-color'] = '#0B2A33'; p['text-halo-width'] = 1.2; if (l.layout) l.layout['text-transform'] = 'none'; } };
+  async function russian(map, raster, dark) {
     if (!webgl() || !navigator.onLine || (navigator.connection && navigator.connection.saveData)) return;
     try {
-      const r = await fetch('https://tiles.openfreemap.org/styles/liberty', { signal: AbortSignal.timeout(9000) });
+      const r = await fetch('https://tiles.openfreemap.org/styles/' + (dark ? 'dark' : 'liberty'), { signal: AbortSignal.timeout(9000) });
       if (!r.ok) return;
       const style = await r.json();
-      style.layers.forEach(l => { const t = l.layout && l.layout['text-field']; if (t && /name/.test(JSON.stringify(t))) l.layout['text-field'] = RU; });
+      style.layers.forEach(l => { const t = l.layout && l.layout['text-field']; if (t && /name/.test(JSON.stringify(t))) l.layout['text-field'] = RU; if (dark) tint(l); });
       await gllib();
       const gl = L.maplibreGL({ style, interactive: false, attributionControl: false }).addTo(map);
       const m = gl.getMaplibreMap(); let ready = false;
       const back = () => { if (!ready) { ready = true; map.removeLayer(gl); } };
-      m.once('idle', () => { if (ready) return; ready = true; map.removeLayer(raster); map.attributionControl.addAttribution('OpenFreeMap © OpenMapTiles © OpenStreetMap'); map.getContainer().dataset.karta = 'ru'; });
+      m.once('load', () => { if (ready) return; ready = true; map.removeLayer(raster); map.attributionControl.addAttribution('OpenFreeMap © OpenMapTiles © OpenStreetMap'); map.getContainer().dataset.karta = 'ru'; });
       setTimeout(back, 20000);
     } catch (e) { libs = null; /* остаётся обычная карта */ }
   }
-  function make(id, center, zoom) {
-    const map = L.map(id, { zoomControl: false, tap: false }).setView(center, zoom);
+  function make(id, center, zoom, snap = 1) {
+    const dark = document.documentElement.dataset.look === '2';
+    const map = L.map(id, { zoomControl: false, tap: false, maxZoom: 19, zoomSnap: snap }).setView(center, zoom);
     map.attributionControl.setPrefix(false);
     L.control.zoom({ position: 'bottomright', zoomInTitle: 'Ближе', zoomOutTitle: 'Дальше' }).addTo(map);
-    const raster = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, crossOrigin: true, attribution: '© OpenStreetMap' }).addTo(map);
-    setTimeout(() => russian(map, raster), 600);
+    const raster = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, crossOrigin: true, className: dark ? 'darkt' : '', attribution: '© OpenStreetMap' }).addTo(map);
+    setTimeout(() => russian(map, raster, dark), 50);
     return map;
   }
   /* Навигатор: на Android — сразу приложение, нет его — Яндекс Карты в браузере */
@@ -48,7 +55,7 @@ const Karta = (() => {
     try { await navigator.clipboard.writeText(text + '\n' + url); toast('Скопировано — вставьте в сообщение'); } catch (e) { prompt('Скопируйте:', text + ' ' + url); }
   }
   /* «Установить»: Chrome сам говорит, когда страницу можно поставить как приложение */
-  function install(btn) {
+  function install(btns) { const btn = { set hidden(v) { btns.forEach(b => { b.hidden = v; }); }, set onclick(f) { btns.forEach(b => { b.onclick = f; }); } };
     let ev; if (matchMedia('(display-mode: standalone)').matches) return;
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; btn.hidden = false; });
     addEventListener('appinstalled', () => { btn.hidden = true; });

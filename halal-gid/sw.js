@@ -1,8 +1,8 @@
 /* Работа без интернета: страницы — сначала из сети (чтобы приходили обновления), библиотеки и шрифты — из памяти телефона,
    карта — те кусочки, что уже смотрели (до 600). */
-const V = 'halal-1', MAPS = 'karta-1';
-const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'gid.js', 'doroga.js', 'izbrannoe.js', 'marshrut.js', 'karta.js', 'chasy.js', 'mesta.js', 'manifest.json', 'icons/icon-192.png', 'fonts/gid.css', 'lib/leaflet.js', 'lib/leaflet.css', 'lib/cluster.js', 'lib/cluster.css',
-  'fonts/Manrope-cyrillic.woff2', 'fonts/Manrope-latin.woff2', 'fonts/Manrope-latin-ext.woff2', 'fonts/Unbounded-cyrillic.woff2', 'fonts/Unbounded-latin.woff2'];
+const V = 'halal-2', MAPS = 'karta-1';
+const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'gid.js', 'doroga.js', 'izbrannoe.js', 'put.js', 'goroda.js', 'marshrut.js', 'karta.js', 'chasy.js', 'mesta.js', 'manifest.json', 'icons/icon-192.png', 'fonts/gid.css', 'lib/leaflet.js', 'lib/leaflet.css', 'lib/cluster.js', 'lib/cluster.css',
+  'lib/maplibre-gl.js', 'lib/maplibre-gl.css', 'lib/leaflet-maplibre-gl.js', 'fonts/Manrope-cyrillic.woff2', 'fonts/Manrope-latin.woff2', 'fonts/Manrope-latin-ext.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => { }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (/^(halal|gid|karta|safar)-/.test(k) && k !== V && k !== MAPS) await caches.delete(k); await clients.claim(); })()));
 const put = async (name, req, res) => { if (res && res.ok) { const c = await caches.open(name); await c.put(req, res.clone()); } return res; };
@@ -18,6 +18,6 @@ self.addEventListener('fetch', e => {
   if (/\/(lib|fonts|icons)\//.test(u.pathname)) { e.respondWith(caches.match(r).then(c => c || fetch(r).then(x => put(V, r, x)))); return; }
   e.respondWith((async () => {
     const old = () => caches.match(r, { ignoreSearch: true });
-    try { return await put(V, r, await fetch(r, { signal: AbortSignal.timeout(6000) })); } catch (x) { return (await old()) || Response.error(); }
+    try { return await put(V, r, await fetch(r, { cache: 'no-cache', signal: AbortSignal.timeout(6000) }) /* GitHub разрешает держать файлы 10 минут — сверяемся всегда, чтобы не смешать старое с новым */); } catch (x) { return (await old()) || Response.error(); }
   })());
 });

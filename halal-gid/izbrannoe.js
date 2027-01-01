@@ -6,11 +6,11 @@
     const g = Mesta.favs(), r = Doroga.favs(); $('favN').textContent = word(g.length + r.length);
     $('favs').innerHTML = g.map(p => { const s = Mesta.state(p); return `<div class="row" data-i="${p.i}"><button class="rb" data-open><span class="ico${p.top ? ' star' : ''}">${p.em}</span><span class="rt"><b>${esc(p.n)}</b><small>${esc(p.c)}${s ? ' · ' + s : ''}</small><span class="tags">${Mesta.rate(p)}${Mesta.halal(p)}${Mesta.far(p)}</span></span></button>${Mesta.heart(p)}</div>`; }).join('')
       + r.map(p => `<div class="row" data-id="${esc(p.id)}"><button class="rb" data-open><span class="ico">${Doroga.EMO[p.cat]}</span><span class="rt"><b>${esc(p.name)}</b><small>${esc(p.addr || 'с дороги')}</small><span class="tags">${Doroga.badge(p)}</span></span></button>${Doroga.heart(p)}</div>`).join('')
-      || '<div class="empty"><b>Пока пусто</b>Нажмите ♡ на карточке в «Местах» или на точке в дороге — она появится здесь.</div>';
+      || '<div class="empty"><b>Пока пусто</b>Нажмите ♡ на карточке любого места — она появится здесь.</div>';
   }
   function routes() {
     $('favR').innerHTML = Doroga.routes().map((r, i) => `<div class="row"><button class="rb" data-r="${i}"><span class="ico">🚗</span><span class="rt"><b>${esc(Doroga.title(r))}</b></span></button><button class="fav was${r.pin ? ' on' : ''}" data-p="${i}" aria-label="${r.pin ? 'Открепить' : 'Закрепить'} маршрут" aria-pressed="${!!r.pin}">${r.pin ? '★' : '☆'}</button><button class="fav del" data-d="${i}" aria-label="Убрать маршрут">✕</button></div>`).join('')
-      || '<div class="empty"><b>Маршрутов ещё нет</b>Постройте маршрут в разделе «В дорогу» — он сохранится сам.</div>';
+      || '<div class="empty"><b>Маршрутов ещё нет</b>Постройте маршрут в разделе «Вдоль дороги» — он сохранится сам.</div>';
   }
   $('favs').onclick = e => {
     const row = e.target.closest('.row'); if (!row) return;
