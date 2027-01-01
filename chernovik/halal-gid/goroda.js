@@ -108,7 +108,7 @@ const BAZA=[
 {"id":"o48.7538344.48434","g":"volgograd","cat":"hotel","name":"Frant Hotel Palace","lat":48.7538324,"lon":44.4843391,"addr":"улица Землячки, 40","phone":"+7 (8442) 26-50-92","web":"http://franthotel.ru/str/op/12"},
 {"id":"o48.7821444.46199","g":"volgograd","cat":"hotel","name":"Замок","lat":48.7821365,"lon":44.4619929,"web":"https://frantel-zamok.ru/","st":3},
 {"id":"o48.7959344.58968","g":"volgograd","cat":"hotel","name":"Гранат","lat":48.7959291,"lon":44.5896839,"addr":"улица Ополченская, 35Б","phone":"+7 927 539 00 90","web":"https://otel-granat.clients.site/"},
-{"id":"o48.6849144.47798","g":"volgograd","cat":"hotel","name":"SQ","lat":48.684914,"lon":44.4779829,"addr":"Рабоче-Крестьянская улица, 52А","web":"http://sq-34.ru/"},
+{"id":"o48.6849144.47798-hotel","g":"volgograd","cat":"hotel","name":"SQ","lat":48.684914,"lon":44.4779829,"addr":"Рабоче-Крестьянская улица, 52А","web":"http://sq-34.ru/"},
 {"id":"n530809435","g":"volgograd","cat":"fuel","name":"Лукойл","net":"luk","lat":48.7307008,"lon":44.5238774,"hours":"24/7"},
 {"id":"n1721722173","g":"volgograd","cat":"fuel","name":"Роснефть","net":"ros","lat":48.7481603,"lon":44.5259038,"addr":"улица Рокоссовского, 175","hours":"24/7"},
 {"id":"n1345992465","g":"volgograd","cat":"fuel","name":"Роснефть","net":"ros","lat":48.6618155,"lon":44.4494393},

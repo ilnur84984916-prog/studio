@@ -80,11 +80,11 @@ const Put = (() => {
     const i = stops.indexOf(cur), prev = CITY[CITY.indexOf(cur) - 1], tile = (k, t, ic, x = '') => `<button class="tile" data-tile="${k}">${icon(ic)}<b>${t}</b><small>${x}</small></button>`, n = k => cnt(cur.id, k) || 'пока нет';
     $('home').innerHTML = look === 3 ? `<div class="hero3"><small>Следующая остановка</small><b>${cur.n}</b><span>${cur.km} км от Казани · ${String(cur.h).replace('.', ',')} ч от ${prev.border ? 'границы' : 'прошлой'}${cur.night ? ' · ночёвка' : ''}</span>
         <div class="way"><button data-step="-1" aria-label="Предыдущий город"${i ? '' : ' disabled'}>‹</button><div class="bar"><u style="width:${Math.round(cur.km / PUT.km * 100)}%"></u></div><button data-step="1" aria-label="Следующий город"${i < stops.length - 1 ? '' : ' disabled'}>›</button></div>
-        <button class="geo" data-geo>📍 Где я сейчас</button></div>
+        <button class="geo" data-geo>${icon('geo')}Где я сейчас</button></div>
       <div class="tiles">${tile('cafe', 'Поесть', 'eat', n('cafe'))}${tile('hotel', 'Ночлег', 'bed', n('hotel'))}${tile('fuel', 'Заправка', 'fuel', n('fuel'))}${tile('mosque', 'Мечеть', 'mosque', n('mosque'))}${tile('shop', 'Магазин', 'basket', n('shop'))}${tile('gid', 'Грузия', 'land', 'гид: 93 места')}</div>
       <button class="wide1" data-go="put2">${icon('route')}Весь путь: 13 городов</button><button class="wide1" data-go="doroga">${icon('car')}Искать вдоль дороги</button>`
       : `<div class="sumr"><b>Казань → Батуми</b><span>${PUT.km.toLocaleString('ru')} км · ≈${PUT.h} ч за рулём без пробок и границы</span></div>
-      <div class="two2">${look === 1 ? `<button class="wide1" data-go="karta">${icon('map')}Карта</button>` : ''}<button class="wide1" data-go="doroga">${icon('car')}Вдоль дороги</button></div>
+      <div class="two2"><button class="wide1" data-go="karta">${icon('map')}Карта</button><button class="wide1" data-go="doroga">${icon('car')}Вдоль дороги</button><button class="wide1" data-go="mesta">${icon('land')}Аджария</button></div>
       <div class="tl">${CITY.map(line).join('')}</div>`;
   }
   const allWay = () => App.sheet(`<div class="shead"><h3>Казань → Батуми</h3><button class="close" data-x aria-label="Закрыть">✕</button></div><div class="tl">${CITY.map(line).join('')}</div>`, s => { s.onclick = pathClick; });
@@ -132,29 +132,42 @@ const Put = (() => {
   /* ---------- карта пути ---------- */
   let map = null, layer, wait = null, free = false;
   function init() {
-    map = Karta.make('kmap', cur.c, 6, look === 2);
+    map = Karta.make('kmap', cur.c, 6, .25);
     L.polyline(PUT.line, { color: look === 2 ? '#0B2A33' : '#fff', weight: 9, opacity: .9, interactive: false }).addTo(map); L.polyline(PUT.line, { color: '#F0922B', weight: 5, interactive: false }).addTo(map);
     layer = L.markerClusterGroup({ maxClusterRadius: 44, showCoverageOnHover: false, disableClusteringAtZoom: 15, spiderfyOnMaxZoom: false, iconCreateFunction: c => L.divIcon({ className: '', html: `<div class="clu">${c.getChildCount()}</div>`, iconSize: [40, 40] }) }).addTo(map);
-    stops.forEach(c => L.marker(c.c, { zIndexOffset: 500, icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="cpin">${c.n}</div>` }) }).on('click', () => { setCity(c.id); show(c.c, 12); }).addTo(map));
-    map.on('zoomend', zoomed).on('moveend', () => { if (map.getZoom() >= 9) { free = true; near1(); } }); zoomed(); map.fitBounds(L.latLngBounds(PUT.line), { padding: [20, 20], animate: false });
+    CITY.filter(c => !c.border).forEach(c => { const m = L.marker(c.c, { zIndexOffset: 500, interactive: !c.start, icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="cpin"><i></i><b>${c.n}</b></div>` }) }).addTo(map); if (!c.start) m.on('click', () => { setCity(c.id); show(c.c, 12); }); names.push([c, m]); });
+    map.on('zoomend', zoomed).on('moveend', () => { if (map.getZoom() >= 9) { free = true; near1(); } }); zoomed(); whole();
   }
-  const zoomed = () => { const far = map.getZoom() < 9; map.getContainer().classList.toggle('farz', far); if (far) { if (map.hasLayer(layer)) map.removeLayer(layer); free = false; } else if (!map.hasLayer(layer)) map.addLayer(layer); };
+  /* видимая часть карты: между кнопками сверху и листом (на компьютере — справа от него) */
+  function seen() { const k = $('ksheet').getBoundingClientRect(), pc = innerWidth >= 900, top = $('kcat').parentNode.offsetHeight, l = pc ? k.right : 0, b = pc ? innerHeight : k.top; return { l, top, b, x: (l + innerWidth) / 2, y: (top + b) / 2 }; }
+  function whole() { const s = seen(); map.fitBounds(L.latLngBounds(PUT.line), { paddingTopLeft: [s.l + 24, s.top + 22], paddingBottomRight: [70, innerHeight - s.b + 26], animate: false }); labels(); }
+  /* названия городов не налезают друг на друга: пробуем справа, слева, сверху, снизу; тесно — остаётся точка */
+  const names = [];
+  function labels() {
+    const at = names.map(([c, m]) => { const q = map.latLngToContainerPoint(c.c); return { c, q, e: m.getElement().firstChild }; }), busy = at.map(a => [a.q.x - 8, a.q.y - 8, a.q.x + 8, a.q.y + 8]), rank = c => c === cur ? 0 : c.start || c.id === 'batumi' ? 1 : c.night ? 2 : 3;
+    at.sort((a, b) => rank(a.c) - rank(b.c)).forEach(({ c, q, e }) => {
+      const t = e.lastChild; t.style.display = ''; e.classList.toggle('on', c === cur); const w = t.offsetWidth, h = t.offsetHeight;
+      const ok = [[11, -h / 2], [-11 - w, -h / 2], [-w / 2, -11 - h], [-w / 2, 11]].find(([x, y]) => { const r = [q.x + x, q.y + y, q.x + x + w, q.y + y + h]; return r[0] > 2 && r[2] < innerWidth - 2 && !busy.some(k => r[0] < k[2] + 1 && r[2] > k[0] - 1 && r[1] < k[3] + 1 && r[3] > k[1] - 1) && busy.push(r); });
+      if (ok) { t.style.left = ok[0] + 'px'; t.style.top = ok[1] + 'px'; } else t.style.display = 'none';
+    });
+  }
+  const zoomed = () => { const far = map.getZoom() < 9; map.getContainer().classList.toggle('farz', far); if (far) { if (map.hasLayer(layer)) map.removeLayer(layer); free = false; labels(); } else if (!map.hasLayer(layer)) map.addLayer(layer); };
   const col = p => p.hal === 'y' ? '#157A51' : p.hal === 'q' ? '#F0A93C' : p.cat === 'hotel' ? '#3B5BA9' : p.cat === 'fuel' ? '#7A4B12' : '#0B3A44';
-  function pins() { layer.clearLayers(); layer.addLayers(LIST.filter(p => p.cat === cat).map(p => L.marker([p.lat, p.lon], { title: p.name, icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="pin" style="--c:${col(p)};--f:${p.hal === 'q' ? '#06242B' : '#fff'}">${p.em || CATS[p.cat][2]}${p.rat ? ' ' + String(p.rat[0][1]).replace('.', ',') : ''}</div>` }) }).on('click', () => open(p)))); }
+  function pins() { layer.clearLayers(); layer.addLayers(LIST.filter(p => p.cat === cat).map(p => L.marker([p.lat, p.lon], { title: p.name, icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="pin" style="--c:${col(p)};--f:${p.hal === 'q' ? '#06242B' : '#fff'}">${p.em || icon(CATS[p.cat][1])}${p.rat ? ' ' + String(p.rat[0][1]).replace('.', ',') : ''}</div>` }) }).on('click', () => open(p)))); }
   function near1() {
-    const c = free ? map.getCenter() : null, o = c ? [c.lat, c.lng] : me || cur.c, l = LIST.filter(p => p.cat === cat).map(p => [km(...o, p.lat, p.lon), p]).sort((a, b) => a[0] - b[0]).slice(0, 15);
+    const v = free && seen(), c = free ? map.containerPointToLatLng([v.x, v.y]) : null, o = c ? [c.lat, c.lng] : me || cur.c, l = LIST.filter(p => p.cat === cat).map(p => [km(...o, p.lat, p.lon), p]).sort((a, b) => a[0] - b[0]).slice(0, 15);
     $('kttl').textContent = `${CATS[cat][0]}: ${by(l[0][1].g).n}`; $('klist').innerHTML = l.map(x => row(x[1])).join('');
   }
   function circles() { $('kcat').innerHTML = Object.entries(CATS).map(([k, c]) => `<button class="ci${k === cat ? ' on' : ''}" data-cat="${k}" aria-pressed="${k === cat}"><i>${icon(c[1])}</i>${c[0]}</button>`).join(''); }
   /* точка — в середине видимой части, над выдвинутым листом */
   function show(c, z) { wait = [c, z]; if (map) fly(); }
-  function fly() { const [c, z] = wait; wait = null; map.setView(c, z, { animate: false }); map.panBy([0, $('ksheet').offsetHeight / 2 - 40], { animate: false }); free = false; near1(); }
+  function fly() { const [c, z] = wait; wait = null; map.setView(c, z, { animate: false }); const v = seen(), s = map.getSize(); map.panBy([s.x / 2 - v.x, s.y / 2 - v.y], { animate: false }); free = false; near1(); }
   $('kcat').onclick = e => { const b = e.target.closest('button'); if (!b) return; setCat(b.dataset.cat); circles(); pins(); near1(); if (map.getZoom() < 9) show(cur.c, 11); };
   $('klist').onclick = click; $('kh').onclick = () => $('ksheet').classList.toggle('up');
   $('kme').onclick = async () => { await where(); if (me) { L.marker(me, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [20, 20] }), interactive: false }).addTo(map); show(me, 12); } };
-  $('kway').onclick = () => look === 2 ? allWay() : (map.fitBounds(L.latLngBounds(PUT.line), { padding: [20, 20], animate: false }), near1());
+  $('kway').onclick = () => look === 2 ? allWay() : (whole(), near1());
 
   App.enter.put = home; App.enter.gorod = city; App.enter.nochleg = night;
-  App.enter.karta = () => { circles(); if (!map) init(); map.invalidateSize(); pins(); if (wait) fly(); else near1(); };
+  App.enter.karta = () => { circles(); if (!map) init(); map.invalidateSize(); pins(); if (map.getZoom() < 9) labels(); if (wait) fly(); else near1(); };
   return { LIST, open, find: id => LIST.find(p => p.id === id && p.gi === undefined), at, cnt, city: () => cur };
 })();
