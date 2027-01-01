@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Кыйбла — время намаза</title>
 <meta name="description" content="Время намаза и направление на Каабу по карте. Считает само, без интернета.">
-<meta name="theme-color" content="#0c1729">
+<meta name="theme-color" content="#0d1828">
 <link rel="manifest" href="kyibla.webmanifest">
 <link rel="icon" href="ikonka-192.png">
 <link rel="apple-touch-icon" href="ikonka-192.png">
@@ -26,12 +26,14 @@
 
   <main>
     <section id="vremya" aria-label="Время намаза">
+      <div class="verh" id="verh">
       <div class="chasy" id="chasy"></div>
       <div class="geroy">
         <div class="podpis" id="gPodpis"></div>
         <div class="otschet" id="gOtschet" role="timer">--:--</div>
         <div class="kogda" id="gKogda"></div>
-        <svg id="duga" viewBox="0 0 360 76" aria-hidden="true"></svg>
+        <svg id="duga" viewBox="0 0 360 60" aria-hidden="true"></svg>
+      </div>
       </div>
       <div class="den">
         <div class="seg" id="segDen"><button data-d="0" class="on">Сегодня</button><button data-d="1">Завтра</button></div>
