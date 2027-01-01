@@ -97,9 +97,9 @@ function apiUrl(list){
 /* ---- откуда прогноз: основа — Open-Meteo «лучшая модель для места», поверх — выбранная служба ---- */
 var SOURCES = {
   mix:  {name:'Смесь (советую)', model:'ecmwf_ifs025', txt:'Среднее Германии и Европы. В Казани на 3–5 дней вперёд ошибается меньше остальных'},
-  icon: {name:'Германия', model:'icon_seamless', txt:'Метеослужба DWD. В Казани точнее всех на завтра'},
+  icon: {name:'Германия', model:'icon_seamless', txt:'Метеослужба DWD. Из отдельных служб в Казани точнее всех на завтра'},
   ecmwf:{name:'Европа', model:'ecmwf_ifs025', txt:'Центр ECMWF, на нём держится большинство прогнозов мира'},
-  gfs:  {name:'США', model:'gfs_seamless', txt:'Служба NOAA. В Казани ошибается чаще других'}
+  gfs:  {name:'США', model:'gfs_seamless', txt:'Служба NOAA. В Казани ошибается чаще остальных трёх'}
 };
 var SRC = stGet('wx_src', 'mix'); if(!SOURCES[SRC]) SRC = 'mix';
 var TEMPS = ['temperature_2m','apparent_temperature','temperature_2m_max','temperature_2m_min','apparent_temperature_max','apparent_temperature_min'];
@@ -154,7 +154,7 @@ function loadMany(list, force){
   var need = list.filter(function(c){ return force || !isFresh(c); });
   var ask = need.filter(function(c){ return !flying[c.id+posKey(c)]; });
   if(ask.length){
-    var src = SRC, p = Promise.all([getJson(apiUrl(ask), 12000, 1), getJson(overUrl(ask, src), 12000, 1).catch(function(){ return null; })]).then(function(r){
+    var src = SRC, p = Promise.all([getJson(apiUrl(ask), 12000, 1), getJson(overUrl(ask, src), 6000, 0).catch(function(){ return null; })]).then(function(r){
       var arr = [].concat(r[0]), ov = r[1] ? [].concat(r[1]) : [];
       ask.forEach(function(c, i){
         if(!arr[i] || !arr[i].daily) return;

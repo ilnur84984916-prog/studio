@@ -29,7 +29,7 @@ function picOf(code, day, temp){
 }
 var GROUND = {snow:'#34475f', 'w-clear':'#1f3f6b', 'w-clouds':'#33455c', 'w-night':'#0a1530', night:'#050c22', storm:'#1b1330', rain:'#0f2c38', clouds:'#1c2a35', clear:'#0c3350'};
 function landBg(code, day, temp, kind){
-  var p = picOf(code, day, temp), a = p[1] ? 'rgba(4,9,26,0.6)' : kind==='card' ? 'rgba(8,20,46,0.34)' : kind==='day' ? 'rgba(8,20,46,0.34)' : 'rgba(8,20,46,0.06)', u = (kind==='card'?'linear-gradient(90deg, rgba(6,16,38,0.55), transparent 62%), ':'')+'linear-gradient('+a+','+a+'), url("pics/'+p[0]+'.webp") ';
+  var p = picOf(code, day, temp), a = p[1] ? 'rgba(4,9,26,0.6)' : kind==='card' ? 'rgba(8,20,46,0.5)' : kind==='day' ? 'rgba(8,20,46,0.34)' : 'rgba(8,20,46,0.06)', u = (kind==='card'?'linear-gradient(90deg, rgba(6,16,38,0.5), transparent 45%, transparent 60%, rgba(6,16,38,0.45)), ':'')+'linear-gradient('+a+','+a+'), url("pics/'+p[0]+'.webp") ';
   if(kind!=='city') return u+'50% '+(kind==='card'?'84%':'100%')+' / cover no-repeat '+GROUND[p[0]];
   /* экран города: линия холмов стоит сразу под температурой, ниже рисунок уходит в ровный цвет */
   var g = p[1] ? '#0a1222' : GROUND[p[0]];

@@ -4,7 +4,7 @@
 [data-theme=light] { --i:18,38,72; --ink:#10233f; --on:#fff; --page:linear-gradient(180deg,#e9f0f8,#f7fafd); --back:#e9f0f8; --pop:#fff; --bar:#fff; --sink:rgba(18,38,72,0.07);
   --card:rgba(255,255,255,0.86); --line:rgba(18,38,72,0.14); --rain:#0a5cab; --warm:#b45309; --fill:#2f86d6; --ring:#fff; --stale:#8a5200; }
 [data-theme=night] { --i:232,234,240; --ink:#e8eaf0; --on:#101114; --page:#000; --back:#000; --pop:#17181d; --bar:#0b0c0f; --sink:rgba(255,255,255,0.07); --card:#141519; --line:rgba(232,234,240,0.13); --rain:#8fcdf5; --ring:#141519; }
-[data-theme=land] { --page:linear-gradient(180deg,#183154,#0e1c33); --back:#0e1c33; --bar:#10203a; --card:rgba(9,22,48,0.46); --line:rgba(255,255,255,0.2); --ring:#16304f; }
+[data-theme=land] { --page:linear-gradient(180deg,#183154,#0e1c33); --back:#0e1c33; --bar:#10203a; --card:rgba(9,22,48,0.74); --line:rgba(255,255,255,0.2); --ring:#16304f; }
 html,body { height:100%; overflow:hidden; background:var(--back); color:var(--ink); overscroll-behavior:none;
   font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Roboto','Helvetica Neue',Arial,sans-serif; }
 button,input { font-family:inherit; }
