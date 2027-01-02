@@ -18,12 +18,13 @@ K.store = {
   /* «цена» блюда бывает средней за несколько месяцев, в которые её поднимали. Пока у блюда нет «цена_от» (дата настоящей цены), берём ценник из последнего месяца продаж.
      Ценник не целый — цену меняли посреди этого месяца, какой она стала, не видно: оставляем как есть */
   till() {
-    const last = {};
+    const last = {}, fix = (x, p) => { x.цена_была = x.цена ?? null; x.цена = p; if (K.has(x.доля) && K.has(x.себестоимость)) { x.доля = x.себестоимость / x.цена; if (x.доля < .35) x.дорогое = false; } };
+    /* кому продажи не открыты, у того верная цена — последняя в истории цен меню */
+    if (!this.has('dengi')) for (const h of this.all('hod_cen')) { const x = this.idx[h.блюдо || h.id.replace(/^h_/, 'b_')], p = (h.цены || []).at(-1)?.[1]; if (x?.kind === 'blyudo' && !x.цена_от && p > 0 && Number.isInteger(p) && x.цена !== p) fix(x, p); }
     for (const d of this.all('dengi')) { if (!d.с || !d.по || d.с.slice(0, 7) !== d.по.slice(0, 7)) continue; const b = d.блюдо || d.id.replace(/^d_([^_]+).*$/, 'b_$1'); if (!last[b] || last[b].по < d.по) last[b] = d; }
     for (const [id, d] of Object.entries(last)) {
       const x = this.idx[id]; if (!x || x.kind !== 'blyudo' || x.цена_от || !(d.ценник > 0) || !Number.isInteger(d.ценник)) continue;
-      x.цена_за = [d.с, d.по]; if (x.цена === d.ценник) continue;
-      x.цена_была = x.цена ?? null; x.цена = d.ценник; if (K.has(x.доля) && K.has(x.себестоимость)) { x.доля = x.себестоимость / x.цена; if (x.доля < .35) x.дорогое = false; }
+      x.цена_за = [d.с, d.по]; if (x.цена !== d.ценник) fix(x, d.ценник);
     }
   },
   all(kind) { return this.kinds[kind] || []; },

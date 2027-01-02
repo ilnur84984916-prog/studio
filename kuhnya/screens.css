@@ -517,3 +517,4 @@ a.ld.go { color: var(--ink); } a.ld.go::after { content: ""; width: 7px; height:
 .rs-sum { font-size: 17px; color: var(--ink2); margin: 0 2px; } .rs-sum b { color: var(--head); font-size: 22px; } .rs-0 { margin: 0 2px; } .z1 > i.rs-x { background: var(--fill); color: var(--ink2); } .rs-f .rs-g { align-items: stretch; }
 .rs-off { border-top: 1px solid var(--line); padding-top: 4px; font-size: 15px; } .rs-b.tog { display: flex; flex-wrap: wrap; gap: 0 12px; } .rs-b.tog .btn { min-height: 44px; font-size: 15px; font-weight: 500; padding: 0 4px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .rs-home { min-width: 0; } .rs-home .sh { margin-top: 0; } @media (min-width: 640px) { .rs-home { grid-column: 1 / -1; } } @media (min-width: 1024px) { .home:has(> .rs-home) { grid-template-rows: auto 1fr; } }
+.pd-l li small { display: block; font-size: 14.5px; font-weight: 400; color: var(--ink2); }

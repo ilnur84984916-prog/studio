@@ -86,7 +86,7 @@
       },
       async remove(kind, id) { const o = await call(pin, 'put', { records: [{ id, kind, _del: true }] }); if (!o.saved?.some(s => s.id === id)) throw fail('prava'); },
       /* разрешено ли сайту создавать записи этого вида: правила ведут не здесь */
-      async may(kind) { const r = (await call(pin, 'info')).rules || {}; return ['хозяин', 'все', 'люди'].includes((r.виды?.[kind] || r.обычно || {}).пишут); },
+      async may(kind) { const o = await call(pin, 'info'), r = o.rules || {}, p = r.виды?.[kind]?.пишут ?? r.обычно?.пишут; return Array.isArray(p) ? p.includes(me) : p === 'хозяин' ? o.owner === me : ['все', 'люди'].includes(p); },
       info: () => call(pin, 'info'), // люди и права — для «Кабинетов» хозяина
       async log(id, data, leaving) { const o = await call(pin, 'put', { records: [{ id, kind: 'istoriya', data }] }, !!leaving); if (o.full) throw fail('full'); if (!o.saved?.some(s => s.id === id)) throw fail('prava'); },
       /* файл для просмотра на странице: лист меню или ролик */

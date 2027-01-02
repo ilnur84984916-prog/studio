@@ -9,7 +9,7 @@
 
   /* ---------- люди и права ---------- */
   const keep = o => {
-    const v = o.rules?.виды || {}; info = { at: Date.now(), ver: K.VER, me: me(), owner: o.owner, ai: o.ai, people: o.people || {}, rest: o.rules?.обычно?.видят, see: Object.fromEntries(Object.entries(v).map(([k, r]) => [k, r.видят])) };
+    const v = o.rules?.виды || {}; info = { at: Date.now(), ver: K.VER, me: me(), owner: o.owner, ai: o.ai, people: o.people || {}, rest: o.rules?.обычно?.видят, see: Object.fromEntries(Object.entries(v).map(([k, r]) => [k, r.видят])), put: Object.fromEntries(Object.entries(v).map(([k, r]) => [k, r.пишут])) };
     try { K.store.disk().setItem(key(), JSON.stringify(info)); } catch (e) { /* спросим в следующий раз */ }
   };
   const read = () => { if (info?.me === me()) return info; info = null; try { const v = JSON.parse(K.store.disk().getItem(key())); if (v?.me === me()) info = v; } catch (e) { /* копии нет */ } return info; };
@@ -35,7 +35,7 @@
   /* ---------- источник: записи хозяина, показанные как чужие ---------- */
   const no = async () => { throw Object.assign(new Error('prosmotr'), { code: 'prosmotr' }); };
   const eyes = who => { const b = back; return {
-    me: who, view: true, dom: b.src.me, temp: b.src.temp, files: b.src.files, exit: true, may: async () => false, create: no, put: no, remove: no, file: id => b.src.file(id), photo: id => b.src.photo(id),
+    me: who, view: true, dom: b.src.me, temp: b.src.temp, files: b.src.files, exit: true, may: async k => { const v = read()?.put?.[k]; return Array.isArray(v) ? v.includes(who) : ['все', 'люди'].includes(v); }, create: no, put: no, remove: no, file: id => b.src.file(id), photo: id => b.src.photo(id),
     async load(old, since, kinds) {
       if (kinds) { if (!kinds.every(k => whole(who, k))) return no(); return b.src.load(old, since, kinds); }
       const way = b.way = Promise.all([b.src.load(b.recs, since), look(true)]).then(([r]) => {

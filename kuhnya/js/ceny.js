@@ -3,11 +3,11 @@
 (() => {
   const ID = 'ceny', st = () => K.st.ceny ||= { q: '', open: null };
   const price = () => K.store.all('prays')[0], waves = () => [...K.store.all('volna')].sort((a, b) => b.номер - a.номер);
-  const rows = () => { const n = fresh(); return (price()?.разделы || []).flatMap(р => р.строки.map(x => ({ ...x, цена: n[x.ид] ?? x.цена, раздел: р.имя }))); };
+  const rows = () => { const n = fresh('стало'), s = fresh('сайт_стало'); return (price()?.разделы || []).flatMap(р => р.строки.map(x => ({ ...x, цена: n[x.ид] ?? x.цена, сайт: s[x.ид] ?? x.сайт, раздел: р.имя }))); };
   const ok = u => /^https:\/\//.test(u || ''), full = x => [x.раздел === 'Пицца' ? `Пицца ${x.имя}` : x.имя, x.вес].filter(Boolean).join(' ');
   const P = K.podyom, agreed = () => waves().filter(P.force); // только то, что уже действует: утверждено и прошло кассу
   /* касса прошла, а запись меню ещё прежняя — цены берём из подъёма */
-  const fresh = () => Object.fromEntries(agreed().filter(w => w.номер > (price()?.выпуск ?? Infinity)).reverse().flatMap(w => (w.строки || []).map(x => [x.ид, x.стало])));
+  const fresh = f => Object.fromEntries(agreed().filter(w => w.номер > (price()?.выпуск ?? Infinity)).reverse().flatMap(w => (w.строки || []).map(x => [x.ид, x[f]])));
 
   /* как менялась цена: месяцы из кассы, потом подъёмы отсюда */
   const steps = id => {
@@ -42,7 +42,7 @@
 
   /* ---------- файлы ---------- */
   const NAME = f => f.что === 'pdf' ? ['print', 'Меню для печати', 'A3, ваш макет'] : f.что === 'tv' ? ['film', (f.имя.match(/ТВ-\d/) || ['Экран'])[0], K.cap((f.имя.split(' — ').at(-1) || '').replace(/\.mp4$/, ''))] : f.что === 'vedomost' ? ['list', 'Ведомость', 'было, стало, где изменится'] : ['file', 'Ваш файл', f.имя];
-  const ORD = ['pdf', 'tv', 'vedomost', 'prilozheno'], files = w => { const l = (w.файлы || []).filter(f => ok(f.ссылка)).sort((a, b) => ORD.indexOf(a.что) - ORD.indexOf(b.что) || (a.имя < b.имя ? -1 : 1)); return l.length ? `<div class="cn-f">${l.map(f => { const [i, t, s] = NAME(f); return `<a href="${K.esc(f.ссылка)}" target="_blank" rel="noopener">${K.ic(i)}<span><b>${K.esc(t)}</b><small>${K.esc(s)}</small></span></a>`; }).join('')}</div>` : ''; };
+  const ORD = ['pdf', 'tv', 'vedomost', 'prilozheno'], files = w => { const l = (w.файлы || []).filter(f => ok(f.ссылка) && (P.own() || f.что !== 'prilozheno')).sort((a, b) => ORD.indexOf(a.что) - ORD.indexOf(b.что) || (a.имя < b.имя ? -1 : 1)); return l.length ? `<div class="cn-f">${l.map(f => { const [i, t, s] = NAME(f); return `<a href="${K.esc(f.ссылка)}" target="_blank" rel="noopener">${K.ic(i)}<span><b>${K.esc(t)}</b><small>${K.esc(s)}</small></span></a>`; }).join('')}</div>` : ''; };
 
   /* лист и экраны подъёма: крупно — то, что меняется, остальное рядом помельче */
   const preview = w => {
@@ -55,21 +55,23 @@
     note: `${l.map(([x, t]) => `<p class="mut sm">${(w.строки || []).length > 1 ? `${K.esc(x.имя)}: ` : ''}${(w.строки || []).length > 1 ? t : K.cap(t)}.</p>`).join('')}${(w.замечания || []).length ? `<ul class="dotl">${w.замечания.map(t => `<li>${K.esc(t)}</li>`).join('')}</ul>` : ''}`,
     more: f ? `<details data-k="pd-f${w.номер}"><summary><b>Файлы</b></summary>${f}</details>` : '' }); };
   const ready = () => { const w = agreed()[0]; return w && files(w) && !now() ? `<section class="card"><h2>Готовые файлы</h2><p class="mut sm">Цены на ${K.dayLong(price().на)}. Печатать и ставить на экраны — эти.</p>${files({ файлы: w.файлы.filter(f => ['pdf', 'tv'].includes(f.что)) })}</section>` : ''; };
-  const cash = () => { const l = late(); return l.length ? `<section class="card soft"><h3>Поднять в кассе · ${K.num(l.length)}</h3><ul class="cn-l">${l.map(x => `<li><span>${K.esc(x.имя)}</span><b class="nw">${K.num(x.касса)} → ${K.rub(x.цена)}</b></li>`).join('')}</ul><p class="sm">В последней выгрузке продаж цена ещё старая. Поднимут в кассе — строка пропадёт со следующей выгрузкой.</p></section>` : ''; };
+  const cash = () => { const l = P.own() ? late() : []; return l.length ? `<section class="card soft"><h3>Поднять в кассе · ${K.num(l.length)}</h3><ul class="cn-l">${l.map(x => `<li><span>${K.esc(x.имя)}</span><b class="nw">${K.num(x.касса)} → ${K.rub(x.цена)}</b></li>`).join('')}</ul><p class="sm">В последней выгрузке продаж цена ещё старая. Поднимут в кассе — строка пропадёт со следующей выгрузкой.</p></section>` : ''; };
 
   /* ---------- меню ---------- */
-  const row = x => { const l = steps(x.ид), p = l.length > 1 ? l.at(-2) : null; return `<a class="row" data-row="${K.esc(x.ид)}" href="#/${ID}/${encodeURIComponent(x.ид)}"><span><b>${K.esc(x.имя)}</b>${x.вес || p ? `<small>${[x.вес && K.esc(x.вес), p && `было ${K.num(p.p)}`].filter(Boolean).join(' · ')}</small>` : ''}</span><span class="r"><b>${K.rub(x.цена)}</b></span></a>`; };
+  const row = x => { const l = steps(x.ид), p = l.length > 1 ? l.at(-2) : null; return `<a class="row" data-row="${K.esc(x.ид)}" href="#/${ID}/${encodeURIComponent(x.ид)}"><span><b>${K.esc(x.имя)}</b>${x.вес || p || x.сайт ? `<small>${[x.вес && K.esc(x.вес), p && `было ${K.num(p.p)}`, x.сайт && `на сайте ${K.num(x.сайт)}`].filter(Boolean).join(' · ')}</small>` : ''}</span><span class="r"><b>${K.rub(x.цена)}</b></span></a>`; };
+  /* строки не для общего листа: ланч — у него свой, остальные — только для сайта кафе */
+  const apart = (t, l) => { const a = l.filter(x => x.не_печатать); return !a.length ? '' : `<p class="mut sm">${t === 'Бизнес-ланч' ? 'На общий лист и на экраны не попадает: у ланча свой лист, он выше, в «Сейчас в кафе».' : `Только для сайта кафе, на листе и экранах нет: ${a.map(x => K.esc(x.имя)).join(', ')}.`}</p>`; };
   const list = () => {
     const q = st().q, all = rows(), g = (price().разделы || []).map(р => [р.имя, all.filter(x => x.раздел === р.имя).filter(x => !q || K.match(`${full(x)} ${р.имя}`, q))]).filter(([, l]) => l.length);
-    return g.length ? g.map(([t, l]) => `<details class="card even" data-k="cn-${K.esc(t)}" ${q || t === 'Бизнес-ланч' ? 'open' : ''}><summary><b>${K.esc(t)}</b> <small class="mut">${K.count(l.length, ['цена', 'цены', 'цен'])}</small></summary><div class="rows in cols">${l.map(row).join('')}</div>${l.some(x => x.не_печатать) ? '<p class="mut sm">На общий лист и на экраны не попадает: у ланча свой лист, он выше, в «Сейчас в кафе».</p>' : ''}</details>`).join('') : K.empty('Ничего не нашлось', 'Попробуйте другое слово.');
+    return g.length ? g.map(([t, l]) => `<details class="card even" data-k="cn-${K.esc(t)}" ${q || t === 'Бизнес-ланч' ? 'open' : ''}><summary><b>${K.esc(t)}</b> <small class="mut">${K.count(l.length, ['цена', 'цены', 'цен'])}</small></summary><div class="rows in cols">${l.map(row).join('')}</div>${apart(t, l)}</details>`).join('') : K.empty('Ничего не нашлось', 'Попробуйте другое слово.');
   };
-  const story = () => { const l = waves().filter(w => (w.строки || []).length || w.статус === 'утверждено'); return l.length ? `<h2 class="sub-h">История цен <small>${l.length}</small></h2>${l.map(w => { const n = (w.строки || []).length; return `<details class="card even" data-k="cw-${w.номер}"><summary><b>№ ${w.номер} · ${K.day(P.force(w) ? P.since(w) : w.с)}</b> <small class="mut">${n ? K.count(n, K.BL) : 'меню до подъёмов'}</small> ${P.tag(w)}</summary>${w.слова && n ? `<p class="cn-q">«${K.esc(w.слова)}»</p>` : ''}${changes(w.строки || [])}${P.log(w)}${files(w)}</details>`; }).join('')}` : ''; };
+  const story = () => { const l = waves().filter(w => (w.строки || []).length || w.статус === 'утверждено'); return l.length ? `<h2 class="sub-h">История цен <small>${l.length}</small></h2>${l.map(w => { const n = (w.строки || []).length; return `<details class="card even" data-k="cw-${w.номер}"><summary><b>№ ${w.номер} · ${K.day(P.force(w) ? P.since(w) : w.с)}</b> <small class="mut">${n ? K.count(n, K.BL) : 'меню до подъёмов'}</small> ${P.tag(w)}</summary>${w.слова && n && P.own() ? `<p class="cn-q">«${K.esc(w.слова)}»</p>` : ''}${changes(w.строки || [])}${P.log(w)}${files(w)}</details>`; }).join('')}` : ''; };
 
   K.inputs['cn-q'] = el => { st().q = el.value; K.paint('#cn-list', list()); };
 
   const detail = x => {
     const b = K.store.get(x.ид), l = steps(x.ид), w = waves().find(v => P.phase(v) && !P.done(v) && (v.строки || []).some(r => r.ид === x.ид)), t = w && w.строки.find(r => r.ид === x.ид);
-    return `<div class="card"><h2 class="d-name">${K.esc(full(x))}</h2><p class="mut">${K.esc(x.раздел)}</p><div class="facts"><div><small>В меню</small><b>${K.rub(x.цена)}</b></div><div><small>В кассе${b?.цена_за ? `, ${K.perName(...b.цена_за)}` : ''}</small><b>${K.rub(till(x.ид))}</b></div></div>${x.описание ? `<p>${K.esc(K.cap(x.описание))}</p>` : ''}${b ? `<a class="btn ghost full" href="#/menu/${K.esc(b.id)}">Себестоимость и состав</a>` : ''}</div>
+    return `<div class="card"><h2 class="d-name">${K.esc(full(x))}</h2><p class="mut">${K.esc(x.раздел)}</p><div class="facts"><div><small>${x.сайт ? 'В зале' : 'В меню'}</small><b>${K.rub(x.цена)}</b></div>${x.сайт ? `<div><small>На сайте, с упаковкой</small><b>${K.rub(x.сайт)}</b></div>` : ''}${P.own() ? `<div><small>В кассе${b?.цена_за ? `, ${K.perName(...b.цена_за)}` : ''}</small><b>${K.rub(till(x.ид))}</b></div>` : ''}</div>${x.сайт && !x.сайт_с ? '<p class="mut sm">Цены сайта в кассе ещё нет.</p>' : ''}${x.описание ? `<p>${K.esc(K.cap(x.описание))}</p>` : ''}${b ? `<a class="btn ghost full" href="#/menu/${K.esc(b.id)}">Себестоимость и состав</a>` : ''}</div>
       ${t ? `<div class="card soft"><h3>${P.phase(w) === 'идёт' ? 'Идёт подъём' : 'Проба'} № ${w.номер}: ${K.num(t.было)} → ${K.rub(t.стало)}</h3>${effect(t) ? `<p>${K.cap(effect(t))}.</p>` : ''}</div>` : ''}
       <div class="card"><h3>Как менялась цена</h3>${l.length ? `<ol class="cn-h">${[...l].reverse().map((s, i, a) => `<li><span>${K.cap(s.t)}${s.w ? `<small>подъём № ${s.w.номер}</small>` : ''}</span><b class="nw">${K.rub(s.p)}${a[i + 1] ? ` <small>${K.signRub(s.p - a[i + 1].p)}</small>` : ''}</b></li>`).join('')}</ol>` : '<p class="mut">Продаж по месяцам для этой строки нет. История начнётся с первого подъёма.</p>'}</div>`;
   };
@@ -78,8 +80,9 @@
   K.section({
     id: ID, title: 'Меню для гостей', icon: 'image', kinds: ['prays', 'volna', 'vypusk', 'podyom', 'podyom_da'], when: () => !!price(), group: 'Кухня', head: () => `Меню для гостей «${K.KUH[price()?.кухня] || ''}»`, detailTitle: 'Цена блюда',
     find: id => rows().find(x => x.ид === id) || null, detail, reset() { st().q = ''; },
-    after() { K.tiles(K.$('#view')); K.mediaKeep([...waves(), ...kept()].flatMap(v => (v.файлы || []).map(f => f.показ?.ид)).filter(Boolean)); },
+    again: () => P.rights(true),
+    after() { P.rights(); K.tiles(K.$('#view')); K.mediaKeep([...waves(), ...kept()].flatMap(v => (v.файлы || []).map(f => f.показ?.ид)).filter(Boolean)); },
     render: () => `<div class="stack">${waves().filter(P.phase).map(rise).join('')}${now()}${ready()}${before()}${cash()}<section><h2 class="sub-h">Цены <small>${rows().length}</small></h2><div class="bar">${K.searchBox('cn-q', st().q, 'Найти блюдо')}</div><div id="cn-list" class="cn-m">${list()}</div></section><section>${story()}</section>
-      <section class="card soft"><h3>Как поднять цены</h3><p>Скажите или напишите в теме студии: «горбуша 295», «супы плюс 4 процента» — или пришлите файл с новыми ценами. Сначала придёт проба: было, стало и готовые файлы. Меню поменяется только после вашего «утверждаю» — кнопкой здесь или словами в теме.</p>${K.sections.some(s => s.id === 'volny' && K.open(s)) ? '<a class="btn ghost full" href="#/volny">Разобрать волны по блюдам</a>' : ''}</section></div>`,
+      ${P.own() ? `<section class="card soft"><h3>Как поднять цены</h3><p>Скажите или напишите в теме студии: «горбуша 295», «супы плюс 4 процента» — или пришлите файл с новыми ценами. Сначала придёт проба: было, стало и готовые файлы. Меню поменяется только после вашего «утверждаю» — кнопкой здесь или словами в теме.</p>${K.sections.some(s => s.id === 'volny' && K.open(s)) ? '<a class="btn ghost full" href="#/volny">Разобрать волны по блюдам</a>' : ''}</section>` : P.can() ? '<section class="card soft"><h3>Как меняются цены</h3><p>Готовая проба появится вверху этого раздела. Проверьте блюда, лист и экраны и нажмите «Утверждаю». Касса поменяет цены вечером, после закрытия.</p></section>' : ''}</div>`,
   });
 })();

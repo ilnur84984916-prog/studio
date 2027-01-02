@@ -137,7 +137,7 @@ K.top = () => {
 K.note = () => {
   const s = K.store;
   K.$('#note').innerHTML = s.offline && s.recs.length ? `<div class="note">${K.ic('clock')}<span>Нет связи. Показываю последние данные${s.at ? ' — от ' + K.stamp(s.at) : ''}.</span></div>` : K.verNote();
-  if (s.recs.length && K.cur.sec === K.sections[0] && s.has('blyudo')) K.$('#note').innerHTML += K.menuOld();
+  if (s.recs.length && K.cur.sec === K.sections[0] && s.has('blyudo')) K.$('#note').innerHTML += K.menuOld() + K.podyom.note();
 };
 K.acts.refresh = async el => {
   el.classList.add('spin'); const end = await K.store.refresh();
