@@ -59,7 +59,7 @@ function демоСервер({ меню, настройки = {}, хранил�
   }
   function сторож() {
     for (const з of б.zakazy.filter((з) => з.status === 'nov' && з.otschet <= т - 120)) { const м = Math.floor((т - з.otschet) / 60);
-      if (з.stupen < 1) { сообщить(з, 'zvonok', 'razdacha', `Кафе Сады. Новый заказ ${з.nomer} ждёт ответа. Откройте экран заказов`); з.stupen = 1; }
+      if (з.stupen < 1) { сообщить(з, 'zvonok', 'razdacha', `Кафе Сады. Новый заказ ${з.nomer} ждёт ответа на раздаче`); з.stupen = 1; }
       if (м >= 5 && з.stupen < 2) { сообщить(з, 'zvonok', 'zav', `Кафе Сады. Заказ ${з.nomer} ждёт пять минут, на раздаче не ответили`); б.pauza_sama = з.otschet + 1200; з.stupen = 2; }
       if (м >= 10) отменить(з, 'ne_otvetili'); }
     for (const id of Object.keys(б.stop)) if (б.stop[id] <= т) delete б.stop[id];
