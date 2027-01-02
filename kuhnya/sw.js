@@ -4,7 +4,7 @@
 const NAME = 'kuhnya-3', WAIT = 5000;
 let whole = 0; // до этого времени отдаём только сохранённое
 const SHELL = ['./', 'style.css', 'screens.css', 'manifest.json', 'font/golos-cyrillic.woff2', 'font/golos-latin.woff2', 'img/app/192.png',
-  ...['ui', 'nastroyki', 'charts', 'store', 'razdely', 'app', 'podskazki', 'vopros', 'home', 'risunki', 'plate', 'menu', 'products', 'zakupki', 'profit', 'pechmenu', 'vitrina', 'podyom', 'ceny', 'volny-raschet', 'volny', 'smysl', 'idei', 'u-nih', 'rynok', 'sosedi', 'iftar', 'nabor-raschet', 'nabor', 'karta', 'progress', 'lyudi', 'roli', 'people', 'vhod', 'provedi', 'pomoshch', 'kabinet', 'istoriya', 'versiya', 'zastavka', 'start'].map(n => `js/${n}.js`)];
+  ...['ui', 'nastroyki', 'charts', 'store', 'razdely', 'app', 'podskazki', 'vopros', 'home', 'rost', 'risunki', 'plate', 'menu', 'products', 'zakupki', 'profit', 'pechmenu', 'vitrina', 'podyom', 'ceny', 'volny-raschet', 'volny', 'smysl', 'idei', 'u-nih', 'rynok', 'sosedi', 'iftar', 'nabor-raschet', 'nabor', 'karta', 'progress', 'lyudi', 'roli', 'people', 'vhod', 'provedi', 'pomoshch', 'kabinet', 'istoriya', 'versiya', 'zastavka', 'start'].map(n => `js/${n}.js`)];
 
 const fill = () => caches.open(NAME).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))));
 self.addEventListener('install', e => e.waitUntil(fill().then(() => self.skipWaiting())));

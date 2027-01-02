@@ -8,7 +8,8 @@
 
   /* места на экране: по порядку шагов. Строка — первое видимое, функция — одно место или несколько рядом */
   const MESTA = {
-    glavnaya: { segodnya: '#view .h-today', koltsa: '#view .h-rings', rost: '#view .h-grow', nedelya: '#view .h-week', knopka: '#top [data-act=pom]' },
+    glavnaya: { dela: '#view .rs-home .rs', segodnya: '#view .h-today', koltsa: '#view .h-rings', rost: '#view .h-grow', nedelya: '#view .h-week', knopka: '#top [data-act=pom]' },
+    rost: { reshit: '#view .rs-dec .rs', idut: '#view .rs-go .rs', delo: '#view .rs-my .rs', otvet: () => vis('#view .rs-my .rs-b'), kassa: '#view .rs-my .rs-kv', zakryto: '#view .rs-f summary', vykl: '#view .rs-off' },
     menu: { otbor: '#view .m-bar', razdely: '#m-tiles', vnutri: () => vis('#m-list [data-row]') ? null : vis('#m-tiles .tile'), bludo: '#m-list [data-row]', pechat: () => vis('#m-sets button')?.parentElement || vis('#m-list .cb') },
     produkty: { poisk: '#view .bar', tsena: () => table() ? all('#p-list tbody tr:first-child td').slice(2, 4) : vis('#p-list .row .r'), stolbcy: '#p-list thead', kartochka: '#p-list [data-row]' },
     podorozhalo: { mesyatsy: '#view .two section.card', gruppy: '#view .hbars', tovary: '#g-list', somnenie: '#g-list + section' },

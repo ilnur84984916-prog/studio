@@ -44,7 +44,7 @@
   /* историю действий сайт только пишет; качать её на телефон незачем */
   const kinds = () => [...new Set(['svodka', 'blyudo', 'dengi', 'produkt', 'korzina', 'nedelya', 'chelovek', 'delo', 'zamech', 'obsluzh', 'pechat', 'sdelano', 'otvet', 'menyu', 'cena', 'rolik', 'sosed', 'sosed_cena', 'ideya', 'iftar', 'nabor', 'soobshchenie', ...K.sections.flatMap(s => s.kinds || [])])];
 
-  const PRE = { pechat: 'r', sdelano: 's', otvet: 'a', rolik: 'v', menyu: 'm', soobshchenie: 'x', ideya: 'i', nabor: 'nb', podyom_da: 'pda' }, newId = kind => `${PRE[kind] || kind}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}`;
+  const PRE = { pechat: 'r', sdelano: 's', otvet: 'a', rolik: 'v', menyu: 'm', soobshchenie: 'x', ideya: 'i', nabor: 'nb', podyom_da: 'pda', rost_n: 'rn' }, newId = kind => `${PRE[kind] || kind}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}`;
   const source = ({ pin, me, temp }, voshli) => {
     const tries = {}; // повтор после обрыва идёт под тем же номером, чтобы запись не задвоилась
     return {

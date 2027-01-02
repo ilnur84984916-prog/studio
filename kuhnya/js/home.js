@@ -77,7 +77,7 @@
     const z = K.store.all('zamech').filter(x => x.статус !== 'ispravleno'), o = q => K.store.all('obsluzh').filter(x => x.состояние === q).length;
     const wait = K.store.all('chelovek').reduce((s, h) => s + (h.ждёт || []).length, 0);
     const mine = z.filter(x => x.мяч && x.мяч === me).length;
-    const line = { zamech: mine ? `ждут вас ${mine}` : z.length ? `открыто ${z.length}` : '', obsluzh: o('pora') ? `пора ${o('pora')}` : o('skoro') ? `скоро ${o('skoro')}` : o('net_daty') ? `без даты ${o('net_daty')}` : '', komanda: wait ? `ждут вас ${wait}` : '' };
+    const line = { zamech: mine ? `ждут вас ${mine}` : z.length ? `открыто ${z.length}` : '', obsluzh: o('pora') ? `пора ${o('pora')}` : o('skoro') ? `скоро ${o('skoro')}` : o('net_daty') ? `без даты ${o('net_daty')}` : '', komanda: wait ? `ждут вас ${wait}` : '', rost: K.rost.line() };
     const extra = K.sections.filter(s => K.open(s) && line[s.id]).map(s => [s, line[s.id]]);
     return `<section class="card h-today"><h2>Сегодня</h2>
       ${d.length ? `<ul class="todo">${d.map((x, i) => { const l = K.link(x.куда), q = missing(x); return `<li class="${i > 2 ? 'xtra' : ''}">${q ? `<button type="button" data-act="home-find" data-v="${K.esc(q)}"><span>${K.esc(x.текст)}</span>${K.ic('right')}</button>` : l ? `<a href="${l}"><span>${K.esc(x.текст)}</span>${K.ic('right')}</a>` : `<span class="plain">${K.esc(x.текст)}</span>`}</li>`; }).join('')}</ul>${d.length > 3 ? `<button type="button" class="more-l xmore" data-act="home-more">Ещё ${d.length - 3} ${K.ic('right')}</button>` : ''}` : '<p class="mut">На сегодня дел нет.</p>'}
@@ -87,6 +87,6 @@
   K.section({
     id: 'glavnaya', title: 'Главная', icon: 'home', tab: true, group: '', when: () => K.store.has('svodka', 'blyudo') || !(K.store.has('lyudi', 'zamech') || K.extra.has('karta')),
     head: () => { const d = K.now(); return ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'][d.getDay()] + ', ' + K.dayLong(K.iso(d)); },
-    render: () => `<div class="home">${rings()}<div class="h-mid">${growth()}${week()}</div>${today()}</div>`, after: () => K.menuWatch(),
+    render: () => `<div class="home">${K.rost.home()}${rings()}<div class="h-mid">${growth()}${week()}</div>${today()}</div>`, after: () => { K.menuWatch(); K.rost.after(); },
   });
 })();
