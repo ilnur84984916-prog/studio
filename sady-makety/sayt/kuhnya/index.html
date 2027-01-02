@@ -21,7 +21,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0}button:fo
 .gost{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;color:var(--myag);font-size:17px;margin-bottom:12px}.gost a{color:var(--akc);font-weight:650;min-height:44px;display:inline-flex;align-items:center}
 .ryad{display:flex;gap:8px;flex-wrap:wrap}.ryad .kn{flex:1 1 auto}.ryad+.ryad{margin-top:8px}.ryad .gl,.ryad .or{min-height:64px;font-size:21px;flex-basis:100%}.pozzhe{color:var(--myag);font-size:16px;margin:12px 0 6px}
 .vyb{margin:4px 0 12px;border-top:1px solid #F0EBDF}.vyb label{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid #F0EBDF;font-size:20px;font-weight:600}.vyb input{width:28px;height:28px;accent-color:var(--nov)}
-.sov{background:var(--nov2);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.opl{color:var(--akc)}.sov{background:var(--nov2);border-radius:14px;padding:12px 14px;margin-bottom:10px}
 .list{max-width:900px;margin:0 auto;padding:16px 18px 60px}.list h2{font-size:24px;margin-bottom:6px}.list h3{font-size:18px;margin:22px 0 6px;color:var(--myag)}.poisk{width:100%;min-height:54px;border-radius:14px;border:0;background:var(--vtor);padding:0 16px;margin:12px 0}.st{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}.st button{min-height:56px;padding:8px 14px;border-radius:14px;background:var(--karta);text-align:left;font-weight:620;display:flex;justify-content:space-between;align-items:center;gap:10px}.st button[aria-pressed=true]{background:var(--nov2);color:var(--bed);box-shadow:inset 0 0 0 2px var(--nov)}.st small{font-size:15px;color:var(--myag);white-space:nowrap}.st [aria-pressed=true] small{color:var(--bed);font-weight:650}
 .vhod{max-width:420px;margin:10vh auto;padding:0 20px;text-align:center}.vhod h1{font-size:28px;margin-bottom:10px}.vhod input{width:100%;min-height:64px;border-radius:16px;border:2px solid #D9D3C5;background:#fff;text-align:center;font-size:30px;letter-spacing:.3em;margin:18px 0 12px}.vhod .kn{width:100%;min-height:64px;font-size:21px}.vhod p{color:var(--myag)}.vhod .osh{color:var(--bed);font-weight:600;margin-bottom:10px}
 .pol{background:var(--nov2);padding:10px 18px;font-weight:600}.pol.demo{background:var(--akc2)}.pol .kn{min-height:44px;margin-left:10px}
@@ -49,10 +49,13 @@ function демоСервер({ меню, настройки = {}, хранил�
   const часто = (к, сколько, за) => { б.popytki = б.popytki.filter((п) => п.t >= т - СУТКИ); if (б.popytki.filter((п) => п.k === к && п.t > т - за).length >= сколько) отказ('chasto', 429); б.popytki.push({ k: к, t: т }); };
   const сообщить = (з, vid, kuda, tekst) => { б.soobscheniya.push({ zakaz: з.id, t: т, vid, kuda, tekst }); б.soobscheniya = б.soobscheniya.slice(-60); };
   const рубС = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽', живые = ['nov', 'prinyat', 'gotov'];
+  const сверить = (з) => { const лишнее = (з.prishlo || 0) - (з.nazad || 0) - (з.status === 'otmenen' ? 0 : з.summa); if ((з.prishlo || 0) && лишнее > 0) з.nazad = (з.nazad || 0) + лишнее; };
+  const оплата = (з) => ({ mozhno: !!Н.oplata && ['prinyat', 'gotov'].includes(з.status) && (з.prishlo || 0) - (з.nazad || 0) <= 0, pochta: !!Н.oplata && !!Н.chek, prishlo: з.prishlo || 0, nazad: з.nazad || 0, vozvrat: з.nazad ? 'sdelan' : '' });
+  function оплатить(к, pochta) { const з = поТайне(к); if (pochta && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(pochta)) отказ('pochta'); if (!оплата(з).mozhno) отказ(з.prishlo ? 'uzhe' : 'oplata_net', 409, гостю(з)); if (Н.chek && !pochta) отказ('pochta'); з.prishlo = (з.prishlo || 0) + з.summa; return { url: '' }; }
 
   function отменить(з, почему) {
-    if (!['nov', 'prinyat'].includes(з.status)) отказ('uzhe', 409); Object.assign(з, { status: 'otmenen', prichina: почему, otmenen: т });
-    if (почему !== 'gost') сообщить(з, 'sms', 'gost', `Сады №${з.nomer} отменён: ${{ ne_uspeem: 'кухня не успеет', net_blyuda: 'блюдо закончилось', ne_otvetili: 'кухня не ответила' }[почему] || 'не получится'}. Не выезжайте, платить не нужно`);
+    if (!['nov', 'prinyat'].includes(з.status)) отказ('uzhe', 409); Object.assign(з, { status: 'otmenen', prichina: почему, otmenen: т }); const платил = з.prishlo > 0; сверить(з);
+    if (почему !== 'gost') сообщить(з, 'sms', 'gost', `Сады №${з.nomer} отменён: ${{ ne_uspeem: 'кухня не успеет', net_blyuda: 'блюдо закончилось', ne_otvetili: 'кухня не ответила' }[почему] || 'не получится'}. Не выезжайте, ${платил ? 'деньги вернём' : 'платить не нужно'}`);
   }
   function сторож() {
     for (const з of б.zakazy.filter((з) => з.status === 'nov' && з.otschet <= т - 120)) { const м = Math.floor((т - з.otschet) / 60);
@@ -64,7 +67,7 @@ function демоСервер({ меню, настройки = {}, хранил�
   }
   const приём = () => { const п = Math.max(б.pauza_do, б.pauza_sama), pochemu = !Н.vklyucheno ? 'vyklyucheno' : п > т ? 'pauza' : открыто() && !Н.bez_pulsa && т - б.puls > ПУЛЬС ? 'net_svyazi' : ''; return { da: !pochemu, pochemu, do: pochemu === 'pauza' ? п : 0 }; };
   const отменяемый = (з) => з.status === 'nov' || (з.status === 'prinyat' && з.k - т >= 3600);
-  const гостю = (з, сТайной = false) => ({ nomer: з.nomer, status: з.status, na: з.na, k: з.k, otvet_do: з.otschet + 600, summa: з.summa, sostav: з.sostav, net: з.net, prichina: з.prichina, otmenit: отменяемый(з), t: т, ...(сТайной ? { tayna: з.tayna } : {}) });
+  const гостю = (з, сТайной = false) => ({ nomer: з.nomer, status: з.status, na: з.na, k: з.k, otvet_do: з.otschet + 600, summa: з.summa, sostav: з.sostav, net: з.net, prichina: з.prichina, otmenit: отменяемый(з), t: т, oplata: оплата(з), ...(сТайной ? { tayna: з.tayna } : {}) });
   const поТайне = (к) => б.zakazy.find((з) => з.tayna === к) || отказ('net_zakaza', 404);
 
   function заказать(в, откуда) {
@@ -94,7 +97,8 @@ function демоСервер({ меню, настройки = {}, хранил�
     const з = б.zakazy.find((x) => x.id === +в.id) || отказ('net_zakaza', 404), из = (...с) => { if (!с.includes(з.status)) отказ('uzhe', 409); }; let к;
     if (в.chto === 'prinyat') { к = срок(з, в.k); из('nov'); Object.assign(з, { status: 'prinyat', prinyat: т, k: к }); б.pauza_sama = 0; сообщить(з, 'sms', 'gost', `Сады: заказ ${з.nomer} готовим ${деньК(к).slice(8)}.${деньК(к).slice(5, 7)} к ${часК(к)}. На кассе ${рубС(з.summa)}. 240-29-80`); }
     else if (в.chto === 'pozzhe') { из('prinyat'); к = срок(з, в.k); if (к <= з.k) отказ('vremya'); з.k = к; сообщить(з, 'sms', 'gost', `Сады: заказ ${з.nomer} будет готов к ${часК(к)}. Извините. 240-29-80`); }
-    else if (в.chto === 'ubrat') { из('nov'); const нет = (в.bluda || []).map(String), ост = з.sostav.filter((x) => !нет.includes(x.id)); if (!ост.length) отказ('pusto', 409); if (ост.length === з.sostav.length) отказ('chto'); з.net = [...з.net, ...з.sostav.filter((x) => нет.includes(x.id)).map((x) => x.n)]; з.sostav = ост; з.summa = ост.reduce((а, x) => а + x.p * x.sk, 0); if (деньК(з.na) === деньК()) нет.forEach((id) => стоп(id, true)); }
+    else if (в.chto === 'ubrat') { из('nov', 'prinyat'); const нет = (в.bluda || []).map(String), ост = з.sostav.filter((x) => !нет.includes(x.id)); if (!ост.length) отказ('pusto', 409); if (ост.length === з.sostav.length) отказ('chto'); з.net = [...з.net, ...з.sostav.filter((x) => нет.includes(x.id)).map((x) => x.n)]; з.sostav = ост; з.summa = ост.reduce((а, x) => а + x.p * x.sk, 0); if (деньК(з.na) === деньК()) нет.forEach((id) => стоп(id, true)); if (з.status === 'prinyat') сообщить(з, 'sms', 'gost', `Сады: заказ ${з.nomer} изменён, теперь ${рубС(з.summa)}${з.prishlo ? '. Разницу вернём' : ''}. 240-29-80`); сверить(з); }
+    else if (в.chto === 'vernuli') {  }
     else if (в.chto === 'gotov') { из('prinyat'); Object.assign(з, { status: 'gotov', gotov: т }); }
     else if (в.chto === 'otdan') { из('prinyat', 'gotov'); Object.assign(з, { status: 'otdan', otdan: т }); }
     else if (в.chto === 'otkaz') отменить(з, ['ne_uspeem', 'net_blyuda'].includes(в.prichina) ? в.prichina : 'ne_uspeem');
@@ -105,7 +109,8 @@ function демоСервер({ меню, настройки = {}, хранил�
   return async (д, в = {}, { вход = '', t: к = '', откуда = 'этот' } = {}) => поОчереди(() => {
     т = часы(); б = { id: 0, zakazy: [], stop: {}, popytki: [], soobscheniya: [], puls: 0, pauza_do: 0, pauza_sama: 0, vhody: [], ...(хранилище.читать() || {}) }; const было = JSON.stringify(б);
     let о; try { сторож(); if (['kuhnya', 'deystvie', 'stop', 'pauza'].includes(д) && !б.vhody.includes(вход)) отказ('vhod', 401);
-      о = { код: 200, ok: true, ...(д === 'seychas' ? { priyom: приём(), stop: Object.keys(б.stop), t: т } : д === 'zakazat' ? заказать(в, откуда) : д === 'zakaz' ? гостю(поТайне(к)) : д === 'otmena' ? (() => { const з = поТайне(в.t); if (!отменяемый(з)) отказ('pozvonite', 409); отменить(з, 'gost'); return гостю(з); })()
+      о = { код: 200, ok: true, ...(д === 'seychas' ? { priyom: приём(), oplata: !!Н.oplata, stop: Object.keys(б.stop), t: т } : д === 'zakazat' ? заказать(в, откуда) : д === 'zakaz' ? гостю(поТайне(к)) : д === 'otmena' ? (() => { const з = поТайне(в.t); if (!отменяемый(з)) отказ('pozvonite', 409); отменить(з, 'gost'); return гостю(з); })()
+        : д === 'oplatit' ? оплатить(в.t, в.pochta || '')
         : д === 'vhod' ? (() => { часто('p:' + откуда, 10, 900); if (!Н.pin || String(в.pin) !== Н.pin) отказ('pin', 403); const vhod = тайна(24); б.vhody = [...б.vhody, vhod].slice(-5); return { vhod }; })()
         : д === 'kuhnya' ? кухня() : д === 'deystvie' ? действие(в) : д === 'stop' ? стоп(String(в.id || ''), !!в.da) : д === 'pauza' ? (() => { б.pauza_do = +в.minut > 0 ? т + Math.min(+в.minut, 720) * 60 : 0; if (!(+в.minut > 0)) б.pauza_sama = 0; return кухня(); })() : отказ('zapros', 404)) };
     } catch (ош) { if (!ош.что) throw ош; о = { код: ош.код, ok: false, oshibka: ош.что, ...ош.ещё }; }
