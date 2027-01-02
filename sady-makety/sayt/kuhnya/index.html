@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#FBF7EF">
+<title>Кухня. Заказы с сайта «Сады»</title>
+<style>
+@font-face{font-family:Onest;font-weight:100 900;font-display:swap;src:url(../shrift/onest-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Onest;font-weight:100 900;font-display:swap;src:url(../shrift/onest-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2122,U+2190-2193,U+2212}
+:root{--fon:#FBF7EF;--karta:#fff;--chern:#1E2420;--myag:#5A615B;--akc:#1F6044;--akc2:#E1EADA;--vtor:#EEEAE1;--nov:#E4561B;--nov2:#FDEBDF;--bed:#B3261E}
+*{box-sizing:border-box;margin:0}html{-webkit-text-size-adjust:100%}body{font:500 18px/1.35 Onest,system-ui,sans-serif;background:var(--fon);color:var(--chern);font-variant-numeric:lining-nums tabular-nums}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--nov);outline-offset:2px}
+.verh{position:sticky;top:0;z-index:5;background:var(--fon);display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 18px;border-bottom:1px solid #E3DED2}.verh h1{font-size:22px;font-weight:750;margin-right:auto}.chas{font-size:22px;font-weight:700}
+.sv{font-size:16px;color:var(--akc);font-weight:600}.sv.net{color:var(--bed)}
+.kn{min-height:52px;padding:0 18px;border-radius:14px;background:var(--vtor);font-weight:650;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}.kn.gl{background:var(--akc);color:#fff}.kn.or{background:var(--nov);color:#fff}.kn.bed{background:none;box-shadow:inset 0 0 0 2px #E2B9B5;color:var(--bed)}.kn[aria-pressed=true]{background:var(--chern);color:#fff}.kn[disabled]{opacity:.45;cursor:default}
+.doska{display:grid;gap:18px;padding:16px 18px 60px;align-items:start}@media(min-width:900px){.doska{grid-template-columns:1.15fr 1fr .85fr}}
+.kol>h2{font-size:19px;font-weight:700;display:flex;gap:8px;align-items:baseline;margin-bottom:10px}.kol>h2 b{color:var(--myag);font-weight:600}.pusto{color:var(--myag);padding:14px 0}
+.z{background:var(--karta);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 1px 0 #E9E3D6,0 8px 22px -18px #0006}.z.nov{box-shadow:inset 0 0 0 3px var(--nov)}.z.gor{background:var(--nov2)}.z.bd{box-shadow:inset 0 0 0 3px var(--bed)}
+.z-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.z-h b{font-size:30px;line-height:1.1;font-weight:780}.z-h i{font-style:normal;color:var(--myag);margin-left:auto}.z-d{font-weight:650;color:var(--nov)}
+.slovo{background:#F7E6B5;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:19px;font-weight:650;line-height:1.3}
+.z ul{list-style:none;padding:0;margin:12px 0}.z li{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:7px 0;border-top:1px solid #F0EBDF;font-size:21px;font-weight:620;line-height:1.25}.z li b{color:var(--akc);font-weight:780}.z li.netu{font-size:18px;color:var(--bed);grid-template-columns:1fr}
+.gost{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;color:var(--myag);font-size:17px;margin-bottom:12px}.gost a{color:var(--akc);font-weight:650;min-height:44px;display:inline-flex;align-items:center}
+.ryad{display:flex;gap:8px;flex-wrap:wrap}.ryad .kn{flex:1 1 auto}.ryad+.ryad{margin-top:8px}.ryad .gl,.ryad .or{min-height:64px;font-size:21px;flex-basis:100%}.pozzhe{color:var(--myag);font-size:16px;margin:12px 0 6px}
+.vyb{margin:4px 0 12px;border-top:1px solid #F0EBDF}.vyb label{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid #F0EBDF;font-size:20px;font-weight:600}.vyb input{width:28px;height:28px;accent-color:var(--nov)}
+.sov{background:var(--nov2);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.list{max-width:900px;margin:0 auto;padding:16px 18px 60px}.list h2{font-size:24px;margin-bottom:6px}.list h3{font-size:18px;margin:22px 0 6px;color:var(--myag)}.poisk{width:100%;min-height:54px;border-radius:14px;border:0;background:var(--vtor);padding:0 16px;margin:12px 0}.st{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}.st button{min-height:56px;padding:8px 14px;border-radius:14px;background:var(--karta);text-align:left;font-weight:620;display:flex;justify-content:space-between;align-items:center;gap:10px}.st button[aria-pressed=true]{background:var(--nov2);color:var(--bed);box-shadow:inset 0 0 0 2px var(--nov)}.st small{font-size:15px;color:var(--myag);white-space:nowrap}.st [aria-pressed=true] small{color:var(--bed);font-weight:650}
+.vhod{max-width:420px;margin:10vh auto;padding:0 20px;text-align:center}.vhod h1{font-size:28px;margin-bottom:10px}.vhod input{width:100%;min-height:64px;border-radius:16px;border:2px solid #D9D3C5;background:#fff;text-align:center;font-size:30px;letter-spacing:.3em;margin:18px 0 12px}.vhod .kn{width:100%;min-height:64px;font-size:21px}.vhod p{color:var(--myag)}.vhod .osh{color:var(--bed);font-weight:600;margin-bottom:10px}
+.pol{background:var(--nov2);padding:10px 18px;font-weight:600}.pol.demo{background:var(--akc2)}.pol .kn{min-height:44px;margin-left:10px}
+.verh .kn{min-height:48px;padding:0 15px;font-size:17px}
+@media(max-width:620px){.verh{padding:8px 14px}.verh h1{flex-basis:100%;font-size:20px;display:none}.doska{padding:12px 14px 60px}.chas{margin-right:auto}.verh .kn{padding:0 12px;font-size:16px}}
+@media(prefers-reduced-motion:no-preference){.z.nov{animation:mig 1.6s infinite}@keyframes mig{50%{box-shadow:inset 0 0 0 3px #F7B48F}}}
+</style>
+</head>
+<body>
+<main id="vse"></main>
+<div id="slovo" role="status" aria-live="assertive" style="position:absolute;left:-9999px"></div>
+<script>
+const МЕНЮ=[{"id":"lagman","n":"Лагман","p":299,"r":"supy"},{"id":"borsch","n":"Борщ","p":220,"r":"supy"},{"id":"tokmach-s-kuricey","n":"Токмач с курицей","p":189,"r":"supy"},{"id":"solyanka","n":"Солянка","p":277,"r":"supy"},{"id":"tatarskiy-sup","n":"Татарский суп","p":235,"r":"supy"},{"id":"pelmeni-s-bulonom","n":"Пельмени с бульоном","p":275,"r":"supy"},{"id":"kotleta-kurinaya","n":"Котлета куриная","p":195,"r":"goryachee"},{"id":"pasta-s-vetchinoy-i-gribami","n":"Паста с ветчиной и грибами","p":330,"r":"goryachee"},{"id":"shashlyk-iz-kuricy","n":"Шашлык из курицы","p":359,"r":"goryachee"},{"id":"plov-iz-govyadiny","n":"Плов из говядины","p":310,"r":"goryachee"},{"id":"myaso-po-tatarski","n":"Мясо по-татарски","p":340,"r":"goryachee"},{"id":"manty-kazanskie","n":"Манты казанские","p":390,"r":"goryachee"},{"id":"losos-s-garnirom","n":"Лосось с гарниром","p":860,"r":"goryachee"},{"id":"grudka-po-tatarski","n":"Грудка по-татарски","p":285,"r":"goryachee"},{"id":"zapechennaya-telyatina","n":"Запечённая телятина","p":359,"r":"goryachee"},{"id":"tefteli-s-ovoschnym-sousom","n":"Тефтели с овощным соусом","p":245,"r":"goryachee"},{"id":"barhatnaya-kurochka-s-risom","n":"Бархатная курочка с рисом","p":370,"r":"goryachee"},{"id":"govyazhya-kotleta","n":"Говяжья котлета","p":205,"r":"goryachee"},{"id":"zapechennaya-gorbusha","n":"Запечённая горбуша","p":295,"r":"goryachee"},{"id":"kesadilya","n":"Кесадилья","p":310,"r":"goryachee"},{"id":"medalony-iz-telyatiny","n":"Медальоны из телятины","p":712,"r":"goryachee"},{"id":"kartofel-zharenyy","n":"Картофель жареный","p":110,"r":"garniry"},{"id":"kartofel-po-derevenski","n":"Картофель по-деревенски","p":154,"r":"garniry"},{"id":"spagetti-s-syrom","n":"Спагетти с сыром","p":120,"r":"garniry"},{"id":"ovoschi-na-paru","n":"Овощи на пару","p":175,"r":"garniry"},{"id":"kartofelnoe-pyure","n":"Картофельное пюре","p":110,"r":"garniry"},{"id":"kartofel-fri","n":"Картофель фри","p":160,"r":"garniry"},{"id":"ris-otvarnoy","n":"Рис отварной","p":105,"r":"garniry"},{"id":"grechka-otvarnaya","n":"Гречка отварная","p":105,"r":"garniry"},{"id":"kartofel-otvarnoy","n":"Картофель отварной","p":105,"r":"garniry"},{"id":"svekla-s-orehami","n":"Свёкла с орехами","p":113,"r":"salaty"},{"id":"seld-pod-shuboy","n":"Сельдь под шубой","p":177,"r":"salaty"},{"id":"cezar-s-kuricey","n":"Цезарь с курицей","p":193,"r":"salaty"},{"id":"grecheskiy","n":"Греческий","p":200,"r":"salaty"},{"id":"olive","n":"Оливье","p":134,"r":"salaty"},{"id":"kapustnyy-salat","n":"Капустный","p":112,"r":"salaty"},{"id":"kapustnyy","n":"Капустный","p":80,"r":"vypechka"},{"id":"vdohnovenie","n":"«Вдохновение» с творогом и курагой","p":99,"r":"vypechka"},{"id":"sosiska-v-teste","n":"Сосиска в тесте","p":94,"r":"vypechka"},{"id":"zur-belesh-utka-govyadina","n":"Зур бэлеш с уткой и говядиной","p":2420,"r":"pirogi"},{"id":"zur-belesh-kurica-govyadina","n":"Зур бэлеш с курицей и говядиной","p":1320,"r":"pirogi"},{"id":"zur-belesh-kurica","n":"Зур бэлеш с курицей","p":1280,"r":"pirogi"},{"id":"zur-belesh-govyadina","n":"Зур бэлеш с говядиной","p":1910,"r":"pirogi"},{"id":"hyyal","n":"«Хыял» с черносливом","p":99,"r":"vypechka"},{"id":"chernosliv-s-kuragoy","n":"Пирожок с черносливом и курагой","p":85,"r":"vypechka"},{"id":"limonnik","n":"Лимонник","p":80,"r":"vypechka"},{"id":"sochnik","n":"Сочник","p":72,"r":"vypechka"},{"id":"hachapuri-s-syrom","n":"Хачапури с сыром","p":88,"r":"vypechka"},{"id":"samsa-s-myasom","n":"Самса с мясом","p":93,"r":"vypechka"},{"id":"yablochnyy-pirog","n":"Яблочный пирог","p":95,"r":"vypechka"},{"id":"treugolnik","n":"Треугольник","p":92,"r":"vypechka"},{"id":"smetannik","n":"Сметанник","p":69,"r":"vypechka"},{"id":"picca-domashnyaya","n":"Пицца домашняя","p":90,"r":"vypechka"},{"id":"korolevskaya-vatrushka","n":"Королевская ватрушка","p":90,"r":"vypechka"},{"id":"gubadiya","n":"Губадия","p":105,"r":"vypechka"},{"id":"ptiche-moloko","n":"«Птичье молоко»","p":213,"r":"torty"},{"id":"merengovyy","n":"Меренговый","p":213,"r":"torty"},{"id":"morkovnyy-tort","n":"Морковный","p":174,"r":"torty"},{"id":"hanum","n":"Ханум","p":135,"r":"torty"},{"id":"temle","n":"Тэмле","p":145,"r":"torty"},{"id":"domashniy","n":"Домашний","p":145,"r":"torty"},{"id":"karamelnyy","n":"Карамельный","p":145,"r":"torty"},{"id":"praga","n":"«Прага»","p":214,"r":"torty"},{"id":"tvorozhnyy","n":"Творожный","p":145,"r":"torty"},{"id":"fantaziya","n":"«Фантазия»","p":160,"r":"torty"},{"id":"persikovyy","n":"Персиковый","p":155,"r":"torty"},{"id":"napoleon","n":"Наполеон","p":180,"r":"torty"},{"id":"snikers","n":"«Сникерс»","p":170,"r":"torty"},{"id":"fruktovyy","n":"Фруктовый","p":150,"r":"torty"},{"id":"pahlava","n":"Пахлава","p":174,"r":"torty"},{"id":"medovyy","n":"Медовик","p":145,"r":"torty"},{"id":"bananovyy","n":"Банановый","p":125,"r":"torty"},{"id":"batyr","n":"Батыр","p":710,"r":"pizza"},{"id":"kalcone-s-kuricey","n":"Кальцоне с курицей","p":385,"r":"pizza"},{"id":"kalcone-s-vetchinoy","n":"Кальцоне с ветчиной","p":375,"r":"pizza"},{"id":"hanskaya","n":"Ханская","p":600,"r":"pizza"},{"id":"syuyumbike","n":"Сююмбике","p":630,"r":"pizza"},{"id":"koyash","n":"Кояш","p":510,"r":"pizza"},{"id":"itle","n":"Итле","p":570,"r":"pizza"},{"id":"su-anasy","n":"Су Анасы","p":780,"r":"pizza"},{"id":"s-kalmarami","n":"С кальмарами","p":670,"r":"pizza"},{"id":"rubin","n":"Рубин","p":555,"r":"pizza"},{"id":"ovoschnaya","n":"Овощная","p":520,"r":"pizza"},{"id":"sady","n":"Сады","p":555,"r":"pizza"},{"id":"kazan","n":"Казань","p":455,"r":"pizza"},{"id":"duslyk","n":"Дуслык","p":585,"r":"pizza"},{"id":"derevenskaya-s-kuricey","n":"Деревенская с курицей","p":595,"r":"pizza"},{"id":"cezar","n":"Цезарь","p":525,"r":"pizza"},{"id":"margarita","n":"Маргарита","p":400,"r":"pizza"},{"id":"4-syra","n":"4 сыра","p":545,"r":"pizza"},{"id":"domashnie-napitki-v-assortimente","n":"Морс или компот","p":70,"r":"napitki"},{"id":"fresh-yablochno-morkovnyy","n":"Фреш яблочно-морковный","p":165,"r":"napitki"},{"id":"fresh-apelsinovyy","n":"Фреш апельсиновый","p":190,"r":"napitki"},{"id":"fresh-morkovnyy-so-slivkami","n":"Фреш морковный со сливками","p":165,"r":"napitki"},{"id":"fresh-yablochnyy","n":"Фреш яблочный","p":165,"r":"napitki"},{"id":"pepsi","n":"Пепси, 0,5 л","p":110,"r":"napitki"},{"id":"limonad-v-assortimente","n":"Лимонад «Кристалл», 0,5 л","p":93,"r":"napitki"},{"id":"voda","n":"Вода, 0,5 л","p":80,"r":"napitki"},{"id":"obed","n":"Обед дня","p":469,"r":"goryachee"}],РАЗДЕЛЫ=[["supy","Супы"],["goryachee","Горячее"],["garniry","Гарниры"],["salaty","Салаты"],["vypechka","Выпечка"],["pirogi","Пироги на заказ"],["torty","Торты"],["pizza","Пицца"],["napitki","Напитки"]],ДЕМО=true;
+function демоСервер({ меню, настройки = {}, хранилище, часы = () => Math.floor(Date.now() / 1000) }) {
+  const Н = { vklyucheno: true, nerabochie: [], na_polchasa: 6, hranit_dney: 30, bez_pulsa: true, pin: '', ...настройки }, МЕНЮ = Object.fromEntries(меню.map((б) => [б.id, б]));
+  const ОТКРЫТО = 600, ЗАКРЫТО = 1320, ПЕРВЫЙ = 630, ПОСЛЕДНИЙ = 1290, ОБЕД_ДО = 930, ПУЛЬС = 180, СУТКИ = 86400;
+  let б = null, т = 0;
+  const отказ = (что, код = 400, ещё = {}) => { throw Object.assign(Error(что), { что, код, ещё }); };
+  const д2 = (n) => String(n).padStart(2, '0'), каз = (с = т) => new Date((с + 10800) * 1000);
+  const деньК = (с = т) => каз(с).toISOString().slice(0, 10), часК = (с) => каз(с).toISOString().slice(11, 16), минута = (с = т) => каз(с).getUTCHours() * 60 + каз(с).getUTCMinutes();
+  const вСек = (день, час) => { const р = Date.parse(`${день}T${час}:00+03:00`); return Number.isNaN(р) || деньК(р / 1000) !== день ? 0 : р / 1000; }, плюс = (n) => деньК(вСек(деньК(), '12:00') + n * СУТКИ);
+  const рабочий = (день) => !Н.nerabochie.includes(день), открыто = () => минута() >= ОТКРЫТО && минута() < ЗАКРЫТО && рабочий(деньК());
+  const отсчёт = () => { if (открыто() && минута() < ЗАКРЫТО - 15) return т; for (let i = минута() < ОТКРЫТО ? 0 : 1; ; i++) if (рабочий(плюс(i))) return вСек(плюс(i), '10:20'); };
+  const тайна = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => x.toString(16).padStart(2, '0')).join('');
+  const часто = (к, сколько, за) => { б.popytki = б.popytki.filter((п) => п.t >= т - СУТКИ); if (б.popytki.filter((п) => п.k === к && п.t > т - за).length >= сколько) отказ('chasto', 429); б.popytki.push({ k: к, t: т }); };
+  const сообщить = (з, vid, kuda, tekst) => { б.soobscheniya.push({ zakaz: з.id, t: т, vid, kuda, tekst }); б.soobscheniya = б.soobscheniya.slice(-60); };
+  const рубС = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽', живые = ['nov', 'prinyat', 'gotov'];
+
+  function отменить(з, почему) {
+    if (!['nov', 'prinyat'].includes(з.status)) отказ('uzhe', 409); Object.assign(з, { status: 'otmenen', prichina: почему, otmenen: т });
+    if (почему !== 'gost') сообщить(з, 'sms', 'gost', `Сады №${з.nomer} отменён: ${{ ne_uspeem: 'кухня не успеет', net_blyuda: 'блюдо закончилось', ne_otvetili: 'кухня не ответила' }[почему] || 'не получится'}. Не выезжайте, платить не нужно`);
+  }
+  function сторож() {
+    for (const з of б.zakazy.filter((з) => з.status === 'nov' && з.otschet <= т - 120)) { const м = Math.floor((т - з.otschet) / 60);
+      if (з.stupen < 1) { сообщить(з, 'signal', 'zamestitel', `Заказ ${з.nomer} ждёт ответа`); з.stupen = 1; }
+      if (м >= 5 && з.stupen < 2) { сообщить(з, 'zvonok', 'starshiy', `Заказ ${з.nomer} ждёт пять минут`); б.pauza_sama = з.otschet + 1200; з.stupen = 2; }
+      if (м >= 10) отменить(з, 'ne_otvetili'); }
+    for (const id of Object.keys(б.stop)) if (б.stop[id] <= т) delete б.stop[id];
+    б.zakazy.forEach((з) => { if (з.tel && ['otdan', 'otmenen'].includes(з.status) && з.k < т - СУТКИ * Н.hranit_dney) з.imya = з.tel = з.slovo = ''; });
+  }
+  const приём = () => { const п = Math.max(б.pauza_do, б.pauza_sama), pochemu = !Н.vklyucheno ? 'vyklyucheno' : п > т ? 'pauza' : открыто() && !Н.bez_pulsa && т - б.puls > ПУЛЬС ? 'net_svyazi' : ''; return { da: !pochemu, pochemu, do: pochemu === 'pauza' ? п : 0 }; };
+  const отменяемый = (з) => з.status === 'nov' || (з.status === 'prinyat' && з.k - т >= 3600);
+  const гостю = (з, сТайной = false) => ({ nomer: з.nomer, status: з.status, na: з.na, k: з.k, otvet_do: з.otschet + 600, summa: з.summa, sostav: з.sostav, net: з.net, prichina: з.prichina, otmenit: отменяемый(з), t: т, ...(сТайной ? { tayna: з.tayna } : {}) });
+  const поТайне = (к) => б.zakazy.find((з) => з.tayna === к) || отказ('net_zakaza', 404);
+
+  function заказать(в, откуда) {
+    if (!/^[\w-]{16,64}$/.test(в.klyuch || '')) отказ('klyuch'); const был = б.zakazy.find((з) => з.klyuch === в.klyuch); if (был) return гостю(был, true);
+    const п = приём(); if (!п.da) отказ('ne_prinimaem', 409, { priyom: п });
+    const imya = String(в.imya || '').replace(/\s+/g, ' ').trim(); let tel = String(в.tel || '').replace(/\D/g, ''); if (!imya || imya.length > 40) отказ('imya');
+    if (tel.length === 11 && tel[0] === '8') tel = '7' + tel.slice(1); if (tel.length === 10) tel = '7' + tel; if (tel.length < 10 || tel.length > 15 || (tel[0] === '7' && !/^7[3489]\d{9}$/.test(tel))) отказ('tel');
+    if (в.soglasie !== true) отказ('soglasie');
+    const sostav = []; for (const [id, sk] of Object.entries(в.s || {})) { const x = МЕНЮ[id] || отказ('net_v_menyu', 409, { chto: [id] }); if (!Number.isInteger(sk) || sk < 1 || sk > 99) отказ('skolko'); sostav.push({ id, n: x.n, p: x.p, sk }); }
+    const штук = sostav.reduce((а, x) => а + x.sk, 0), summa = sostav.reduce((а, x) => а + x.sk * x.p, 0), пироги = sostav.filter((x) => МЕНЮ[x.id].r === 'pirogi').length; if (!sostav.length || штук > 300) отказ('skolko');
+    const na = /^\d{4}-\d\d-\d\d$/.test(в.data || '') && /^\d\d:\d0$/.test(в.chas || '') ? вСек(в.data, в.chas) : 0; if (!na) отказ('vremya');
+    const дней = Math.round((вСек(в.data, '12:00') - вСек(деньК(), '12:00')) / СУТКИ), м = минута(na);
+    if (дней < 0 || дней > 21 || !рабочий(в.data) || м > ПОСЛЕДНИЙ || м < (пироги === sostav.length ? ОТКРЫТО : ПЕРВЫЙ) || (sostav.some((x) => x.id === 'obed') && м > ОБЕД_ДО)) отказ('vremya', 409);
+    if (пироги && дней < 2) отказ('pirog_srok', 409); if (na - т < 1200) отказ('pozdno', 409);
+    const нет = дней === 0 ? sostav.map((x) => x.id).filter((id) => б.stop[id] > т) : []; if (нет.length) отказ('stop', 409, { chto: нет });
+    if (в.summa !== summa) отказ('cena', 409, { summa });
+    const est_net = ['pozvonit', 'ubrat', 'otmenit'].includes(в.est_net) ? в.est_net : 'pozvonit'; часто('z:' + откуда, 8, 3600);
+    if (б.zakazy.filter((з) => з.tel === tel && ['nov', 'prinyat'].includes(з.status)).length >= 4) отказ('mnogo_s_nomera', 429);
+    const пол = Math.floor(na / 1800) * 1800; if (б.zakazy.filter((з) => живые.includes(з.status) && з.k >= пол && з.k < пол + 1800).length >= Н.na_polchasa) отказ('mnogo', 409);
+    const заняты = б.zakazy.map((з) => з.nomer); let nomer; do nomer = 100 + crypto.getRandomValues(new Uint32Array(1))[0] % 900; while (заняты.includes(nomer) && заняты.length < 850);
+    const з = { id: ++б.id, nomer, klyuch: в.klyuch, tayna: тайна(16), sozdan: т, otschet: отсчёт(), status: 'nov', na, k: na, imya, tel, slovo: String(в.slovo || '').replace(/\s+/g, ' ').trim().slice(0, 120), est_net, sostav, summa, net: [], prichina: '', stupen: 0, prinyat: 0, gotov: 0, otdan: 0, otmenen: 0 }; б.zakazy.push(з); б.zakazy = б.zakazy.slice(-80); return гостю(з, true);
+  }
+  const кухня = () => { б.puls = т; return { t: т, zakazy: б.zakazy.filter((з) => живые.includes(з.status) || Math.max(з.otdan, з.otmenen) > т - 43200).sort((а, г) => а.k - г.k || а.id - г.id).map((з) => ({ id: з.id, imya: з.imya, tel: з.tel, slovo: з.slovo || '', est_net: з.est_net, stupen: з.stupen, sozdan: з.sozdan, gotov: з.gotov, otdan: з.otdan, ...гостю(з) })), stop: Object.keys(б.stop), pauza: б.pauza_do, pauza_sama: б.pauza_sama, priyom: приём() }; };
+  const срок = (з, к) => { if (!к) return з.k; const с = /^\d\d:\d\d$/.test(к) ? вСек(деньК(з.na), к) : 0; if (!с || с < з.na || с - з.na > 5400 || минута(с) > ЗАКРЫТО - 10) отказ('vremya'); return с; };
+  const стоп = (id, да) => { if (!МЕНЮ[id]) отказ('net_v_menyu'); if (да) б.stop[id] = вСек(плюс(1), '00:00'); else delete б.stop[id]; return кухня(); };
+  function действие(в) {
+    const з = б.zakazy.find((x) => x.id === +в.id) || отказ('net_zakaza', 404), из = (...с) => { if (!с.includes(з.status)) отказ('uzhe', 409); }; let к;
+    if (в.chto === 'prinyat') { к = срок(з, в.k); из('nov'); Object.assign(з, { status: 'prinyat', prinyat: т, k: к }); б.pauza_sama = 0; сообщить(з, 'sms', 'gost', `Сады: заказ ${з.nomer} готовим ${деньК(к).slice(8)}.${деньК(к).slice(5, 7)} к ${часК(к)}. На кассе ${рубС(з.summa)}. 240-29-80`); }
+    else if (в.chto === 'pozzhe') { из('prinyat'); к = срок(з, в.k); if (к <= з.k) отказ('vremya'); з.k = к; сообщить(з, 'sms', 'gost', `Сады: заказ ${з.nomer} будет готов к ${часК(к)}. Извините. 240-29-80`); }
+    else if (в.chto === 'ubrat') { из('nov'); const нет = (в.bluda || []).map(String), ост = з.sostav.filter((x) => !нет.includes(x.id)); if (!ост.length) отказ('pusto', 409); if (ост.length === з.sostav.length) отказ('chto'); з.net = [...з.net, ...з.sostav.filter((x) => нет.includes(x.id)).map((x) => x.n)]; з.sostav = ост; з.summa = ост.reduce((а, x) => а + x.p * x.sk, 0); if (деньК(з.na) === деньК()) нет.forEach((id) => стоп(id, true)); }
+    else if (в.chto === 'gotov') { из('prinyat'); Object.assign(з, { status: 'gotov', gotov: т }); }
+    else if (в.chto === 'otdan') { из('prinyat', 'gotov'); Object.assign(з, { status: 'otdan', otdan: т }); }
+    else if (в.chto === 'otkaz') отменить(з, ['ne_uspeem', 'net_blyuda'].includes(в.prichina) ? в.prichina : 'ne_uspeem');
+    else if (в.chto === 'vernut') { if (з.status === 'gotov') Object.assign(з, { status: 'prinyat', gotov: 0 }); else if (з.status === 'otdan' && т - з.otdan <= 600) Object.assign(з, { status: з.gotov ? 'gotov' : 'prinyat', otdan: 0 }); else отказ('uzhe', 409); }
+    else отказ('chto'); return кухня();
+  }
+  const поОчереди = (ф) => (typeof navigator !== 'undefined' && navigator.locks ? navigator.locks.request('sady-demo', ф) : ф());
+  return async (д, в = {}, { вход = '', t: к = '', откуда = 'этот' } = {}) => поОчереди(() => {
+    т = часы(); б = { id: 0, zakazy: [], stop: {}, popytki: [], soobscheniya: [], puls: 0, pauza_do: 0, pauza_sama: 0, vhody: [], ...(хранилище.читать() || {}) }; const было = JSON.stringify(б);
+    let о; try { сторож(); if (['kuhnya', 'deystvie', 'stop', 'pauza'].includes(д) && !б.vhody.includes(вход)) отказ('vhod', 401);
+      о = { код: 200, ok: true, ...(д === 'seychas' ? { priyom: приём(), stop: Object.keys(б.stop), t: т } : д === 'zakazat' ? заказать(в, откуда) : д === 'zakaz' ? гостю(поТайне(к)) : д === 'otmena' ? (() => { const з = поТайне(в.t); if (!отменяемый(з)) отказ('pozvonite', 409); отменить(з, 'gost'); return гостю(з); })()
+        : д === 'vhod' ? (() => { часто('p:' + откуда, 10, 900); if (!Н.pin || String(в.pin) !== Н.pin) отказ('pin', 403); const vhod = тайна(24); б.vhody = [...б.vhody, vhod].slice(-5); return { vhod }; })()
+        : д === 'kuhnya' ? кухня() : д === 'deystvie' ? действие(в) : д === 'stop' ? стоп(String(в.id || ''), !!в.da) : д === 'pauza' ? (() => { б.pauza_do = +в.minut > 0 ? т + Math.min(+в.minut, 720) * 60 : 0; if (!(+в.minut > 0)) б.pauza_sama = 0; return кухня(); })() : отказ('zapros', 404)) };
+    } catch (ош) { if (!ош.что) throw ош; о = { код: ош.код, ok: false, oshibka: ош.что, ...ош.ещё }; }
+    if (JSON.stringify(б) !== было) хранилище.писать(б); return JSON.parse(JSON.stringify(о));
+  });
+}
+if (typeof module !== 'undefined') module.exports = { демоСервер };
+
+</script>
+<script src="kuhnya.js"></script>
+</body>
+</html>
