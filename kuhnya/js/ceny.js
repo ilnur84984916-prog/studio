@@ -3,7 +3,7 @@
 (() => {
   const ID = 'ceny', st = () => K.st.ceny ||= { q: '', open: null };
   const price = () => K.store.all('prays')[0], waves = () => [...K.store.all('volna')].sort((a, b) => b.номер - a.номер);
-  const rows = () => { const n = fresh('стало'), s = fresh('сайт_стало'); return (price()?.разделы || []).flatMap(р => р.строки.map(x => ({ ...x, цена: n[x.ид] ?? x.цена, сайт: s[x.ид] ?? x.сайт, раздел: р.имя }))); };
+  const rows = () => { const n = fresh('стало'); return (price()?.разделы || []).flatMap(р => р.строки.map(x => ({ ...x, цена: n[x.ид] ?? x.цена, сайт: P.site(x, n[x.ид] ?? x.цена) ?? x.сайт, раздел: р.имя }))); };
   const ok = u => /^https:\/\//.test(u || ''), full = x => [x.раздел === 'Пицца' ? `Пицца ${x.имя}` : x.имя, x.вес].filter(Boolean).join(' ');
   const P = K.podyom, agreed = () => waves().filter(P.force); // только то, что уже действует: утверждено и прошло кассу
   /* касса прошла, а запись меню ещё прежняя — цены берём из подъёма */
@@ -58,9 +58,10 @@
   const cash = () => { const l = P.own() ? late() : []; return l.length ? `<section class="card soft"><h3>Поднять в кассе · ${K.num(l.length)}</h3><ul class="cn-l">${l.map(x => `<li><span>${K.esc(x.имя)}</span><b class="nw">${K.num(x.касса)} → ${K.rub(x.цена)}</b></li>`).join('')}</ul><p class="sm">В последней выгрузке продаж цена ещё старая. Поднимут в кассе — строка пропадёт со следующей выгрузкой.</p></section>` : ''; };
 
   /* ---------- меню ---------- */
-  const row = x => { const l = steps(x.ид), p = l.length > 1 ? l.at(-2) : null; return `<a class="row" data-row="${K.esc(x.ид)}" href="#/${ID}/${encodeURIComponent(x.ид)}"><span><b>${K.esc(x.имя)}</b>${x.вес || p || x.сайт ? `<small>${[x.вес && K.esc(x.вес), p && `было ${K.num(p.p)}`, x.сайт && `на сайте ${K.num(x.сайт)}`].filter(Boolean).join(' · ')}</small>` : ''}</span><span class="r"><b>${K.rub(x.цена)}</b></span></a>`; };
-  /* строки не для общего листа: ланч — у него свой, остальные — только для сайта кафе */
-  const apart = (t, l) => { const a = l.filter(x => x.не_печатать); return !a.length ? '' : `<p class="mut sm">${t === 'Бизнес-ланч' ? 'На общий лист и на экраны не попадает: у ланча свой лист, он выше, в «Сейчас в кафе».' : `Только для сайта кафе, на листе и экранах нет: ${a.map(x => K.esc(x.имя)).join(', ')}.`}</p>`; };
+  const off = x => x.не_печатать && x.раздел !== 'Бизнес-ланч'; // есть в кассе и на сайте кафе, а на листе и экранах нет
+  const row = x => { const l = steps(x.ид), p = l.length > 1 ? l.at(-2) : null; return `<a class="row" data-row="${K.esc(x.ид)}" href="#/${ID}/${encodeURIComponent(x.ид)}"><span><b>${K.esc(x.имя)}</b>${x.вес || p || x.сайт || off(x) ? `<small>${[x.вес && K.esc(x.вес), p && `было ${K.num(p.p)}`, x.сайт && `на сайте${x.порция ? ` ${x.порция} шт. —` : ''} ${K.num(x.сайт)}`, off(x) && 'нет на листе'].filter(Boolean).join(' · ')}</small>` : ''}</span><span class="r"><b>${K.rub(x.цена)}</b></span></a>`; };
+  /* строки не для общего листа: ланч — у него свой, остальные — только в кассе и на сайте кафе */
+  const apart = (t, l) => !l.some(x => x.не_печатать) ? '' : `<p class="mut sm">${t === 'Бизнес-ланч' ? 'На общий лист и на экраны не попадает: у ланча свой лист, он выше, в «Сейчас в кафе».' : '«Нет на листе» — блюдо есть в кассе и на сайте кафе, а на листе и экранах его нет.'}</p>`;
   const list = () => {
     const q = st().q, all = rows(), g = (price().разделы || []).map(р => [р.имя, all.filter(x => x.раздел === р.имя).filter(x => !q || K.match(`${full(x)} ${р.имя}`, q))]).filter(([, l]) => l.length);
     return g.length ? g.map(([t, l]) => `<details class="card even" data-k="cn-${K.esc(t)}" ${q || t === 'Бизнес-ланч' ? 'open' : ''}><summary><b>${K.esc(t)}</b> <small class="mut">${K.count(l.length, ['цена', 'цены', 'цен'])}</small></summary><div class="rows in cols">${l.map(row).join('')}</div>${apart(t, l)}</details>`).join('') : K.empty('Ничего не нашлось', 'Попробуйте другое слово.');
@@ -71,7 +72,7 @@
 
   const detail = x => {
     const b = K.store.get(x.ид), l = steps(x.ид), w = waves().find(v => P.phase(v) && !P.done(v) && (v.строки || []).some(r => r.ид === x.ид)), t = w && w.строки.find(r => r.ид === x.ид);
-    return `<div class="card"><h2 class="d-name">${K.esc(full(x))}</h2><p class="mut">${K.esc(x.раздел)}</p><div class="facts"><div><small>${x.сайт ? 'В зале' : 'В меню'}</small><b>${K.rub(x.цена)}</b></div>${x.сайт ? `<div><small>На сайте, с упаковкой</small><b>${K.rub(x.сайт)}</b></div>` : ''}${P.own() ? `<div><small>В кассе${b?.цена_за ? `, ${K.perName(...b.цена_за)}` : ''}</small><b>${K.rub(till(x.ид))}</b></div>` : ''}</div>${x.сайт && !x.сайт_с ? '<p class="mut sm">Цены сайта в кассе ещё нет.</p>' : ''}${x.описание ? `<p>${K.esc(K.cap(x.описание))}</p>` : ''}${b ? `<a class="btn ghost full" href="#/menu/${K.esc(b.id)}">Себестоимость и состав</a>` : ''}</div>
+    return `<div class="card"><h2 class="d-name">${K.esc(full(x))}</h2><p class="mut">${K.esc(x.раздел)}</p><div class="facts"><div><small>${x.сайт ? 'В зале' : 'В меню'}</small><b>${K.rub(x.цена)}</b></div>${x.сайт ? `<div><small>${K.cap(P.siteName(x))}</small><b>${K.rub(x.сайт)}</b></div>` : ''}${P.own() ? `<div><small>В кассе${b?.цена_за ? `, ${K.perName(...b.цена_за)}` : ''}</small><b>${K.rub(till(x.ид))}</b></div>` : ''}</div>${x.сайт && x.сайт !== x.цена && !x.сайт_с ? '<p class="mut sm">Цены сайта в кассе ещё нет.</p>' : ''}${x.описание ? `<p>${K.esc(K.cap(x.описание))}</p>` : ''}${b ? `<a class="btn ghost full" href="#/menu/${K.esc(b.id)}">Себестоимость и состав</a>` : ''}</div>
       ${t ? `<div class="card soft"><h3>${P.phase(w) === 'идёт' ? 'Идёт подъём' : 'Проба'} № ${w.номер}: ${K.num(t.было)} → ${K.rub(t.стало)}</h3>${effect(t) ? `<p>${K.cap(effect(t))}.</p>` : ''}</div>` : ''}
       <div class="card"><h3>Как менялась цена</h3>${l.length ? `<ol class="cn-h">${[...l].reverse().map((s, i, a) => `<li><span>${K.cap(s.t)}${s.w ? `<small>подъём № ${s.w.номер}</small>` : ''}</span><b class="nw">${K.rub(s.p)}${a[i + 1] ? ` <small>${K.signRub(s.p - a[i + 1].p)}</small>` : ''}</b></li>`).join('')}</ol>` : '<p class="mut">Продаж по месяцам для этой строки нет. История начнётся с первого подъёма.</p>'}</div>`;
   };

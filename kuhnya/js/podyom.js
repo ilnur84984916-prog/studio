@@ -64,7 +64,11 @@
   /* ---------- карточка ---------- */
   const rows = w => { const p = run(w.номер); return (p && !p.возврат && p.список?.length ? p.список : w.строки) || []; };
   const nm = x => K.esc(x.имя).replace(/(\d) (?=(г|мл|шт|см)(?![а-яё]))/g, '$1\u00a0'); // «140 г» не рвём по строкам
-  const net = x => x.сайт_стало > 0 ? `<small>на сайте, с упаковкой: ${x.сайт_было > 0 ? `${K.num(x.сайт_было)} → ` : ''}${K.rub(x.сайт_стало)}</small>` : '';
+  /* цена на сайте кафе = зал × штук в порции + упаковка (0 — без упаковки); нет поля — на сайте это не продают */
+  const shelf = id => K.store.all('prays').flatMap(p => p.разделы || []).flatMap(r => r.строки || []).find(x => x.ид === id);
+  const site = (x, p) => x && K.has(x.упаковка) && p > 0 ? p * (x.порция || 1) + x.упаковка : null;
+  const siteName = x => `на сайте${x?.порция ? `, порция ${x.порция}\u00a0шт.` : ''}${x && x.упаковка === 0 ? '' : x?.порция ? ' с упаковкой' : ', с упаковкой'}`;
+  const net = x => { const s = shelf(x.ид), was = x.сайт_было ?? site(s, x.было), now = x.сайт_стало ?? site(s, x.стало); return !(now > 0) ? '' : now === x.стало && (!was || was === x.было) ? '<small>на сайте столько же</small>' : `<small>${siteName(s)}: ${was > 0 ? `${K.num(was)} → ` : ''}${K.rub(now)}</small>`; };
   const big = w => `<ul class="pd-l">${rows(w).map(x => `<li><span>${nm(x)}${net(x)}</span><span class="nw"><s>${K.num(x.было)}</s>${K.ic('right')}<b>${K.rub(x.стало)}</b></span></li>`).join('')}</ul>`;
   const NAMES = { утверждено: ['Вы утвердили', 'Ваше слово'], лист: ['Лист A3 напечатан', 'Напечатать лист A3'], касса: ['Касса поменяла цены', 'Касса меняет цены'], экраны: ['Экраны в зале поменялись', 'Экраны в зале'], бар: ['Лист на баре поменяли', 'Поменять лист на баре'], готово: ['Готово', 'Готово'] };
   /* кто утвердил, пишет сценарий: шаги.утверждено.кто. Не написал — это был хозяин: раньше мог только он */
@@ -106,5 +110,5 @@
   /* в истории — только сделанное, со временем */
   const log = w => { const p = run(w.номер), l = p ? Object.keys(NAMES).filter(k => did(p, k)).map(k => [k === 'утверждено' ? said(p) : NAMES[k][0], k === 'экраны' ? Math.max(...SCREENS.map(e => at(p.шаги[e]))) : at(p.шаги[k])]).sort((a, b) => a[1] - b[1]) : []; return l.length ? `<ul class="pd-h">${l.map(([t, v]) => `<li>${K.ic('check')}<span>${t}</span><small class="nw">${hm(v)}</small></li>`).join('')}</ul>` : ''; };
 
-  K.podyom = { own, can, rights, note, force, since, phase, card, tag, log, done: w => list(w.номер).some(p => did(p, 'касса')) };
+  K.podyom = { site, siteName, own, can, rights, note, force, since, phase, card, tag, log, done: w => list(w.номер).some(p => did(p, 'касса')) };
 })();
