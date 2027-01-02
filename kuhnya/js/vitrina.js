@@ -9,13 +9,21 @@
   };
   /* по одному: на слабой связи файлы не мешают друг другу */
   const media = id => { if (!mem.has(id)) { const p = line.then(() => load(id)); line = p.catch(() => {}); mem.set(id, p); p.catch(() => mem.delete(id)); } return mem.get(id); };
+  /* PDF для печати. Диск открыт только хозяину: ему — ссылка. Остальным файл приходит из хранилища, сохраняется на устройстве и тут же открывается */
+  K.fileBtn = (f, t, cls = 'btn quiet', ic = '') => K.podyom.own() && /^https:\/\//.test(f.ссылка || '') ? `<a class="${cls}" href="${K.esc(f.ссылка)}" target="_blank" rel="noopener">${ic}${K.esc(t)}</a>` : !K.podyom.own() && f.файл?.ид ? `<button type="button" class="${cls}" data-act="vt-file" data-v="${K.esc(f.файл.ид)}" data-name="${K.esc(f.имя)}">${ic}${K.esc(t)}</button>` : '';
+  K.acts['vt-file'] = async el => {
+    const { v: id, name } = el.dataset, was = el.innerHTML; el.disabled = true; el.textContent = 'Загружаю…';
+    if (!mem.has(id)) { const p = load(id); mem.set(id, p); p.catch(() => mem.delete(id)); } // человек ждёт — мимо очереди картинок
+    try { const a = document.createElement('a'); a.href = await mem.get(id); a.download = name; document.body.append(a); a.click(); a.removeAttribute('download'); a.remove(); a.target = '_blank'; a.rel = 'noopener'; a.className = el.className; a.innerHTML = was; if (el.isConnected) el.replaceWith(a); K.toast('Лист сохранён в «Загрузках»'); }
+    catch (e) { el.disabled = false; el.innerHTML = was; K.toast('Не открылось: ' + K.why(e)); }
+  };
   K.mediaForget = () => { mem.forEach(p => p.then(u => URL.revokeObjectURL(u), () => {})); mem.clear(); window.caches?.delete(NAME).catch(() => {}); };
   /* с устройства убираем то, чего в записях больше нет */
   K.mediaKeep = async ids => { const c = await box(), on = new Set(ids.map(key)); for (const r of await c?.keys() || []) if (!on.has(r.url)) c.delete(r); };
 
   /* f: { показ: { ид, тип, ш, в }, ссылка }, t — подпись, s — пояснение, open — слова на ссылке */
-  K.tile = (f, t, s, open, cls = '') => { const p = f.показ, ok = /^https:\/\//.test(f.ссылка || ''); return `<figure class="vt ${cls}">${p ? `<div class="vt-b" data-media="${K.esc(p.ид)}" data-tip="${K.esc(p.тип)}" data-name="${K.esc(t)}" style="aspect-ratio:${+p.ш || 16}/${+p.в || 9}"><span class="mut sm">Загружаю…</span></div>` : ''}
-      <figcaption><span><b>${K.esc(t)}</b>${s ? `<small>${K.esc(s)}</small>` : ''}</span>${ok ? `<a class="btn quiet" href="${K.esc(f.ссылка)}" target="_blank" rel="noopener">${K.esc(open)}</a>` : ''}</figcaption></figure>`; };
+  K.tile = (f, t, s, open, cls = '') => { const p = f.показ; return `<figure class="vt ${cls}">${p ? `<div class="vt-b" data-media="${K.esc(p.ид)}" data-tip="${K.esc(p.тип)}" data-name="${K.esc(t)}" style="aspect-ratio:${+p.ш || 16}/${+p.в || 9}"><span class="mut sm">Загружаю…</span></div>` : ''}
+      <figcaption><span><b>${K.esc(t)}</b>${s ? `<small>${K.esc(s)}</small>` : ''}</span>${K.fileBtn(f, open)}</figcaption></figure>`; };
   const put = async e => {
     if (e.dataset.on) return; e.dataset.on = 1;
     try {

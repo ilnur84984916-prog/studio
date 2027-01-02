@@ -89,8 +89,8 @@
       async may(kind) { const o = await call(pin, 'info'), r = o.rules || {}, p = r.виды?.[kind]?.пишут ?? r.обычно?.пишут; return Array.isArray(p) ? p.includes(me) : p === 'хозяин' ? o.owner === me : ['все', 'люди'].includes(p); },
       info: () => call(pin, 'info'), // люди и права — для «Кабинетов» хозяина
       async log(id, data, leaving) { const o = await call(pin, 'put', { records: [{ id, kind: 'istoriya', data }] }, !!leaving); if (o.full) throw fail('full'); if (!o.saved?.some(s => s.id === id)) throw fail('prava'); },
-      /* файл для просмотра на странице: лист меню или ролик */
-      async file(id) { const o = await call(pin, 'fileget', { file: id }); if (!/^(image\/(webp|jpeg|png)|video\/mp4)$/.test(o.mime || '')) throw fail('server'); const s = atob(o.data), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new Blob([b], { type: o.mime }); },
+      /* файл для просмотра на странице: лист меню, ролик или PDF для печати */
+      async file(id) { const o = await call(pin, 'fileget', { file: id }); if (!/^(image\/(webp|jpeg|png)|video\/mp4|application\/pdf)$/.test(o.mime || '')) throw fail('server'); const s = atob(o.data), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new Blob([b], { type: o.mime }); },
       async photo(id) { const o = await call(pin, 'fileget', { file: id }); if (!/^image\//.test(o.mime || '')) throw fail('server'); return `data:${o.mime};base64,${o.data}`; },
     };
   };
